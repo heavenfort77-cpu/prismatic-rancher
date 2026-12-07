@@ -138,6 +138,7 @@ async function checkTools(page, size, fails, notes) {
 
 // Batch 3a pen panel: opens at the first pen's gate, fits the screen, its buttons are at
 // least 44 px on touch screens and overlap no other button; Harvest sends the unicorn.
+// The minimap must fit the screen and overlap no button or the panel.
 // A screenshot of the yard with the panel open is saved as pen-<size>.png.
 async function checkPenPanel(page, size, fails, notes) {
   await page.evaluate(() => {
@@ -160,6 +161,11 @@ async function checkPenPanel(page, size, fails, notes) {
     if (hit(panel, b)) fails.push('pen panel overlaps ' + id);
   }
   for (let i = 0; i < ob.length; i++) for (let j = i + 1; j < ob.length; j++) if (hit(ob[i], ob[j])) fails.push(own[i] + ' overlaps ' + own[j]);
+  // Minimap (owner request 2026-12-07): on screen, clear of every button and the pen panel.
+  const map = await page.locator('#minimap').boundingBox();
+  if (!map || map.x < 0 || map.y < 0 || map.x + map.width > vw || map.y + map.height > vh) fails.push('minimap off screen: ' + JSON.stringify(map));
+  if (hit(map, panel)) fails.push('minimap overlaps the pen panel');
+  for (const id of others) if (hit(map, await page.locator(id).boundingBox())) fails.push('minimap overlaps ' + id);
   await page.screenshot({ path: path.join(out, 'pen-' + size.name + '.png') });
   if (size.hasTouch) await page.tap('#btnHarv0');
   else await page.click('#btnHarv0');
