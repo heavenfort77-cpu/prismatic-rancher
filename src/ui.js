@@ -5,7 +5,8 @@ import { t } from './config.js';
 
 const IDS = ['view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
-  'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings'];
+  'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
+  'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'btnRevTitle', 'btnRevPause'];
 
 export const dom = {};
 const shown = new Map();
@@ -31,6 +32,9 @@ export function grabDom() {
   setText(dom.btnClose, t('close'));
   dom.btnPause.setAttribute('aria-label', t('pauseLabel'));
   dom.btnAct.setAttribute('aria-label', t('actLabel'));
+  dom.btnClamp.setAttribute('aria-label', t('clampLabel'));
+  dom.btnThrow.setAttribute('aria-label', t('throwLabel'));
+  dom.btnDrop.setAttribute('aria-label', t('dropLabel'));
 }
 
 export function show(el, on) {
@@ -44,6 +48,14 @@ export function setText(el, s) {
   shown.set(el, s);
   // HOT-OK: write happens only after the change check above.
   el.textContent = s;
+}
+
+// The reverse gas setting has a toggle on the title and in the pause menu.
+export function setReverseButtons(on) {
+  for (const b of [dom.btnRevTitle, dom.btnRevPause]) {
+    setText(b, t(on ? 'reverseOn' : 'reverseOff'));
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
 }
 
 export function setPerfButton(on) {

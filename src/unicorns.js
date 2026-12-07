@@ -1,16 +1,20 @@
 // ===== UNICORNS =====
 // Fixed pool of wild unicorns (box placeholders): spawn around the player,
-// wander, notice by noise and sight, "!" tell, flee, tangle, break free, wary.
+// wander, notice by noise and sight, "!" tell, flee, tangle, break free, wary;
+// seek and eat bait (Batch 2b), held by a clamp, released from the cart.
 // Every field is reset on spawn and on free; nothing is created during play.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { collide, ringAt, RING_MEADOW, RING_BOG } from './world.js';
 import { dropTrail } from './trails.js';
+import { drops, bits, eatBit, boostColor } from './bait.js';
 
 const U = CONFIG.unicorn;
 const A = CONFIG.aware;
 const NET = CONFIG.net;
 const RAR = CONFIG.rarity;
+const BT = CONFIG.bait;
+const GAS = CONFIG.gas;
 export const FREE = 0;
 export const WANDER = 1;
 export const IDLE = 2;
@@ -18,6 +22,11 @@ export const ALERT = 3;
 export const FLEE = 4;
 export const SLOWED = 5;
 export const TANGLED = 6;
+export const SEEK = 7;
+export const EAT = 8;
+// Bait kinds a unicorn can be going for.
+const DROP = 0;
+const BIT = 1;
 const SIGHT_COS = Math.cos((A.sightHalfDeg * Math.PI) / 180);
 
 export const pool = [];
@@ -26,10 +35,11 @@ let bodies = null;
 let tells = null;
 let rings = null;
 let spawnTimer = 0;
+let lives = 0;
 // Debug flag ?nounicorns: no natural spawns, for the heap control ladder only.
 const spawnsOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nounicorns');
 // Bolts that came without a full tell (fairness rule: at least 0.4 s); must stay 0.
-export const fairness = { badBolts: 0 };
+export const fairness = { badBolts: 0, badJets: 0 };
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpP = new THREE.Vector3();
@@ -38,7 +48,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 function makeUnicorn(i) {
   return { i, state: FREE, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, want: 0, color: 0, big: false, ring: 0,
-    timer: 0, wary: 0, window: 0, windowMax: 0, meter: 0, netHits: 0, trailAcc: 0, tellTime: 0 };
+    timer: 0, wary: 0, window: 0, windowMax: 0, meter: 0, netHits: 0, trailAcc: 0, tellTime: 0,
+    life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0 };
 }
 
 // Clears every field a previous life could leave behind.
@@ -53,6 +64,10 @@ function resetFields(u) {
   u.netHits = 0;
   u.trailAcc = 0;
   u.tellTime = 0;
+  u.bait = -1;
+  u.baitKind = 0;
+  u.baitLife = 0;
+  u.jetIn = 0;
 }
 
 function instanced(scene, geo, mat) {
@@ -84,15 +99,19 @@ export function resetUnicorns() {
   for (const u of pool) resetFields(u);
   spawnTimer = 0;
   fairness.badBolts = 0;
+  fairness.badJets = 0;
 }
 
+// A dropped portion of coloured bait raises the odds of its colour (GDD 5).
+// HOT
 function pickColor(ring) {
   const w = ring === RING_BOG ? RAR.bogWeights : RAR.meadowWeights;
+  const boost = boostColor();
   let total = 0;
-  for (let i = 0; i < w.length; i++) total += w[i];
+  for (let i = 0; i < w.length; i++) total += w[i] * (i === boost ? BT.matchBoost : 1);
   let r = Math.random() * total;
   for (let i = 0; i < w.length; i++) {
-    r -= w[i];
+    r -= w[i] * (i === boost ? BT.matchBoost : 1);
     if (r < 0) return i;
   }
   return 0;
@@ -110,6 +129,7 @@ export function spawnAt(x, z, color, big) {
   u.ring = ringAt(x, z);
   u.color = color;
   u.big = big;
+  u.life = ++lives;
   u.state = IDLE;
   u.timer = U.idleMin;
   bodies.setColorAt(u.i, colors[color]);
@@ -161,8 +181,11 @@ function stepOne(u, dt, pl) {
   const dz = pl.z - u.z;
   const d = Math.hypot(dx, dz);
   if (u.state === WANDER || u.state === IDLE) {
-    if (notices(u, dx, dz, d, pl.running)) startAlert(u);
-    else wander(u, dt);
+    if (notices(u, dx, dz, d, pl.running, false)) startAlert(u);
+    else if (u.wary > 0 || !lookForBait(u)) wander(u, dt);
+  } else if (u.state === SEEK || u.state === EAT) {
+    if (notices(u, dx, dz, d, pl.running, u.state === EAT)) startAlert(u);
+    else stepBait(u, dt);
   } else if (u.state === ALERT) {
     u.timer -= dt;
     u.tellTime += dt;
@@ -178,16 +201,18 @@ function stepOne(u, dt, pl) {
 }
 
 // Noise ring (running is loud, walking quiet) or the sight cone ahead (GDD 5).
+// An eating unicorn has its head down: it hears but does not see.
 // HOT
-function notices(u, dx, dz, d, running) {
+function notices(u, dx, dz, d, running, eating) {
   if (d < (running ? A.noiseRun : A.noiseWalk)) return true;
-  if (d > A.sightRange || d === 0) return false;
+  if (eating || d > A.sightRange || d === 0) return false;
   const fx = -Math.sin(u.heading);
   const fz = -Math.cos(u.heading);
   return (fx * dx + fz * dz) / d > SIGHT_COS;
 }
 
 function startAlert(u) {
+  u.bait = -1;
   u.state = ALERT;
   u.timer = A.tell;
   u.tellTime = 0;
@@ -286,10 +311,117 @@ export function netHit(i) {
     u.timer = NET.bigSlowTime;
     return;
   }
+  tangle(u);
+}
+
+// A clamp at x,z sprang on unicorn i: it is held there, whatever its size.
+export function clampHit(i, x, z) {
+  const u = pool[i];
+  u.x = u.prevX = x;
+  u.z = u.prevZ = z;
+  tangle(u);
+}
+
+// Shared by nets and clamps: the tangle window starts; the gas-jet clock starts (GDD 5).
+function tangle(u) {
   u.state = TANGLED;
+  u.bait = -1;
   u.windowMax = Math.max(1, NET.window - RAR.steps[u.color] * NET.windowPerStep);
   u.window = u.windowMax;
   u.meter = 0;
+  u.jetIn = GAS.firstMin + Math.random() * (GAS.firstMax - GAS.firstMin);
+}
+
+// A knockdown dropped this catch from the cart: it bolts and is wary (GDD 5).
+// Returns -1 when the pool is full (the catch is then lost).
+export function releaseFromCart(x, z, color, big) {
+  const i = spawnAt(x, z, color, big);
+  if (i < 0) return -1;
+  const u = pool[i];
+  u.state = FLEE;
+  u.timer = U.fleeTime;
+  u.wary = A.waryTime;
+  return i;
+}
+
+// ===== BAIT SEEKING =====
+// A calm unicorn smells a dropped portion in range (room for another eater), or
+// sees a landed thrown bit (sight cone, or very close) nobody else has claimed.
+// HOT
+function lookForBait(u) {
+  for (let k = 0; k < drops.length; k++) {
+    const b = drops[k];
+    if (!b.on || (b.x - u.x) ** 2 + (b.z - u.z) ** 2 > BT.attract * BT.attract) continue;
+    if (claims(DROP, k, b.life) >= BT.maxEaters) continue;
+    return claim(u, DROP, k, b.life);
+  }
+  for (let k = 0; k < bits.length; k++) {
+    const b = bits[k];
+    if (!b.on || b.air > 0 || !seesBit(u, b) || claims(BIT, k, b.life) > 0) continue;
+    return claim(u, BIT, k, b.life);
+  }
+  return false;
+}
+
+// HOT
+function seesBit(u, b) {
+  const dx = b.x - u.x;
+  const dz = b.z - u.z;
+  const d = Math.hypot(dx, dz);
+  if (d < BT.nearRange) return true;
+  if (d > BT.seeRange) return false;
+  return (-Math.sin(u.heading) * dx - Math.cos(u.heading) * dz) / d > SIGHT_COS;
+}
+
+// HOT
+function claims(kind, k, life) {
+  let n = 0;
+  for (const u of pool) if (u.bait === k && u.baitKind === kind && u.baitLife === life) n++;
+  return n;
+}
+
+// HOT
+function claim(u, kind, k, life) {
+  u.state = SEEK;
+  u.bait = k;
+  u.baitKind = kind;
+  u.baitLife = life;
+  u.timer = BT.bitEat;
+  return true;
+}
+
+// Walk to the bait, then stand and eat: a thrown bit for bitEat seconds, a dropped
+// portion until it is gone (GDD 5). Bait that vanished sends it back to wandering.
+// HOT
+function stepBait(u, dt) {
+  const b = u.baitKind === DROP ? drops[u.bait] : bits[u.bait];
+  if (!b.on || b.life !== u.baitLife) {
+    endBait(u);
+    return;
+  }
+  if (u.state === SEEK) {
+    const dx = b.x - u.x;
+    const dz = b.z - u.z;
+    if (dx * dx + dz * dz <= BT.eatRadius * BT.eatRadius) {
+      u.state = EAT;
+      return;
+    }
+    u.want = Math.atan2(-dx, -dz);
+    turn(u, dt);
+    move(u, dt, BT.seekSpeed * (u.big ? U.bigSpeed : 1), CONFIG.trail.wanderGap);
+    return;
+  }
+  if (u.baitKind !== BIT) return;
+  u.timer -= dt;
+  if (u.timer > 0) return;
+  eatBit(u.bait);
+  endBait(u);
+}
+
+function endBait(u) {
+  u.bait = -1;
+  u.state = WANDER;
+  u.timer = U.wanderMin;
 }
 
 // Index of a live, untangled unicorn whose body touches x,z (plus pad), or -1.
@@ -353,7 +485,12 @@ function ringScale(u, s) {
   return (0.55 + 0.6 * (u.window / u.windowMax)) * s;
 }
 
+// Test hook only: makes unicorn i wary for secs.
+export function setWary(i, secs) {
+  pool[i].wary = secs;
+}
+
 // Read-only snapshot for tests (allocates; never called by the game).
 export function unicornInfo() {
-  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring }));
+  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn }));
 }

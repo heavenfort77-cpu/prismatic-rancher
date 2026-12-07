@@ -6,8 +6,12 @@ import { markEvent } from './perf.js';
 
 const SV = CONFIG.save;
 
+// Settings live apart from the save, so New game keeps them.
+export const settings = { reverse: true };
+
 // Returns the saved state, or null when there is none or it cannot be read.
-// Version 1 saves (Batch 1: position only) are migrated to version 2.
+// Version 1 saves (Batch 1: position only) and version 2 saves (Batch 2a: no pips
+// or bait) are migrated; missing fields take their defaults.
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SV.key);
@@ -15,6 +19,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
+    if (s.v === 2) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;
@@ -38,5 +43,22 @@ export function clearSave() {
     localStorage.removeItem(SV.key);
   } catch (e) {
     // Storage blocked: nothing to clear.
+  }
+}
+
+export function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SV.settingsKey) || 'null');
+    if (s && typeof s.reverse === 'boolean') settings.reverse = s.reverse;
+  } catch (e) {
+    // Storage blocked or unreadable: defaults stay.
+  }
+}
+
+export function writeSettings() {
+  try {
+    localStorage.setItem(SV.settingsKey, JSON.stringify(settings));
+  } catch (e) {
+    // Storage blocked: the setting still holds for this session.
   }
 }

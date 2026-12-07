@@ -3,20 +3,28 @@
 // materials.js makeMaterials() (the only place materials are made), makeGeometries(), paint()
 // world.js     makeWorld(), primeWorld(), updateStreaming() HOT, collide() HOT, ringAt(), worldStats(), propCount()
 // player.js    makePlayer(), resetPlayer(), stepPlayer() HOT, drawPlayer() HOT
-// input.js     bindInput(), setInputEnabled(), readInput() HOT, releaseAll()
-// save.js      loadSave(), writeSave(), clearSave()
+// input.js     bindInput(), setInputEnabled(), readInput() HOT, takeActions() HOT, takeTools() HOT, releaseAll()
+// save.js      loadSave(), writeSave(), clearSave(), settings, loadSettings(), writeSettings()
 // perf.js      markEvent() HOT, recordFrame() HOT, resetPerf(), judge(), meterText(), gpuBegin()/gpuEnd() HOT, longFrames()
-// ui.js        grabDom(), show(), setText() HOT, setPerfButton()
-// unicorns.js  makeUnicorns(), resetUnicorns(), spawnAt(), stepUnicorns() HOT, netHit(), hitTest() HOT, nearestTangled() HOT, addTaps() HOT, drawUnicorns() HOT
+// ui.js        grabDom(), show(), setText() HOT, setPerfButton(), setReverseButtons()
+// unicorns.js  makeUnicorns(), resetUnicorns(), spawnAt(), stepUnicorns() HOT, netHit(), clampHit(), releaseFromCart(), hitTest() HOT, nearestTangled() HOT, addTaps() HOT, drawUnicorns() HOT;
+//              bait seeking: lookForBait() HOT, stepBait() HOT (states SEEK, EAT)
 // trails.js    makeTrails(), clearTrails(), dropTrail() HOT
 // nets.js      makeNets(), resetNets(), fireNet() HOT, stepNets() HOT, takePickedUp(), drawNets() HOT
-// hunt.js      hunt, resetHunt(), huntSave(), stepHunt() HOT, deliverAtBarn(), makeCart(), drawCart() HOT, checkInvariants()
-// hud.js       makeHud(), updateHud() HOT (net pips, cart slots, struggle meter, track pings)
+// hunt.js      hunt, resetHunt(), huntSave(), stepHunt() HOT, applyGas() HOT, deliverAtBarn(), refillAtPost(), makeCart(), drawCart() HOT, checkInvariants()
+// clamps.js    makeClamps(), resetClamps(), placeClamp() HOT, stepClamps() HOT, takeClampsPicked(), recallClamps(), clampCounts(), drawClamps() HOT
+// bait.js      makeBait(), clearBait(), dropBait() HOT, throwBait() HOT, stepBait() HOT, baitedAt() HOT, boostColor() HOT, baitCounts(), drawBait() HOT
+// gas.js       makeGas(), resetGas(), stepGas() HOT, pickEffect() HOT, forceJet() (test), drawGas() HOT, jet
+// posts.js     makePosts(), atPost() HOT, nearPost() HOT, collidePosts() HOT
+// hud.js       makeHud(), updateHud() HOT (net pips, cart slots, struggle meter, track pings, knockdown pips, clamps, bait, smear, reverse, faint)
 // testbot.js  setAutoBot(), stepAutoBot() HOT (in-page bot for perf runs, ?test only)
 // main.js      boot(), newRun(), continueRun(), scenes {loading, title, play, pause}, setScene(), frame() HOT, tick() HOT
 // Test hook, only with ?test: window.__game = { newRun, continueRun, scene(), state(), stats(), bot(x, z, run, aimX, aimZ),
 //   botOff(), action(n), setTier(name), fast(n), spawnAt(x, z, color, big), unicorns(), hunt(), violations(),
-//   netsLanded(), autoBot('off'|'run'|'hunt'), breakInvariant(), longFrames(), judgeRunner() }. Writers: bot, action, setTier, fast, spawnAt, breakInvariant.
+//   netsLanded(), autoBot('off'|'run'|'hunt'), breakInvariant(), longFrames(), judgeRunner(),
+//   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z) }.
+//   spawnAt takes an optional 5th argument: seconds of wariness.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -25,16 +33,20 @@ import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
 import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
-import { input, bindInput, setInputEnabled, readInput, takeActions } from './input.js';
-import { makeUnicorns, resetUnicorns, spawnAt, stepUnicorns, drawUnicorns, unicornInfo } from './unicorns.js';
+import { input, bindInput, setInputEnabled, readInput, takeActions, takeTools } from './input.js';
+import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
-import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
+import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, refillAtPost, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
+import { makeClamps, resetClamps, placeClamp, stepClamps, drawClamps, clampCounts } from './clamps.js';
+import { makeBait, clearBait, stepBait, drawBait, baitCounts } from './bait.js';
+import { jet, makeGas, resetGas, stepGas, drawGas, forceJet, pickEffect } from './gas.js';
+import { makePosts, atPost } from './posts.js';
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot } from './testbot.js';
-import { loadSave, writeSave, clearSave } from './save.js';
+import { loadSave, writeSave, clearSave, settings, loadSettings, writeSettings } from './save.js';
 import { perfState, markEvent, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
-import { dom, grabDom, show, setText, setPerfButton } from './ui.js';
+import { dom, grabDom, show, setText, setPerfButton, setReverseButtons } from './ui.js';
 
 // ===== STATE =====
 const STEP = 1 / CONFIG.loop.stepHz;
@@ -73,12 +85,15 @@ function continueRun() {
   else startRun(CONFIG.player.spawnX, CONFIG.player.spawnZ, null);
 }
 
-// Kept pools and meshes are reset explicitly: player, unicorns, nets, trails, hunt.
+// Kept pools and meshes are reset explicitly: player, unicorns, nets, clamps, bait, gas, trails, hunt.
 function startRun(x, z, save) {
   game = { t: 0, player, wasAtBarn: true };
   resetPlayer(player, x, z);
   resetUnicorns();
   resetNets();
+  resetClamps();
+  clearBait();
+  resetGas();
   clearTrails();
   resetHunt(save);
   primeWorld(x, z);
@@ -159,20 +174,30 @@ function stepPlay(dt) {
     ax = camera.position.x + input.mouseNdcX * camera.right - player.x;
     az = camera.position.z - input.mouseNdcY * camera.top - player.z;
   }
+  // Reverse gas: movement runs backwards for a few seconds (GDD 5); aim is untouched.
+  if (hunt.reverse > 0) {
+    input.moveX = -input.moveX;
+    input.moveZ = -input.moveZ;
+  }
   stepPlayer(player, input, ax, az, dt);
   updateStreaming(player.x, player.z);
-  stepHunt(dt, player, takeActions());
+  stepHunt(dt, player, takeActions(), takeTools());
+  stepGas(dt, player);
   stepNets(dt, player);
+  stepBait(dt);
   stepUnicorns(dt, player);
+  stepClamps(player);
   stepBarn();
   if (testMode) checkInvariants(player);
   game.t += dt;
 }
 
 // Entering the barn saves; being at the barn unloads the cart and refills nets.
+// A pickup post refills nets and pips (no save).
 // HOT
 function stepBarn() {
   const here = atBarn();
+  if (!here && atPost(player.x, player.z)) refillAtPost();
   const changed = here && deliverAtBarn();
   if ((here && !game.wasAtBarn) || changed) save();
   game.wasAtBarn = here;
@@ -188,6 +213,9 @@ function drawPlay(alpha, rawMs, now) {
   drawCart(player.mesh);
   drawUnicorns(alpha);
   drawNets(alpha);
+  drawClamps();
+  drawBait(alpha);
+  drawGas();
   camera.position.x = player.mesh.position.x;
   camera.position.z = player.mesh.position.z;
   render();
@@ -283,6 +311,10 @@ function buildScene() {
   makeTrails(world3, mats, geos);
   makeUnicorns(world3, mats, geos);
   makeNets(world3, mats, geos);
+  makeClamps(world3, mats, geos);
+  makeBait(world3, mats, geos);
+  makeGas(world3, mats, geos);
+  makePosts(world3, mats, geos);
   makeCart(world3, mats, geos);
   const barn = new THREE.Mesh(geos.barn, mats.solid);
   barn.matrixAutoUpdate = false;
@@ -346,6 +378,7 @@ function bindButtons() {
   dom.btnPause.addEventListener('click', () => setScene('pause'));
   dom.btnResume.addEventListener('click', () => setScene('play'));
   dom.btnQuit.addEventListener('click', () => setScene('title'));
+  for (const b of [dom.btnRevTitle, dom.btnRevPause]) b.addEventListener('click', () => setReverse(!settings.reverse));
   dom.btnCredits.addEventListener('click', () => show(dom.credits, true));
   dom.btnClose.addEventListener('click', () => show(dom.credits, false));
   addEventListener('keydown', (e) => {
@@ -353,6 +386,13 @@ function bindButtons() {
     if (sceneName === 'play') setScene('pause');
     else if (sceneName === 'pause') setScene('play');
   });
+}
+
+// Reverse gas can be switched off (GDD 5); kept in settings, not the save.
+function setReverse(on) {
+  settings.reverse = !!on;
+  writeSettings();
+  setReverseButtons(settings.reverse);
 }
 
 // Tab or app hidden: save, pause, and drop the frame gap when it comes back.
@@ -392,9 +432,24 @@ function bindTestHook() {
     },
     action: (n) => { input.actions += n || 1; },
     fast: (n) => { testSpeed = Math.max(1, n | 0); },
-    spawnAt: (x, z, color, big) => spawnAt(x, z, color, !!big),
+    spawnAt: (x, z, color, big, wary) => {
+      const i = spawnAt(x, z, color, !!big);
+      if (i >= 0 && wary) setWary(i, wary);
+      return i;
+    },
+    placeClampAt: (x, z) => {
+      if (hunt.clamps > 0 && placeClamp(x, z, 0)) hunt.clamps--;
+    },
     unicorns: unicornInfo,
-    hunt: () => ({ nets: hunt.nets, cart: hunt.cartCount, capacity: hunt.capacity, tieTarget: hunt.tieTarget, delivered: hunt.deliveredTotal, big: hunt.bigDelivered, facing: player.facing }),
+    hunt: () => ({ nets: hunt.nets, cart: hunt.cartCount, capacity: hunt.capacity, tieTarget: hunt.tieTarget, delivered: hunt.deliveredTotal, big: hunt.bigDelivered, facing: player.facing,
+      clamps: hunt.clamps, bait: hunt.bait, pips: hunt.pips, smear: hunt.smear, reverse: hunt.reverse, down: player.down, knocks: hunt.knocks, faints: hunt.faints, dropped: hunt.dropped }),
+    press: (kind, n) => { input.tools[kind] += n || 1; },
+    forceJet,
+    gasPick: (n) => { const c = [0, 0, 0]; for (let i = 0; i < n; i++) c[pickEffect(Math.random())]++; return c; },
+    setReverse,
+    clamps: () => ({ ...clampCounts() }),
+    baits: () => ({ ...baitCounts() }),
+    jet: () => ({ on: jet.on, effect: jet.effect, tell: jet.tell, tellMax: jet.tellMax, x: jet.x, z: jet.z, fired: jet.fired, hits: jet.hits }),
     violations: () => violations.slice(),
     netsLanded: () => netCounts().landed,
     autoBot: setAutoBot,
@@ -412,7 +467,9 @@ function boot() {
   document.documentElement.style.setProperty('--stick-r', CONFIG.input.stickRadius + 'px');
   makeRenderer();
   buildScene();
-  bindInput(dom.view, dom.stickL, dom.stickR, dom.btnAct);
+  bindInput(dom.view, dom.stickL, dom.stickR, dom.btnAct, { clamp: dom.btnClamp, throws: dom.btnThrow, drops: dom.btnDrop });
+  loadSettings();
+  setReverseButtons(settings.reverse);
   makeHud(dom);
   bindButtons();
   bindLifecycle();

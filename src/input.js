@@ -11,6 +11,8 @@ const KEYS = {
 };
 // Keys that press the one action (fire a net, or one mash tap while tying).
 const ACTION_KEYS = { Space: true, KeyE: true, KeyF: true };
+// Tool keys (Batch 2b): Q sets a clamp, R throws bait, G drops bait.
+const TOOL_KEYS = { KeyQ: 'clamp', KeyR: 'throws', KeyG: 'drops' };
 
 export const input = {
   up: false, down: false, left: false, right: false, run: false,
@@ -18,6 +20,7 @@ export const input = {
   aimActive: false, aimX: 0, aimZ: 0,
   mouseActive: false, mouseNdcX: 0, mouseNdcY: 0,
   actions: 0,
+  tools: { clamp: 0, throws: 0, drops: 0 },
   bot: { active: false, x: 0, z: 0, run: false, aimX: 0, aimZ: 0 },
 };
 
@@ -26,13 +29,22 @@ const sticks = {
   right: { id: -1, ox: 0, oy: 0, x: 0, y: 0, el: null, knob: null, shownX: NaN, shownY: NaN },
 };
 let enabled = false;
+const taken = { clamp: 0, throws: 0, drops: 0 };
 
-export function bindInput(canvas, leftEl, rightEl, actionBtn) {
+// tools: { clamp, throws, drops } phone buttons.
+export function bindInput(canvas, leftEl, rightEl, actionBtn, tools) {
   actionBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (enabled) input.actions++;
   });
+  for (const name of ['clamp', 'throws', 'drops']) {
+    tools[name].addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (enabled) input.tools[name]++;
+    });
+  }
   sticks.left.el = leftEl;
   sticks.left.knob = leftEl.firstElementChild;
   sticks.right.el = rightEl;
@@ -53,6 +65,12 @@ export function setInputEnabled(on) {
 }
 
 function onKey(e) {
+  const tool = TOOL_KEYS[e.code];
+  if (tool && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (enabled) e.preventDefault();
+    if (enabled && e.type === 'keydown' && !e.repeat) input.tools[tool]++;
+    return;
+  }
   if (ACTION_KEYS[e.code]) {
     if (enabled) e.preventDefault();
     if (enabled && e.type === 'keydown' && !e.repeat) input.actions++;
@@ -125,8 +143,20 @@ export function takeActions() {
   return n;
 }
 
+// Tool presses since the last logic step, in a reused object; the caller reads
+// them this step, reading them clears the counts.
+// HOT
+export function takeTools() {
+  taken.clamp = input.tools.clamp;
+  taken.throws = input.tools.throws;
+  taken.drops = input.tools.drops;
+  input.tools.clamp = input.tools.throws = input.tools.drops = 0;
+  return taken;
+}
+
 export function releaseAll() {
   input.actions = 0;
+  input.tools.clamp = input.tools.throws = input.tools.drops = 0;
   input.up = input.down = input.left = input.right = input.run = false;
   resetStick(sticks.left);
   resetStick(sticks.right);

@@ -129,8 +129,10 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; version 1 saves are migrated, unknown versions start fresh.
-    version: 2,
+    // Save format version; version 1 and 2 saves are migrated, unknown versions start fresh.
+    version: 3,
+    // localStorage key for settings (kept apart from the save; New game keeps them).
+    settingsKey: 'prismatic-rancher.settings',
   }),
 
   perf: Object.freeze({
@@ -292,6 +294,111 @@ export const CONFIG = Object.freeze({
     size: 0.9,
   }),
 
+  clamp: Object.freeze({
+    // Candy-cane clamps carried per trip (GDD 5; Batch 2b assumption 2026-12-07).
+    count: 3,
+    // Distance from a clamp's centre at which a unicorn's body springs it.
+    radius: 0.7,
+    // Distance at which a sprung or left clamp is picked back up by walking over it.
+    pickupRadius: 1.2,
+    // The player must first step this far from a clamp they placed before it can be picked up.
+    awayDist: 2.5,
+    // Rarity step from which unicorns dodge an unbaited clamp (6 = indigo and rarer).
+    dodgeFromStep: 6,
+    // A dropped bait portion within this distance of a clamp makes it baited (no dodging).
+    baitRadius: 2.0,
+    // Distance ahead of the player where a clamp is set down.
+    placeAhead: 0.9,
+  }),
+
+  bait: Object.freeze({
+    // Bait portions carried at the start of each trip, until the kettle (batch 4) makes more.
+    stack: 4,
+    // Colour index of the starting stack (-1 = no colour: no spawn boost).
+    stackColor: -1,
+    // Seconds a dropped portion lasts (GDD 5: about 30 s).
+    dropTime: 30,
+    // Range in which a calm unicorn smells a dropped portion and walks to it.
+    attract: 14,
+    // Unicorns that can eat one dropped portion at once.
+    maxEaters: 2,
+    // Distance a thrown handful travels before it lands.
+    throwDist: 6,
+    // Seconds a thrown handful is in the air.
+    throwTime: 0.35,
+    // Bits a thrown portion splits into (GDD 5: a few).
+    split: 3,
+    // Sideways spread between thrown bits.
+    spread: 1.6,
+    // Seconds a unicorn eats one thrown bit (GDD 5: about 3 s).
+    bitEat: 3,
+    // Range in which a unicorn notices a thrown bit (inside its sight cone).
+    seeRange: 9,
+    // Range at which a thrown bit is noticed whatever way the unicorn faces.
+    nearRange: 3,
+    // Distance from the bait at which a unicorn stops and eats.
+    eatRadius: 0.9,
+    // Walking speed toward bait.
+    seekSpeed: 1.6,
+    // Dropped portions on the ground at once (pool).
+    dropPool: 4,
+    // Thrown bits on the ground or in the air at once (pool).
+    bitPool: 12,
+    // Spawn weight multiplier for a colour matching an active dropped portion.
+    matchBoost: 3,
+  }),
+
+  gas: Object.freeze({
+    // Feature switch: gas jets during the tie (GDD 5).
+    enabled: true,
+    // Shortest wait, seconds of tying, before the first jet.
+    firstMin: 1.4,
+    // Longest wait before the first jet.
+    firstMax: 3.0,
+    // Shortest wait between later jets.
+    againMin: 2.6,
+    // Longest wait between later jets.
+    againMax: 4.2,
+    // Radius around the locked target point that the jet hits.
+    radius: 1.5,
+    // Tell length per effect (launch, smear, reverse), seconds; owner rule: at least 0.4 s.
+    tells: Object.freeze([0.6, 0.6, 0.6]),
+    // Effect weights (launch, smear, reverse); reverse drops out when switched off in settings.
+    weights: Object.freeze([0.4, 0.35, 0.25]),
+    // Seconds the gas cloud stays visible after a jet.
+    cloudTime: 0.6,
+    // Seconds the smear effect lasts (no pip).
+    smearTime: 4,
+    // Seconds the reverse effect lasts (no pip).
+    reverseTime: 4,
+    // Seconds the player lies down after a launch.
+    downTime: 1.2,
+    // Launch speed, units per second, away from the unicorn.
+    launchSpeed: 9,
+    // How fast the launch speed fades while down, per second.
+    launchDrag: 3,
+  }),
+
+  pips: Object.freeze({
+    // Knockdown pips per trip (GDD 5); the last knockdown is a faint.
+    count: 3,
+    // Seconds the faint card shows while the player wakes in the barn.
+    faintCard: 1.5,
+  }),
+
+  posts: Object.freeze({
+    // Feature switch: pickup posts (GDD 5; unlock at the upgrade counter waits for batch 4).
+    enabled: true,
+    // Post positions as x, z pairs: one in Frosting Meadows, two in Syrup Bog.
+    list: Object.freeze([0, -100, 210, 60, -170, -180]),
+    // Distance from a post at which nets and pips refill.
+    radius: 3,
+    // Post body radius for collision; props keep clear of it.
+    body: 0.6,
+    // Props are not placed within this distance of a post.
+    clear: 5,
+  }),
+
   trail: Object.freeze({
     // Trail marks kept at once (pool; oldest is reused).
     pool: 360,
@@ -345,6 +452,18 @@ export const CONFIG = Object.freeze({
     net: '#ffffff',
     // Haul cart.
     cart: '#8a5a2b',
+    // Candy-cane clamp, set and holding.
+    clamp: '#e8475f',
+    // Candy-cane clamp, sprung and empty.
+    clampSprung: '#a8838f',
+    // Bait portion and thrown bits (no-colour starting stack).
+    bait: '#f6e7b0',
+    // Gas tell and cloud per effect: launch, smear, reverse.
+    gas: Object.freeze(['#ff7a2f', '#7a5230', '#9a5fd6']),
+    // Pickup post cap.
+    post: '#46a8e0',
+    // Pickup post ground pad (shows the refill radius).
+    postPad: '#a9d8f2',
     // Hemisphere light, sky side.
     sky: '#fff4fa',
     // Hemisphere light, ground side.
@@ -387,6 +506,16 @@ export const CONFIG = Object.freeze({
     pauseLabel: 'Pause',
     // Action button label for screen readers (fires a net, or mashes to tie).
     actLabel: 'Net or tie',
+    // Clamp button label for screen readers.
+    clampLabel: 'Set clamp',
+    // Throw bait button label for screen readers.
+    throwLabel: 'Throw bait',
+    // Drop bait button label for screen readers.
+    dropLabel: 'Drop bait',
+    // Settings toggle for the reverse gas effect, on.
+    reverseOn: 'Reverse gas: on',
+    // Settings toggle for the reverse gas effect, off.
+    reverseOff: 'Reverse gas: off',
     // Credits button and heading.
     credits: 'Credits',
     // Close button on the credits panel.

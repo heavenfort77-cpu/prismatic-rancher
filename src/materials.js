@@ -68,5 +68,29 @@ export function makeGeometries() {
     paint(place(new THREE.BoxGeometry(B.width, B.height, B.depth), 0, B.height / 2, 0), C.barn),
     paint(place(new THREE.BoxGeometry(B.width + 1, 0.4, B.depth + 1), 0, B.height + 0.2, 0), C.barnRoof),
   ]);
-  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, tell, netRing, trailDot, net, cart };
+  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, tell, netRing, trailDot, net, cart, ...makeToolGeometries() };
+}
+
+// Batch 2b: clamp, bait, gas tells and cloud, pickup post. White parts take an instance colour.
+function makeToolGeometries() {
+  const clamp = mergeGeometries([
+    paint(place(new THREE.BoxGeometry(0.14, 0.5, 0.14), -0.3, 0.25, 0), '#ffffff'),
+    paint(place(new THREE.BoxGeometry(0.14, 0.5, 0.14), 0.3, 0.25, 0), '#ffffff'),
+    paint(place(new THREE.BoxGeometry(0.74, 0.14, 0.14), 0, 0.5, 0), '#ffffff'),
+    paint(place(new THREE.BoxGeometry(0.9, 0.06, 0.5), 0, 0.03, 0), '#ffffff'),
+  ]);
+  const baitPortion = paint(place(new THREE.SphereGeometry(0.45, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0), '#ffffff');
+  const baitBit = paint(place(new THREE.BoxGeometry(0.28, 0.2, 0.28), 0, 0.1, 0), '#ffffff');
+  // Gas tell centre shapes, one per effect, so the effect is not told by colour alone:
+  // launch = triangle, smear = round, reverse = square.
+  // They float above the target point so the player standing on it never hides them.
+  const gasShapes = [3, 16, 4].map((seg) => paint(place(new THREE.CylinderGeometry(0.9, 0.9, 0.06, seg), 0, 2.6, 0), '#ffffff'));
+  const gasCloud = paint(place(new THREE.SphereGeometry(1, 10, 6), 0, 0.6, 0), '#ffffff');
+  // Pad shows the refill radius from above; pole and cap mark the post itself.
+  const post = mergeGeometries([
+    paint(place(new THREE.CylinderGeometry(CONFIG.posts.radius, CONFIG.posts.radius, 0.03, 24), 0, 0.015, 0), CONFIG.colors.postPad),
+    paint(place(new THREE.CylinderGeometry(0.25, 0.25, 3, 8), 0, 1.5, 0), '#ffffff'),
+    paint(place(new THREE.BoxGeometry(1.2, 0.3, 1.2), 0, 3.0, 0), CONFIG.colors.post),
+  ]);
+  return { clamp, baitPortion, baitBit, gasShapes, gasCloud, post };
 }

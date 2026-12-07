@@ -11,6 +11,8 @@ const ground = [];
 let mesh = null;
 let pickedUp = 0;
 let spent = 0;
+// Reused result of netCounts (no object per call; read the fields at once).
+const counts = { flying: 0, landed: 0, spent: 0, pending: 0 };
 const tmpM = new THREE.Matrix4();
 
 export function makeNets(scene, mats, geos) {
@@ -110,13 +112,16 @@ export function setSpent(n) {
   spent = n;
 }
 
-// Counts for the net conservation invariant.
+// Counts for the net conservation invariant and refills (fills one reused object).
+// HOT
 export function netCounts() {
-  let flying = 0;
-  let landed = 0;
-  for (const f of fly) if (f.on) flying++;
-  for (const g of ground) if (g.on) landed++;
-  return { flying, landed, spent, pending: pickedUp };
+  counts.flying = 0;
+  counts.landed = 0;
+  for (const f of fly) if (f.on) counts.flying++;
+  for (const g of ground) if (g.on) counts.landed++;
+  counts.spent = spent;
+  counts.pending = pickedUp;
+  return counts;
 }
 
 // HOT

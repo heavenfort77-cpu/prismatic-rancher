@@ -1,16 +1,23 @@
 // ===== HUNT =====
 // The player's side of the hunt: one action input fires a net, or mashes the
-// tie when a tangled unicorn is in reach; the haul cart; delivery at the barn.
-// Also the always-true invariants checked every step in test runs.
+// tie when a tangled unicorn is in reach; clamps and bait (Batch 2b); the haul
+// cart; gas effects, knockdown pips and the faint; refills at the barn and at
+// pickup posts. Also the always-true invariants checked every step in test runs.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { fireNet, takePickedUp, takeSpent, netCounts, setSpent } from './nets.js';
-import { pool, nearestTangled, addTaps, fairness, FREE, TANGLED } from './unicorns.js';
+import { pool, nearestTangled, addTaps, releaseFromCart, fairness, FREE, TANGLED } from './unicorns.js';
+import { placeClamp, takeClampsPicked, recallClamps, clampCounts, clampsHolding } from './clamps.js';
+import { dropBait, throwBait } from './bait.js';
+import { resetPlayer } from './player.js';
+import { markEvent } from './perf.js';
 
 const CART_MAX = 8;
+const G = CONFIG.gas;
 export const hunt = {
   nets: 0, cooldown: 0, tieTarget: -1, capacity: 0, cartCount: 0, cartVersion: 0, bigDelivered: 0, deliveredTotal: 0,
   cartColor: new Int8Array(CART_MAX), cartBig: new Uint8Array(CART_MAX), delivered: new Int32Array(CONFIG.rarity.colors.length),
+  clamps: 0, bait: 0, pips: 0, smear: 0, reverse: 0, faintCard: 0, knocks: 0, faints: 0, dropped: 0,
 };
 export const violations = [];
 let cartMesh = null;
@@ -31,6 +38,12 @@ export function resetHunt(save) {
   hunt.bigDelivered = s.bigDelivered | 0;
   hunt.deliveredTotal = hunt.delivered.reduce((a, b) => a + b, 0);
   hunt.cartVersion++;
+  // Placed clamps are not saved: every clamp is back in hand after a load (2b assumption).
+  hunt.clamps = CONFIG.clamp.count;
+  hunt.bait = Number.isInteger(s.bait) ? Math.max(0, Math.min(CONFIG.bait.stack, s.bait)) : CONFIG.bait.stack;
+  hunt.pips = Number.isInteger(s.pips) ? Math.max(1, Math.min(CONFIG.pips.count, s.pips)) : CONFIG.pips.count;
+  hunt.smear = hunt.reverse = hunt.faintCard = 0;
+  hunt.knocks = hunt.faints = hunt.dropped = 0;
   violations.length = 0;
 }
 
@@ -38,7 +51,7 @@ export function resetHunt(save) {
 export function huntSave() {
   const cart = [];
   for (let i = 0; i < hunt.cartCount; i++) cart.push({ color: hunt.cartColor[i], big: hunt.cartBig[i] === 1 });
-  return { nets: hunt.nets, cart, delivered: Array.from(hunt.delivered), bigDelivered: hunt.bigDelivered };
+  return { nets: hunt.nets, cart, delivered: Array.from(hunt.delivered), bigDelivered: hunt.bigDelivered, bait: hunt.bait, pips: hunt.pips };
 }
 
 function pushCart(color, big) {
@@ -48,13 +61,22 @@ function pushCart(color, big) {
   hunt.cartVersion++;
 }
 
-// actions: presses since the last step (keys, click, phone button).
+// actions: action presses since the last step; tools: clamp, throw and drop presses.
+// A player lying down after a launch can do nothing until they are up.
 // HOT
-export function stepHunt(dt, pl, actions) {
+export function stepHunt(dt, pl, actions, tools) {
   hunt.cooldown = Math.max(0, hunt.cooldown - dt);
+  hunt.smear = Math.max(0, hunt.smear - dt);
+  hunt.reverse = Math.max(0, hunt.reverse - dt);
+  hunt.faintCard = Math.max(0, hunt.faintCard - dt);
   hunt.nets += takePickedUp();
+  hunt.clamps += takeClampsPicked();
   const room = hunt.cartCount < hunt.capacity;
-  hunt.tieTarget = room ? nearestTangled(pl.x, pl.z, CONFIG.tie.range) : -1;
+  hunt.tieTarget = room && pl.down <= 0 ? nearestTangled(pl.x, pl.z, CONFIG.tie.range) : -1;
+  if (pl.down > 0) return;
+  if (tools.clamp > 0) useClamp(pl);
+  if (tools.throws > 0) useBait(pl, true);
+  if (tools.drops > 0) useBait(pl, false);
   if (actions === 0) return;
   if (hunt.tieTarget >= 0) tie(actions);
   else fire(pl);
@@ -78,7 +100,92 @@ function fire(pl) {
   hunt.cooldown = CONFIG.net.cooldown;
 }
 
-// At the barn: unload the cart and refill the nets. Returns true when anything changed.
+// One clamp set down just ahead of the player.
+// HOT
+function useClamp(pl) {
+  if (hunt.clamps <= 0) return;
+  const a = CONFIG.clamp.placeAhead;
+  if (!placeClamp(pl.x - Math.sin(pl.facing) * a, pl.z - Math.cos(pl.facing) * a, pl.facing)) return;
+  hunt.clamps--;
+}
+
+// One portion: thrown along the facing (splits into bits), or dropped at the feet.
+// HOT
+function useBait(pl, thrown) {
+  if (hunt.bait <= 0) return;
+  const dx = -Math.sin(pl.facing);
+  const dz = -Math.cos(pl.facing);
+  const ok = thrown ? throwBait(pl.x, pl.z, dx, dz) : dropBait(pl.x, pl.z, CONFIG.bait.stackColor);
+  if (ok) hunt.bait--;
+}
+
+// A gas jet hit the player (gas.js decides when; this applies it). GDD 5.
+// HOT
+export function applyGas(effect, pl, fromX, fromZ) {
+  // Effect indices as in CONFIG.gas.tells: 0 launch, 1 smear, 2 reverse.
+  if (effect === 1) hunt.smear = G.smearTime;
+  else if (effect === 2) hunt.reverse = G.reverseTime;
+  else knockdown(pl, fromX, fromZ);
+}
+
+// Launch: the player is thrown away from the unicorn and lies down, the newest
+// catch drops out of the cart and bolts, and one pip is used. The last pip faints.
+// HOT
+function knockdown(pl, fromX, fromZ) {
+  hunt.knocks++;
+  markEvent('knock');
+  hunt.tieTarget = -1;
+  const dx = pl.x - fromX;
+  const dz = pl.z - fromZ;
+  const d = Math.hypot(dx, dz) || 1;
+  pl.down = G.downTime;
+  pl.vx = (dx / d) * G.launchSpeed;
+  pl.vz = (dz / d) * G.launchSpeed;
+  dropNewestCatch(pl);
+  hunt.pips--;
+  if (hunt.pips <= 0) faint(pl);
+}
+
+// HOT
+function dropNewestCatch(pl) {
+  if (hunt.cartCount === 0) return;
+  hunt.cartCount--;
+  hunt.cartVersion++;
+  hunt.dropped++;
+  const f = CONFIG.cart.follow;
+  releaseFromCart(pl.x + Math.sin(pl.facing) * f, pl.z + Math.cos(pl.facing) * f, hunt.cartColor[hunt.cartCount], hunt.cartBig[hunt.cartCount] === 1);
+}
+
+// Faint: wake in the barn, the cargo is lost, pips refill (GDD 5).
+function faint(pl) {
+  hunt.faints++;
+  hunt.cartCount = 0;
+  hunt.cartVersion++;
+  hunt.pips = CONFIG.pips.count;
+  hunt.smear = hunt.reverse = 0;
+  hunt.faintCard = CONFIG.pips.faintCard;
+  resetPlayer(pl, CONFIG.player.spawnX, CONFIG.player.spawnZ);
+}
+
+// Nets and pips back to full (barn and pickup posts). Returns true when anything changed.
+// HOT
+function refill() {
+  const c = netCounts();
+  const full = CONFIG.net.count - c.flying - c.landed - c.pending;
+  const changed = hunt.nets !== full || hunt.pips !== CONFIG.pips.count;
+  takeSpent();
+  hunt.nets = full;
+  hunt.pips = CONFIG.pips.count;
+  return changed;
+}
+
+// At a pickup post: nets and pips refill (GDD 5). Returns true when anything changed.
+export function refillAtPost() {
+  return refill();
+}
+
+// At the barn: unload the cart, refill nets and pips, restock bait (placeholder for
+// the kettle) and bring clamps home. Returns true when anything changed.
 export function deliverAtBarn() {
   let changed = false;
   for (let i = 0; i < hunt.cartCount; i++) {
@@ -91,11 +198,11 @@ export function deliverAtBarn() {
     hunt.cartCount = 0;
     hunt.cartVersion++;
   }
-  const c = netCounts();
-  const full = CONFIG.net.count - c.flying - c.landed - c.pending;
-  if (hunt.nets !== full) changed = true;
-  takeSpent();
-  hunt.nets = full;
+  if (refill()) changed = true;
+  hunt.clamps += recallClamps();
+  const clamps = CONFIG.clamp.count - clampsHolding();
+  if (hunt.bait !== CONFIG.bait.stack || hunt.clamps !== clamps) changed = true;
+  hunt.bait = CONFIG.bait.stack;
   return changed;
 }
 
@@ -113,13 +220,19 @@ export function drawCart(playerMesh) {
   cartMesh.updateMatrixWorld();
 }
 
-// Always-true rules, checked every step in test runs. Allocates only on a failure.
+// Always-true rules, checked every step in test runs. Allocates only on a failure
+// (and for the pool counts, which run in test runs only).
 export function checkInvariants(pl) {
   if (violations.length > 50) return;
   const c = netCounts();
   const total = hunt.nets + c.flying + c.landed + c.spent + c.pending;
   if (total !== CONFIG.net.count || hunt.nets < 0) violations.push('nets ' + hunt.nets + '+' + c.flying + '+' + c.landed + '+' + c.spent + '+' + c.pending + ' != ' + CONFIG.net.count);
   if (hunt.cartCount < 0 || hunt.cartCount > hunt.capacity) violations.push('cart ' + hunt.cartCount + ' of ' + hunt.capacity);
+  const k = clampCounts();
+  if (hunt.clamps + k.set + k.hold + k.sprung + k.pending !== CONFIG.clamp.count || hunt.clamps < 0) violations.push('clamps ' + hunt.clamps + '+' + k.set + '+' + k.hold + '+' + k.sprung + '+' + k.pending);
+  if (!k.holdOk) violations.push('held unicorn not at its clamp');
+  if (hunt.pips < 1 || hunt.pips > CONFIG.pips.count) violations.push('pips ' + hunt.pips);
+  if (hunt.bait < 0 || hunt.bait > CONFIG.bait.stack) violations.push('bait ' + hunt.bait);
   for (const u of pool) {
     if (u.state === FREE) continue;
     if (!(u.meter >= 0 && u.meter <= 1)) violations.push('meter ' + u.meter);
@@ -128,6 +241,7 @@ export function checkInvariants(pl) {
   }
   if (Math.hypot(pl.x, pl.z) > CONFIG.world.bogRadius) violations.push('player outside world');
   if (fairness.badBolts > 0) violations.push('bolt without a full tell: ' + fairness.badBolts);
+  if (fairness.badJets > 0) violations.push('gas jet without a full tell: ' + fairness.badJets);
 }
 
 // Test hook only: breaks one rule so the monitor itself is proven to fire.

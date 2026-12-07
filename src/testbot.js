@@ -8,14 +8,21 @@ import { input } from './input.js';
 const RADIUS = 160;
 let mode = 'off';
 let fireTimer = 0;
+let toolTimer = 0;
+let toolTurn = 0;
+// Seconds between clamp, throw and drop presses in hunt mode (so the heavy scene uses every tool).
+const TOOL_EVERY = 2.5;
 
 export function setAutoBot(m) {
   mode = m === 'run' || m === 'hunt' ? m : 'off';
   input.bot.active = mode !== 'off';
   fireTimer = 0;
+  toolTimer = 0;
+  toolTurn = 0;
 }
 
-// Runs along the meadow/bog boundary (and fires every 0.1 s in hunt mode).
+// Runs along the meadow/bog boundary (in hunt mode: fires every 0.1 s and uses a
+// clamp, a throw or a drop every TOOL_EVERY seconds, in turn).
 // HOT
 export function stepAutoBot(pl, dt) {
   if (mode === 'off') return;
@@ -31,8 +38,21 @@ export function stepAutoBot(pl, dt) {
   b.aimX = ax;
   b.aimZ = az;
   if (mode !== 'hunt') return;
+  stepTools(dt);
   fireTimer -= dt;
   if (fireTimer > 0) return;
   fireTimer = CONFIG.net.cooldown / 3.5;
   input.actions++;
+}
+
+// HOT
+function stepTools(dt) {
+  toolTimer -= dt;
+  if (toolTimer > 0) return;
+  toolTimer = TOOL_EVERY;
+  const t = input.tools;
+  if (toolTurn === 0) t.clamp++;
+  else if (toolTurn === 1) t.throws++;
+  else t.drops++;
+  toolTurn = (toolTurn + 1) % 3;
 }
