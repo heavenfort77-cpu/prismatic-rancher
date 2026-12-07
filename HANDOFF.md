@@ -1,34 +1,37 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-07 (Batch 2b built, all gates pass; batch 3 decisions and the racecourse design recorded; batch 3a starts in a new session). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-07 (Batch 3a built, all gates pass; next: owner plays 3a, then batch 3b). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 2b pushed to main 2026-12-07 (game b73c1e0, checks ba9d15f); all five local gates pass. Batch 1 at af2bc0b, 2a at da9a340. Owner gave standing push access to this repo (2026-12-07).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796637272-b48c = Batch 2b at b73c1e0, all gates pass).
+- Code: Batch 3a pushed to main 2026-12-07 (commit in the 3a report); all six local gates pass. Batch 1 at af2bc0b, 2a at da9a340, 2b at b73c1e0. Owner gave standing push access to this repo (2026-12-07).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), republished with Batch 3a (version id in the 3a report).
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: batch 3a in a new session (owner, 2026-12-07); brief below under `## Next`. Owner's cold play of 2b is still open (rule 19).
+- Next: owner plays 3a and confirms or overrules its assumptions; then batch 3b (brief below under `## Next`). Owner's cold play of 2b and 3a is still open (rule 19).
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
 
-## Batch 2b (catch tools and gas), 2026-12-07
-Built: clamps, bait (CONFIG starting stack), gas jets with tells and three effects, knockdown pips and faint, pickup posts, reverse-gas setting. New modules `clamps.js`, `bait.js`, `gas.js`, `posts.js`; unicorn states SEEK and EAT; save v3 (pips, bait; v1 and v2 migrate); settings key apart from the save.
-- Controls: Q clamp, R throw bait, G drop bait; phone: three 52 px buttons beside the action button (no overlaps, checked at 2 phone sizes). Tie bar moves to top centre on touch screens.
-- Assumptions stated to the owner 2026-12-07 (overrule any): clamp holds any size; dodge from rarity step 6 and when wary unless a dropped portion lies within 2 m; 3 clamps, 4 bait, refilled or recalled at the barn (bait restock is a placeholder for the kettle); jet only while the player is in tie reach, target locked, 0.6 s tell, 1.5 m radius (walking covers 2.5 m in the tell); launch drops the newest catch only (it bolts wary); posts refill nets and pips only, 3 fixed posts, unlocked from the start (switch `CONFIG.posts.enabled`); placed clamps return to hand on load.
-- Tells are not colour alone: ring = true hit area, centre shape floats above the target (launch triangle, smear round, reverse square).
+## Batch 3a (pens, delivery, harvester, resources), 2026-12-07
+Built: 2 pens east of the barn (room for 4), delivery into pens, pen panel (mode switch: Breed on, Tap and Trim locked; Harvest per slot), raised conveyor, pop tap, piñata burst into the three resources, debris pool with magnet pickup and conveyor slowdown, resource HUD, "Pens full" note. New modules `src/yard.js` (layout, collision), `src/ranch.js` (pens, resources), `src/harvester.js` (conveyor, pop, debris), `src/ranchhud.js`; save v4 (v1 to v3 migrate); new switch `CONFIG.harvester.enabled`.
+- Controls: stand at a pen gate and the panel opens on the left; tap or click Harvest, or keys 1 and 2. The pop tap is the action input (Space/E/F, click, action button) within 12.5 m of the harvester; the action button turns yellow there.
+- Assumptions stated to the owner 2026-12-07 (overrule any): 2 pens at the start; a catch that doesn't fit stays in the cart (HUD "Pens full"); one unicorn on the conveyor at a time; the pop-tap bar sweeps once in 1.2 s, sweet zone 0.6 to 0.8 (0.24 s), hit x1.5; the first harvest ever waits for a tap, later ones pop plain after one sweep; yields per rarity step s: Fuel 2+s, Steaks 4+2s, Shrapnel 1+ceil(s/2), big x2; debris 6+s pieces (+4 big), pool 30, magnet 2.5 m, conveyor x(1 - 0.06 per piece), floor 0.3, debris gives nothing; posts still only refill (sending from posts waits for workers); props kept 30 m and spawns 32 m clear of the barn (were 14 and 24). Pop reach went from the 9 m first stated to 12.5 m so the tap works from both pen gates.
+- A saved rider starts again at the conveyor start; saved debris lands again at random spots in the spill area.
 
-Gates, final 2b build:
+Gates, final 3a build:
 | Gate | Result |
 |---|---|
-| Static | PASS, 19 files, 0 fails (ratchet: 0 before, 0 after) |
-| Hot code | PASS, 98 HOT functions |
-| Runtime, 4 sizes (now also: Q/G or the clamp and drop buttons work; every phone button >= 44 px; no button overlaps) | PASS 4 of 4 |
-| Hunt logic (`node tools/check-hunt.cjs dist/index.html`): 2a's 19 plus clamp hold/tie/pick-up, rare and wary dodge, baited clamp holds, herding into a clamp, drop bait eat/ignore-if-wary/head-down/runs out, throw splits and 3 s eat, smear, reverse, dodge, launch drops the newest catch, faint, reverse setting, post refill, barn restock and recall, new run clears tools, v3 save | PASS 45 of 45, twice in a row |
-| Mutation checks (the checks catch planted bugs): wary eats bait, no dodge, 0.2 s tell, eating still sees, clamp pick-up double-counted | each caught (5 of 5) |
-| Bot perf (in-page bot also sets clamps, throws and drops bait every 2.5 s), 10 visits | PASS: calls 27 (hub 34), tris 103,196, programs 2, 0 new in play, geometries 46 flat, heap +0.14 MB visit 2 to 10 (limit 0.5), 0 long frames. Software GPU: fps not gated |
-Check fixes this batch (game unchanged): violations are collected before each new run (they were cleared per run, so earlier tests' breaks were lost); the planted fault is set away from the barn and posts (refills repaired it); the post test aims inside the refill radius; the tools runtime check starts away from the barn (the barn restocks at once).
-Game fix found by screenshots: the tell's centre shape was hidden under the player box (now floats at 2.6 m); posts were near invisible from above (pad shows the refill radius); phone tie bar covered the player (moved to the top).
+| Static | PASS, 23 files, 0 fails, 0 warns (ratchet: 0 before, 0 after) |
+| Hot code | PASS, 126 HOT functions |
+| Runtime, 4 sizes (now also: pen panel opens at the gate, fits the screen, buttons >= 44 px on touch, no overlap with other buttons, Harvest sends) | PASS 4 of 4 |
+| Hunt logic (`node tools/check-hunt.cjs dist/index.html`) | PASS 45 of 45 (barn delivery now goes into pens) |
+| Barn logic (new, `node tools/check-barn.cjs dist/index.html`): delivery into pens, pens full, panel and key send, busy refused, net out of reach, first harvest waits, pop-tap button, zone bonus yield, HUD counts, debris count and slowdown, plain auto pop, collect all debris, clean vs slowed ride time, plain yield outside the zone, v4 save round trip, v3 migration, locked modes, panel tap sends, pen and harvester collision, new run clears, ranch invariants, monitor fires | PASS 29 of 29, twice in a row |
+| Mutation checks (planted faults): full pens drop the catch, first harvest doesn't wait, debris doesn't slow, bonus outside the zone, no magnet, saved rider lost, locked mode accepted | each caught (7 of 7) |
+| Bot perf: hub, new yard phase x3 (in-page bot walks the yard, keeps pens filled, sends, taps in the zone, collects debris), heavy x10 | PASS: hub calls 38 tris 106,592; yard calls 36 tris 105,764, 3 pops per visit, geometries 49 flat; heavy calls 27 tris 103,196; programs 2, 0 new in play; heap -0.02 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated |
+Game fixes found by the checks: conveyor speed was set before a pop's debris landed (now set wherever the debris count changes); a saved rider was not counted as penned on load. Layout fixes from screenshots: the pen panel moved from the screen centre (it covered the player on phone landscape) to the left under the HUD; the phone pop bar moved below the HUD.
+
+## Batch 2b (catch tools and gas), 2026-12-07
+Done: clamps, bait, gas jets with tells, knockdown pips and faint, pickup posts, reverse-gas setting. Full details and gate table: `docs/tracking/archive/HANDOFF-2026-12-07.md`.
 
 ## Batch 2a (hunt loop), 2026-12-07
 Done: net gun, awareness and tell, tangle and tie, cart, barn delivery, pings, in-page bot, memory gate decision. Full details and gate table: `docs/tracking/archive/HANDOFF-2026-12-07.md`.
@@ -57,8 +60,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used instead, above). Needs the repo, a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
-- Batch 2 is done (2a, 2b). Owner said continue (2026-12-07): batch 3 goes ahead, 3a first, in a new session.
-- Batch 3a brief (for the new session). Goal: pens, delivery into pens, the harvester with pop tap and debris, resources. Read: this file, GDD sections 7, 8 and 12 (batch 3 decisions), ADR 0004 (Project), the ranch scene layout (`art/scenes/out/ranch_3x.png`: barn, pen beside it, harvester with a raised conveyor, kettle, plots, all outdoors in the seamless world). Box-and-shape art only. Not to reopen: everything under Owner decisions; ADR 0004 (steaks only from a harvest). Open choices the 3a builder states as assumptions in one line each: starting pen count, how a pen unicorn is sent to the harvester, pop-tap window, yields per rarity step, debris count and slowdown, what happens to a catch when pens are full. Gates as in 2b, plus new hunt-style checks for pens and harvester; bot perf with the barn yard in view.
+- Batch 3a is done. Batch 3b waits for the owner's go and his answers on the 3a assumptions (listed under Batch 3a).
+- Batch 3b brief (from GDD 12): feeding (free feed bin at the barn, carried to a pen with the action button), hungry pens and escapes (warning, rattling gate; escapees run to unlocked biomes), upgrade counter (cocolito, Company notice voice) with waders first and more pens, toffee mud pools in the bog, bounty board. Read: this file, GDD sections 5, 7, 8 and 12, the tone brief (Project) for the counter's voice. Box-and-shape art only. Not to reopen: Owner decisions; ADR 0004. Gates as in 3a, plus hunt-style checks for feeding, escapes, buying and mud; bot perf with the yard and a mud pool in view.
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
@@ -67,8 +70,10 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Open
 - Readability: unicorns are boxes in the same candy colours as round gumdrops; the art pass after loop approval fixes it.
 - Readability: from above, clamps read as small red bars and thrown bits as tan squares (box placeholders); the art pass fixes it.
-- Fresh-player test: owner plays 2b cold (rule 19). Not yet run on a real phone: 2a and 2b.
-- Pickup posts in 2b only refill nets and pips. GDD 3 and the GLOSSARY also say a post collects captured unicorns and sends them to the barn; that was not built and my 2b assumption contradicted it. Owner to choose: add the send in 3a (it delivers into pens) or later with workers (GDD 7: workers fetch from posts).
+- Fresh-player test: owner plays 2b and 3a cold (rule 19). Not yet run on a real phone: 2a, 2b and 3a.
+- Pickup posts only refill nets and pips. GDD 3 and the GLOSSARY also say a post collects captured unicorns and sends them to the barn; not built. 3a assumption: it comes with workers (GDD 7: workers fetch from posts). Owner to confirm.
+- Readability: from above, the harvester reads as a pink box under a blue disc (dome), the mouth as a thin dark line, debris as small coloured squares; the art pass fixes it.
+- Phone portrait: the tie bar (2b) sits at the top centre and may touch the HUD rows; not checked by a screenshot this batch.
 - Laptop view shows the player about 27 px wide (`CONFIG.camera.viewHeight` 26); owner tweak if wanted.
 - Side views (E and W columns) of the goblins and cocolito show slightly more back than a true profile; the approved unicorn uses the same camera setup. Fix only if the owner asks (direction offsets in `plush_unicorn.render_dir`).
 - Not drawn yet: bounty board, trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.
