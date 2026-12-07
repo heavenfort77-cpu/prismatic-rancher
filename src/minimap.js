@@ -12,6 +12,7 @@ import { clampSlots, CLAMP_OFF, CLAMP_HOLD } from './clamps.js';
 import { groundNets } from './nets.js';
 import { pool, TANGLED } from './unicorns.js';
 import { posts, POST_COUNT, heldAt, postX, postZ } from './posts.js';
+import { postPhase, FED } from './feed.js';
 
 const M = CONFIG.minimap;
 const C = CONFIG.colors;
@@ -40,6 +41,8 @@ let lastFacing = 1e9;
 let lastSig = NaN;
 let font = '';
 let draws = 0;
+// Hungry posts' dots flash (3b.1): on in even half-seconds.
+let flashOn = true;
 // Result of place(): map position and whether it was pulled in to the rim.
 let mx = 0;
 let my = 0;
@@ -68,6 +71,7 @@ export function resizeMinimap() {
 // HOT
 export function updateMinimap(now, pl) {
   if (!M.enabled || size === 0 || now - last < M.every * 1000) return;
+  flashOn = Math.floor(now / 500) % 2 === 0;
   const sig = signature();
   const moved = Math.abs(pl.x - lastX) > M.moveEps || Math.abs(pl.z - lastZ) > M.moveEps || Math.abs(pl.facing - lastFacing) > 0.1;
   if (!moved && sig === lastSig) return;
@@ -83,6 +87,7 @@ export function updateMinimap(now, pl) {
 // HOT
 function signature() {
   let s = ranch.pens * 0.37 + posts.version * 0.53;
+  for (let p = 0; p < POST_COUNT; p++) if (postPhase(p) !== FED) s += (flashOn ? 1009 : 2003) * (p + 1);
   const cl = clampSlots();
   for (let i = 0; i < cl.length; i++) if (cl[i].state !== CLAMP_OFF) s += cl[i].x * 1.3 + cl[i].z * 1.7 + cl[i].state * 31 + i;
   const g = groundNets();
@@ -192,7 +197,7 @@ function drawPosts(pl) {
     record(MK_POST, mx, my, onEdge);
     ctx.fillRect(mx - s, my - s, s * 2, s * 2);
     ctx.strokeRect(mx - s, my - s, s * 2, s * 2);
-    const n = heldAt(p);
+    const n = postPhase(p) !== FED && !flashOn ? 0 : heldAt(p);
     for (let k = 0; k < n; k++) {
       const dx = mx + s + 2.5 * dpr + k * 4 * dpr;
       record(MK_POST_DOT, dx, my, onEdge);

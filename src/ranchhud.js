@@ -8,7 +8,8 @@ import { CONFIG, t } from './config.js';
 import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0 } from './ranch.js';
 import { harv, IDLE, TAP } from './harvester.js';
 import { hunt } from './hunt.js';
-import { posts, POST_COUNT } from './posts.js';
+import { posts, POST_COUNT, postX, postZ } from './posts.js';
+import { feed, postPhase, FED } from './feed.js';
 import { show, setText } from './ui.js';
 
 const P = CONFIG.pens;
@@ -19,7 +20,11 @@ const PCT = [];
 const PEN_HEAD = [];
 const POST_HEAD = [];
 const el = { modes: [], swatches: [], harvest: [] };
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1 };
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false };
+// Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
+const postPings = [];
+const PX = [];
+const NUM = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export function makeRanchHud(dom) {
   if (P.slots !== 2) throw new Error('pen panel is built for 2 slots per pen');
@@ -39,13 +44,24 @@ export function makeRanchHud(dom) {
   el.steaks.setAttribute('aria-label', t('steaksLabel'));
   el.shrap.setAttribute('aria-label', t('shrapLabel'));
   el.pop.setAttribute('aria-label', t('popLabel'));
+  Object.assign(el, { carry: dom.feedCount });
+  dom.feedCount.setAttribute('aria-label', t('feedLabel'));
+  for (let i = 0; i <= 4096; i++) PX.push(i + 'px');
+  for (let p = 0; p < POST_COUNT; p++) {
+    const e = document.createElement('span');
+    e.className = 'ping ping--post is-hidden';
+    dom.pings.appendChild(e);
+    postPings.push({ el: e, on: false, x: -1, y: -1 });
+  }
   // Sweet zone from CONFIG (allowed style write: custom properties set once at boot).
   dom.popZone.style.setProperty('--zl', H.zoneFrom * 100 + '%');
   dom.popZone.style.setProperty('--zw', (H.zoneTo - H.zoneFrom) * 100 + '%');
 }
 
 // HOT
-export function updateRanchHud() {
+export function updateRanchHud(cam, w, h) {
+  drawFeedHud();
+  drawPostPings(cam, w, h);
   if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts) drawRanchHud();
   drawPop();
 }
@@ -109,6 +125,54 @@ function drawPanel(pen) {
     drawSwatch(k, c, ranch.slotBig[i] === 1);
     setText(el.harvest[k], t(c < 0 ? 'empty' : busy ? 'busy' : 'harvest'));
     el.harvest[k].classList.toggle('is-off', c < 0 || busy);
+  }
+}
+
+// Feed carried (count), and the action button as feed while a press would take or give feed.
+// HOT
+function drawFeedHud() {
+  if (feed.carry !== shown.carry) {
+    shown.carry = feed.carry;
+    setText(el.carry, NUM[Math.min(9, feed.carry)]);
+  }
+  const f = feed.actFeed && !shown.act;
+  if (f !== shown.feedAct) {
+    shown.feedAct = f;
+    el.act.classList.toggle('is-feed', f);
+  }
+}
+
+// A hungry or rattling post out of view gets a flashing ping at the screen edge toward it.
+// HOT
+function drawPostPings(cam, w, h) {
+  const inset = CONFIG.ping.inset;
+  for (let p = 0; p < postPings.length; p++) {
+    const g = postPings[p];
+    let on = postPhase(p) !== FED;
+    let nx = 0;
+    let ny = 0;
+    let m = 0;
+    if (on) {
+      nx = (postX(p) - cam.position.x) / cam.right;
+      ny = (postZ(p) - cam.position.z) / cam.top;
+      m = Math.max(Math.abs(nx), Math.abs(ny));
+      on = m > 1;
+    }
+    if (on !== g.on) {
+      g.on = on;
+      show(g.el, on);
+    }
+    if (!on) continue;
+    const x = Math.round(Math.min(w - inset, Math.max(inset, ((nx / m) * 0.5 + 0.5) * w)));
+    const y = Math.round(Math.min(h - inset, Math.max(inset, ((ny / m) * 0.5 + 0.5) * h)));
+    if (x !== g.x) {
+      g.x = x;
+      g.el.style.setProperty('--x', PX[Math.min(4096, x)]);
+    }
+    if (y !== g.y) {
+      g.y = y;
+      g.el.style.setProperty('--y', PX[Math.min(4096, y)]);
+    }
   }
 }
 

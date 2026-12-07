@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 4 are migrated, unknown versions start fresh (5: batch 3a.1).
-    version: 5,
+    // Save format version; versions 1 to 5 are migrated, unknown versions start fresh (6: batch 3b.1).
+    version: 6,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -458,6 +458,41 @@ export const CONFIG = Object.freeze({
     radius: 2.2,
   }),
 
+  feed: Object.freeze({
+    // Feature switch: feed bin, hungry pens and posts, escapes (batch 3b.1).
+    enabled: true,
+    // Play seconds a fed pen or post stays fed while it holds a unicorn (3b.1 assumption; clock stops while the game is closed).
+    full: 240,
+    // Seconds hungry (hungry icon) before the gate starts to rattle.
+    warnAfter: 60,
+    // Seconds of rattling (the escape tell, far over the 0.4 s floor) before one unicorn escapes.
+    rattle: 20,
+    // Portions the free feed bin holds (stand-in for Cotton Candy Grass until crops, batch 4).
+    binMax: 4,
+    // Seconds for the bin to refill one portion.
+    binRefill: 30,
+    // A pen or post takes a portion only once its food is at or below this share (top-up from half; 3b.1 assumption).
+    topUp: 0.5,
+    // Portions the player can carry; one portion feeds one pen or one post.
+    carry: 2,
+    // Feed bin position, x (beside the barn door).
+    binX: -3.5,
+    // Feed bin position, z.
+    binZ: 5.8,
+    // The action takes feed within this distance of the bin.
+    binRadius: 1.8,
+    // Bin box size: width, full height.
+    binSize: 1.1,
+    // Hungry marker: box size and height above the pen or post.
+    markSize: 0.55,
+    markY: 2.4,
+    // Escape runs from the pen; a player farther than this sees it appear this far away toward the pen instead.
+    escapeNear: 56,
+    // Rattle shake: offset in units and shakes per second.
+    shake: 0.09,
+    shakeHz: 11,
+  }),
+
   yard: Object.freeze({
     // Margin around the barn, pens (all that can be bought), intake, harvester and spill area that makes the yard, units.
     margin: 2,
@@ -653,6 +688,10 @@ export const CONFIG = Object.freeze({
     mapPost: '#c9a46a',
     // Debris pieces by the resource they carry (match the HUD icons): Rainbow Fuel, Sparkle-Steaks, Horn-Shrapnel.
     debrisPay: Object.freeze(['#46a8e0', '#f59ac4', '#c9ced6']),
+    // Feed bin, hungry marker and rattling marker (3b.1).
+    feedBin: '#a7d36b',
+    hungry: '#ffd23f',
+    rattle: '#e8475f',
     // Minimap tangled unicorn in a net (go tie it).
     mapTangled: '#6cc24a',
     // Hemisphere light, sky side.
@@ -723,6 +762,8 @@ export const CONFIG = Object.freeze({
     busy: 'Busy',
     // Screen-reader label of the pens-full icon on the cart counter (the icon itself is wordless, GDD 1).
     pensFull: 'Pens full',
+    // Screen-reader label: feed portions carried.
+    feedLabel: 'Feed carried',
     // Panel heading at the harvester intake.
     intake: 'Intake',
     // Panel heading before the post number.

@@ -7,7 +7,7 @@ const IDS = ['view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btn
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
   'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
   'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'btnRevTitle', 'btnRevPause',
-  'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'penModes', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
+  'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'penModes', 'feedCount', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
   'penSwatch0', 'penSwatch1', 'btnHarv0', 'btnHarv1', 'minimap'];
 
 export const dom = {};

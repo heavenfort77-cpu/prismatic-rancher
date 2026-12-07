@@ -14,6 +14,7 @@ const B = CONFIG.barn;
 const YM = CONFIG.yard.margin;
 let fences = null;
 let owned = 0;
+const fenceM = new THREE.Matrix4();
 // The yard: one box over the barn, every pen that can be bought, the intake, the harvester
 // and the spill area, plus a margin (3a.1: props there are skipped, spawns pushed out).
 export const YARD_X0 = Math.min(-B.width / 2, I.x - 1) - YM;
@@ -52,6 +53,13 @@ export function makeYard(scene, mats, geos) {
 export function setPenCount(n) {
   owned = n;
   fences.count = n;
+}
+
+// Moves pen i's fence by off along x (the rattling gate, 3b.1); 0 puts it back.
+// HOT
+export function shakeFence(i, off) {
+  fences.setMatrixAt(i, fenceM.makeTranslation(penX(i) + off, 0, P.z));
+  fences.instanceMatrix.needsUpdate = true;
 }
 
 // Index of the pen whose gate point is within reach of x,z, or -1.

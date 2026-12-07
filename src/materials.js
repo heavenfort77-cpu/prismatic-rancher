@@ -116,7 +116,9 @@ function makeYardGeometries() {
   const fence = mergeGeometries(parts);
   for (const g of parts) g.dispose();
   const debrisPiece = paint(place(new THREE.BoxGeometry(CONFIG.debris.size, CONFIG.debris.size, CONFIG.debris.size), 0, CONFIG.debris.size / 2, 0), '#ffffff');
-  return { fence, harvester: makeHarvesterGeometry(), debrisPiece };
+  // Unit box standing on the ground: the feed bin and the hungry markers (3b.1), scaled per instance.
+  const feedMark = paint(place(new THREE.BoxGeometry(1, 1, 1), 0, 0.5, 0), '#ffffff');
+  return { fence, harvester: makeHarvesterGeometry(), debrisPiece, feedMark };
 }
 
 function makeHarvesterGeometry() {

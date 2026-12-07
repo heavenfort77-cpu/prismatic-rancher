@@ -26,7 +26,7 @@ export const SHRAP = 2;
 export const ranch = {
   pens: 0, open: -1, version: 0, dirty: false,
   slotColor: new Int8Array(ALL), slotBig: new Uint8Array(ALL), mode: new Uint8Array(P.max),
-  res: new Int32Array(3), penned: 0, harvests: 0, lastResSum: 0,
+  res: new Int32Array(3), penned: 0, harvests: 0, lastResSum: 0, escaped: 0,
 };
 let bodies = null;
 let drawnVersion = -1;
@@ -83,6 +83,7 @@ export function resetRanch(save, riding) {
   const res = Array.isArray(s.res) ? s.res : [];
   for (let i = 0; i < 3; i++) ranch.res[i] = Math.max(0, res[i] | 0);
   ranch.harvests = Math.max(0, s.harvests | 0);
+  ranch.escaped = 0;
   ranch.penned = penFilled() + intakeFilled() + riding + ranch.harvests;
   ranch.lastResSum = ranch.res[0] + ranch.res[1] + ranch.res[2];
   ranch.open = -1;
@@ -142,6 +143,12 @@ export function takeFromPen(i) {
   ranch.slotBig[i] = 0;
   ranch.version++;
   return code;
+}
+
+// A pen unicorn escaped (3b.1; it was taken out with takeFromPen): kept in the pen count rule.
+export function noteEscape() {
+  ranch.escaped++;
+  ranch.dirty = true;
 }
 
 // A harvest burst: counted, a save wanted (the resources come with the debris).
@@ -208,7 +215,8 @@ export function drawRanch() {
 // Allocates only on a failure.
 export function checkRanch(violations, riding) {
   for (let i = ranch.pens * P.slots; i < MAXS; i++) if (ranch.slotColor[i] >= 0) violations.push('unicorn in an unowned pen slot ' + i);
-  if (penFilled() + intakeFilled() + riding + ranch.harvests !== ranch.penned) violations.push('pen count ' + penFilled() + '+' + intakeFilled() + '+' + riding + '+' + ranch.harvests + ' != ' + ranch.penned);
+  const n = penFilled() + intakeFilled() + riding + ranch.harvests + ranch.escaped;
+  if (n !== ranch.penned) violations.push('pen count ' + penFilled() + '+' + intakeFilled() + '+' + riding + '+' + ranch.harvests + '+' + ranch.escaped + ' != ' + ranch.penned);
   const sum = ranch.res[0] + ranch.res[1] + ranch.res[2];
   if (ranch.res[0] < 0 || ranch.res[1] < 0 || ranch.res[2] < 0) violations.push('negative resource');
   // Nothing to spend on until the counter (3b): resources never go down.
