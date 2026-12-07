@@ -16,7 +16,7 @@ Lead only, not read by helpers: the whole of `HANDOFF.md`, everything in `docs/t
 ## Reviewers per kind of round (2 to 3, not all)
 | Round | Reviewers |
 |---|---|
-| Gameplay or catch rules | designer, fairness bot (`tools/check-hunt.cjs`, barn and harvester: `tools/check-barn.cjs`), fresh player (owner, cold) |
+| Gameplay or catch rules | designer, fairness bot (`tools/check-hunt.cjs`, barn and harvester: `tools/check-barn.cjs`, minimap: `tools/check-minimap.cjs`), fresh player (owner, cold) |
 | Performance | QA bot (`tools/bot-perf.cjs`), tech lead reading the heap or profile output |
 | Visuals | technical artist, owner (approves art) |
 | UI and controls | runtime check (`tools/check-runtime.cjs`), fresh player |

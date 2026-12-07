@@ -30,6 +30,18 @@ Gates, final 3a build:
 | Bot perf: hub, new yard phase x3 (in-page bot walks the yard, keeps pens filled, sends, taps in the zone, collects debris), heavy x10 | PASS: hub calls 38 tris 106,592; yard calls 36 tris 105,764, 3 pops per visit, geometries 49 flat; heavy calls 27 tris 103,196; programs 2, 0 new in play; heap -0.02 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated |
 Game fixes found by the checks: conveyor speed was set before a pop's debris landed (now set wherever the debris count changes); a saved rider was not counted as penned on load. Layout fixes from screenshots: the pen panel moved from the screen centre (it covered the player on phone landscape) to the left under the HUD; the phone pop bar moved below the HUD.
 
+## Minimap (owner request), 2026-12-07
+Built: round minimap under the pause button (120 px touch, 160 px mouse), north up like the camera, player at the centre, 60 m radius. Shows the ranch to scale (barn, owned pens, harvester), placed clamps (red arch; a dot when holding), landed nets (white ring), tangled unicorns (green dot), the player (blue arrow). Out of range things sit on the rim in their direction; the ranch becomes a yellow house on the rim. Redraws at most 10 times a second, only on a change. Module `src/minimap.js`; switch `CONFIG.minimap.enabled`.
+- Assumptions (overrule any): no tap or zoom on the map; posts and wild unicorns are not shown; range 60 m.
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 24 files, 0 fails, 0 warns / PASS, 137 HOT functions |
+| Minimap check (new, `node tools/check-minimap.cjs dist/index.html [phone]`): size and range, player centre, ranch to scale, ranch on the rim west and south-east, clamp in place and on the rim, held clamp with its unicorn, landed net at 14 m and gone after pickup, no redraws when idle, at most 10 per second when running | PASS 14 of 14 at laptop and at phone landscape |
+| Mutation checks: flipped north-south, clamps not drawn, redraw every frame, nets not drawn, no rim | each caught (5 of 5) |
+| Runtime, 4 sizes (now also: minimap on screen, clear of every button and the pen panel) | PASS 4 of 4 |
+| Hunt / barn logic | PASS 45 of 45 / PASS 29 of 29 |
+| Bot perf | PASS: calls and triangles unchanged (heavy 27 / 103,196), geometries 49, 0 new programs, heap -0.05 MB, 0 long frames. Software fps 26 to 39; the 3a build measured as a control on the same machine right after gave 29 to 34, so the spread is the machine, not proven to be the map. Not gated |
+
 ## Batch 2b (catch tools and gas), 2026-12-07
 Done: clamps, bait, gas jets with tells, knockdown pips and faint, pickup posts, reverse-gas setting. Full details and gate table: `docs/tracking/archive/HANDOFF-2026-12-07.md`.
 
@@ -48,6 +60,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-07: minimap that shows the ranch and where clamps and nets are (owner request after 3a).
 - 2026-12-07: batch 3 (GDD 12): 7 placeholder traits, one per spice family; breed is the only pen mode in batch 3 (tap and trim in batch 4); a free feed bin at the barn; deep mud and waders now. Split 3a / 3b / 3c as in GDD 12.
 - 2026-12-07: racecourse designed in a grill session, built after batch 4 (GDD 13, Racecourse): ride own unicorns (steady, less) or bet on rival ranchers' unicorns (volatile, house edge about 0.9x, Fuel or Shrapnel only); free steering, bucks with 0.4 s tells countered by steering, fart boost; Heat, Hush, Fizz, Puff decide races; wear retires racers (they can still breed, tap or trim); meets every 10 min of play; bought with steaks after the bog. New terms in the Project GLOSSARY.
 - 2026-12-07: catching settled (GDD 5): noise-and-sight awareness; net tangle window (rare escapes sooner, big types take 2 nets; limited nets, misses recoverable); clamps on trails or by herding (rares dodge unbaited ones); bait dropped or thrown (one item); tap-mash tie with a struggle meter, mash only (no hold option, owner chose this after the phone concern was raised); gas jet possible during the tie (0.4 s tell); break free = wary; bloated unicorns need the Toot Tap before a net.
@@ -70,7 +83,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Open
 - Readability: unicorns are boxes in the same candy colours as round gumdrops; the art pass after loop approval fixes it.
 - Readability: from above, clamps read as small red bars and thrown bits as tan squares (box placeholders); the art pass fixes it.
-- Fresh-player test: owner plays 2b and 3a cold (rule 19). Not yet run on a real phone: 2a, 2b and 3a.
+- Fresh-player test: owner plays 2b and 3a cold (rule 19). Not yet run on a real phone: 2a, 2b, 3a and the minimap (phone perf meter `?perf=1` would show its cost on a real GPU).
 - Pickup posts only refill nets and pips. GDD 3 and the GLOSSARY also say a post collects captured unicorns and sends them to the barn; not built. 3a assumption: it comes with workers (GDD 7: workers fetch from posts). Owner to confirm.
 - Readability: from above, the harvester reads as a pink box under a blue disc (dome), the mouth as a thin dark line, debris as small coloured squares; the art pass fixes it.
 - Phone portrait: the tie bar (2b) sits at the top centre and may touch the HUD rows; not checked by a screenshot this batch.
