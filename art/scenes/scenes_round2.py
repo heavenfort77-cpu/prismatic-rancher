@@ -282,6 +282,102 @@ def plot(sc, x0, y0, w, h):
         sc.rgb[grow & ~m] = hx(SOIL[0])
     sc.add(y0 - 100, draw)
 
+# big harvester: cheerful carnival machine, about twice a unicorn's height (owner 2026-12-07: comedy horror lands at the intake)
+BULB_ON, BULB_CORE = "#FFE58A", "#FFFFFF"
+ORGANS = ["#F2506A", "#F48CCF", "#F2C64A", "#8FD65A", "#7CC0EE"]
+def conveyor(sc, x0, y0, x1, y1, width=9):
+    sc.shadow((x0 + x1) / 2 + 6, max(y0, y1) + 1, abs(x1 - x0) / 2, 4)
+    def draw(sc):
+        dx, dy = x1 - x0, y1 - y0; ln = np.hypot(dx, dy); ux, uy = dx / ln, dy / ln
+        t = (xx - x0) * ux + (yy - y0) * uy; n = -(xx - x0) * uy + (yy - y0) * ux
+        belt = (t >= 0) & (t <= ln) & (np.abs(n) <= width / 2)
+        roll = ((t // 4) % 2 == 0)[..., None]
+        rgb = np.where(roll, hx(CHOC[1]), hx(CHOC[2]))
+        rgb = np.where((n < -width / 2 + 1.5)[..., None], hx(BRASS[1]), rgb)
+        paint(sc, belt, rgb, CHOC[3])
+        for k in range(1, 5):
+            px, py = x0 + dx * k / 5, y0 + dy * k / 5
+            leg = (np.abs(xx - px) <= 1) & (yy >= py + width / 2) & (yy <= max(y0, y1) + 1)
+            sc.rgb[leg] = hx(BRASS[2])
+    sc.add(max(y0, y1) - 40, draw)
+
+def harvester_big(sc, cx, by, w=76, body_h=62, dome_r=(30, 26)):
+    sc.shadow(cx + 8, by + 2, w * 0.62, 7)
+    def draw(sc):
+        body = (np.abs(xx - cx) <= w / 2) & (yy <= by) & (yy >= by - body_h)
+        stripe = (((xx - cx) // 6) % 2 == 0)[..., None]
+        bv = np.where(xx < cx - w / 3, 0.85, np.where(xx > cx + w / 3, -0.45, 0.3))
+        rgb = np.where(stripe, band(bv, MACHINE), band(bv, ICING))
+        paint(sc, body, rgb, MACHINE[3])
+        face = (np.abs(xx - cx) <= 22) & (yy <= by - 14) & (yy >= by - 46)
+        sc.rgb[face] = band(np.where(xx < cx - 10, 0.8, 0.3), ICING)[face]
+        for ex in (cx - 9, cx + 9):
+            e, ev = disc(ex, by - 36, 4, 4); sc.rgb[e] = hx(CHOC[3]); spec(sc, ex - 2, by - 38, 1)
+        smile = (np.abs(np.hypot(xx - cx, yy - (by - 34)) - 11) < 1.2) & (yy > by - 28) & (np.abs(xx - cx) < 10)
+        sc.rgb[smile] = hx(MACHINE[3])
+        for k, bx in enumerate(range(int(cx - w / 2) + 4, int(cx + w / 2), 8)):
+            b, _ = disc(bx, by - body_h + 3, 2, 2)
+            sc.rgb[b] = hx(BULB_ON); sc.rgb[int(by - body_h + 3), bx] = hx(BULB_CORE)
+        dcx, dcy = cx, by - body_h - dome_r[1] + 6
+        dome, dv = disc(dcx, dcy, *dome_r)
+        dome &= yy <= by - body_h + 2
+        paint(sc, dome, band(dv, SUGARGLASS), SUGARGLASS[3], gummy=SUGARGLASS[0])
+        prng = np.random.default_rng(5)
+        for k in range(14):
+            ox, oy = dcx + prng.uniform(-20, 20), dcy + prng.uniform(2, 18)
+            if dome[int(oy), int(ox)]:
+                o, ov = disc(ox, oy, prng.uniform(1.8, 3.2), prng.uniform(1.4, 2.4))
+                o &= dome
+                sc.rgb[o] = band(ov, [ORGANS[k % 5]] * 3 + [MACHINE[3]])[o]
+        spec(sc, dcx - 18, dcy - 14, 4); spec(sc, dcx - 12, dcy - 18, 2)
+        hop = (yy >= dcy - dome_r[1] - 14) & (yy <= dcy - dome_r[1] + 6) & (np.abs(xx - (dcx - 6)) <= 8 + (dcy - dome_r[1] + 6 - yy) * 0.6)
+        paint(sc, hop, np.where((((xx + yy) // 3) % 2 == 0)[..., None], hx(BRASS[1]), hx(BRASS[2])), BRASS[3])
+        mouth = hop & (yy <= dcy - dome_r[1] - 10)
+        sc.rgb[mouth] = hx(CHOC[3])
+        chute = (xx >= cx + w / 2 - 2) & (xx <= cx + w / 2 + 18) & (yy <= by - 6) & (yy >= by - 16) & (yy - (by - 16) >= (xx - (cx + w / 2)) * 0.3)
+        paint(sc, chute, band(np.full((H, W), 0.4), BRASS), BRASS[3])
+        lever = (np.abs(xx - (cx - w / 2 - 4)) <= 1) & (yy <= by - 20) & (yy >= by - 40)
+        knob, kv = disc(cx - w / 2 - 4, by - 42, 3, 3)
+        paint(sc, lever | knob, np.where(knob[..., None], band(kv, LOLLY_R), hx(BRASS[2])), BRASS[3])
+        drng = np.random.default_rng(9)
+        for k in range(16):
+            px, py = cx + w / 2 + 14 + drng.uniform(0, 22), by - 3 + drng.uniform(-6, 6)
+            d, dv2 = disc(px, py, 1.6, 1.2)
+            sc.rgb[d] = band(dv2, [ORGANS[k % 5]] * 3 + [MACHINE[3]])[d]
+    sc.add(by, draw)
+
+# Toot Tap: brass cork on the unicorn's rear, rubber hose, glass tank of layered rainbow fuel with a gauge
+RUBBER = "#3A3340"
+FUEL = ["#F2506A", "#F2A93E", "#F2C94C", "#8FD65A", "#7CC0EE", "#B79BEA"]
+def fuel_tank(sc, cx, by, w=14, h=26):
+    sc.shadow(cx + 3, by + 1, w * 0.7, 2.5)
+    def draw(sc):
+        glass = (np.abs(xx - cx) <= w / 2) & (yy <= by - 3) & (yy >= by - h)
+        level = by - 3 - (h - 6) * 0.7
+        liquid = glass & (yy >= level)
+        sc.rgb[glass] = band(np.where(xx < cx - 3, 0.8, 0.3), SUGARGLASS)[glass]
+        k = ((yy - level) // 3).astype(int) % len(FUEL)
+        sc.rgb[liquid] = np.array([hx(c) for c in FUEL])[k][liquid]
+        caps = (np.abs(xx - cx) <= w / 2 + 1) & ((np.abs(yy - (by - h)) <= 1.5) | (np.abs(yy - (by - 2)) <= 1.5))
+        allm = glass | caps
+        paint(sc, allm, np.where(caps[..., None], hx(BRASS[1]), sc.rgb), BRASS[3], gummy=None)
+        sc.rgb[liquid & ~caps] = np.array([hx(c) for c in FUEL])[k][liquid & ~caps]
+        g, gv = disc(cx + w / 2 + 3, by - h + 7, 3, 3)
+        paint(sc, g, np.full((H, W, 3), hx(ICING[0])), BRASS[3])
+        sc.rgb[int(by - h + 7), int(cx + w / 2 + 3):int(cx + w / 2 + 5)] = hx(LOLLY_R[2])
+        spec(sc, cx - w / 2 + 2, by - h + 4, 3)
+    sc.add(by, draw)
+
+def toot_hose(sc, rear, tank_top, sag=10):
+    def draw(sc):
+        (x0, y0), (x1, y1) = rear, tank_top
+        for t in np.linspace(0, 1, 120):
+            x = x0 + (x1 - x0) * t; y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t)
+            sc.rgb[int(y):int(y) + 2, int(x):int(x) + 2] = hx(RUBBER)
+        c, cv = disc(x0, y0, 2.6, 2.6)
+        paint(sc, c, band(cv, BRASS), BRASS[3])
+    sc.add(999, draw)
+
 # ---------------- sprites ----------------
 ATLAS_U = np.array(Image.open(os.path.join(HERE, "../felt-plush-chibi/out/atlas_baked.png")))
 ATLAS_H = np.array(Image.open(os.path.join(HERE, "../chibi-folk/out/atlas_baked.png")))
@@ -350,17 +446,20 @@ def meadow():
 
 def ranch():
     g = yard_ground(); sc = Scene(g)
-    barn(sc, 8, 74)
-    pen(sc, 150, 22, 222, 72); pen(sc, 236, 22, 308, 72)
-    put_sprite(sc, unicorn("#D95B5B", "E"), 176, 54, 14, 3); put_sprite(sc, unicorn("#E8893E", "SW"), 202, 66, 14, 3)
-    put_sprite(sc, unicorn("#5B8FD9", "W"), 270, 56, 14, 3); put_sprite(sc, unicorn("#F29BC1", "SE"), 292, 68, 14, 3)
-    harvester(sc, 60, 150)
-    kettle(sc, 128, 104)
-    plot(sc, 172, 116, 120, 50)
-    for k in range(5):
-        toffee_plant(sc, 186 + k * 24, 132)
-        bean_stalk(sc, 186 + k * 24, 160, 20)
-    put_sprite(sc, ATLAS_H[:, 0:64], 112, 172, 8, 2.5)
+    barn(sc, 6, 74)
+    pen(sc, 124, 20, 200, 70)
+    put_sprite(sc, unicorn("#D95B5B", "E"), 150, 52, 14, 3); put_sprite(sc, unicorn("#5B8FD9", "W"), 180, 64, 14, 3)
+    fuel_tank(sc, 112, 92)
+    toot_hose(sc, (131, 30), (112, 66), 12); toot_hose(sc, (199, 42), (115, 66), 22)
+    harvester_big(sc, 254, 168)
+    conveyor(sc, 146, 172, 236, 68)
+    put_sprite(sc, unicorn("#F29BC1", "NE"), 196, 120, 12, 2.5)
+    kettle(sc, 76, 106)
+    plot(sc, 8, 126, 96, 44)
+    for k in range(4):
+        toffee_plant(sc, 20 + k * 24, 142)
+        bean_stalk(sc, 20 + k * 24, 166, 20)
+    put_sprite(sc, ATLAS_H[:, 0:64], 128, 176, 8, 2.5)
     return sc.render(), g
 
 def rarity_strip(ground_fn, label):
