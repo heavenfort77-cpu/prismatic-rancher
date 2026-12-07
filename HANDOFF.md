@@ -4,7 +4,7 @@ Updated 2026-12-07 (Batch 1 foundation built and checked). Read this file and `d
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 1 (foundation) built 2026-12-07; all four local gates pass on the final build (see Batch 1 below). NOT yet in the repo: the session's request to attach heavenfort77-cpu/prismatic-rancher was refused, so the code lives in `Prismatic-Rancher-batch1-2026-12-07.zip` (sent in chat) until it is committed.
+- Code: Batch 1 (foundation) built 2026-12-07 and pushed to main as af2bc0b; all four local gates pass on that build (see Batch 1 below). Owner gave standing push access to this repo (2026-12-07).
 - Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796621422-f731).
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
@@ -65,7 +65,6 @@ Earlier rounds kept beside each asset: `round5_approved_28deg/`, `round2_28deg/`
 - 2026-12-07: everything in GDD v1, incl. section 12 (prototype = all settled systems, in batches) and 14 (assumptions); rings world layout; this repo; title Prismatic Rancher.
 
 ## Next
-- Get the code into the repo (session access to heavenfort77-cpu/prismatic-rancher, or the owner commits the zip). Add `node_modules/`, `out/` to .gitignore (included).
 - Real-GPU Mac runner fps gate: not run (phone meter used instead, above). Needs the repo, a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
 - Then batch 2 (hunt, the first playable loop), using the catch rules in GDD 5. Its first round: a fresh-player check and a longer memory soak.
 
