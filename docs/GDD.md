@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.2, 2026-12-07 (batch 3a assumptions settled in an owner grill; batch 3a.1 added). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.3, 2026-12-07 (batch 3a.1 built; its stated assumptions are 16 to 19 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -129,3 +129,7 @@ Art for the other unicorn types, the player and the props (after the loop is app
 13. Props stay 14 m and unicorn spawns 24 m from the barn centre; props that would land on the yard are skipped and spawns inside it are pushed out.
 14. A unicorn waiting at the harvester intake never gets hungry or escapes.
 15. Minimap: no tap or zoom, range 60 m; wild unicorns never shown.
+16. (3a.1, stated, not yet confirmed) The harvester intake holds 2 waiting unicorns, opened like a pen (stand at it: Harvest per slot, keys 1 and 2); a catch that fits neither the pens nor the intake stays in the cart. Up to 6 pens fit the yard.
+17. (3a.1, stated) Post panel: stand at a post; each of its 2 slots shows Fetch (into the cart, if it has room) or Drop (the newest cart catch). A faint loses only the cart, never post-held unicorns.
+18. (3a.1, stated) Each pop's debris pieces split its three yields: every resource gets at least one piece, the rest go where a piece would carry the most; pieces are coloured by resource (blue Fuel, pink Steaks, grey Shrapnel). Debris saved by 3a carries no pay (it was banked at the pop).
+19. (3a.1, stated) The pens-full icon is a red fence badge on the cart counter, shown while catches ride in the cart and every pen is full.

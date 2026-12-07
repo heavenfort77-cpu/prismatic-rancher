@@ -1,16 +1,33 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-07 22:15 (3a assumptions settled in an owner grill; next: owner's phone perf line for 3a, then batch 3a.1, then 3b). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-07 23:35 (batch 3a.1 built, all local gates pass; 3a's phone perf line still open; next: 3b). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 3a pushed to main 2026-12-07 (game 7cad1da, checks f060e1c, handoff dde9c4f); all six local gates pass. Batch 1 at af2bc0b, 2a at da9a340, 2b at b73c1e0. Owner gave standing push access to this repo (2026-12-07).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796651215-894f = Batch 3a plus minimap at 6d63ea8, all gates pass.
+- Code: Batch 3a.1 pushed to main 2026-12-07 (game fcf42c2, checks 7dadce3, page meta 3e7007d; tag before_3a.1 = 77da902 backup). Batch 3a at 7cad1da. Batch 1 at af2bc0b, 2a at da9a340, 2b at b73c1e0. Owner gave standing push access to this repo (2026-12-07).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796657522-2635 = Batch 3a.1 at 3e7007d.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: owner sends the `?perf=1` phone meter line from the yard (3a's real-fps gate, rule 23); then batch 3a.1, then 3b (briefs under `## Next`). Owner's cold play of 2b and 3a is still open (rule 19).
+- Next: 3b (brief under `## Next`). Still open: the owner's `?perf=1` phone meter line from the yard (owner said "go on" without it on 2026-12-07 22:23, so 3a.1 was built; the line now gates 3a.1 too), and the owner's cold play of 2b, 3a and 3a.1 (rule 19).
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
+
+## Batch 3a.1 (3a rework from the owner grill), 2026-12-07
+Built: debris is the pay (each piece carries one resource, coloured blue Fuel / pink Steaks / grey Shrapnel, banks on pickup; pieces past the 30 pool bank at once; one save when the floor is clean, not per piece); 4 pens at the start (max 6, the row extends east); the intake: catches that fit no pen wait beside the conveyor start (2 slots) and pop only when sent from the intake panel; pickup posts hold 2 caught unicorns each (post panel: Fetch or Drop per slot, keys 1 and 2); minimap posts (tan squares, rim when out of range) with a dot per held unicorn; pens-full icon (red fence badge) on the cart counter replaces the text; props 14 m and spawns 24 m from the barn centre, props on the yard skipped, spawns inside it pushed out; save v5 (v1 to v4 migrate: v4 pens become 4, v4 debris carries no pay). Action gating was already right in 3a (pop tap only while the bar sweeps and in reach); now proven by a check. Perf meter now names send, mouth, pop, fetch and drop-off events.
+- Stated assumptions (GDD 14, items 16 to 19; overrule any): intake holds 2; post panel Fetch/Drop; debris split rule and colours; icon look; up to 6 pens.
+- Cause found by the long-frame log: cause: a save per collected debris piece (`bankResource` set the save flag; long frames 133, 133, 233 ms in 3 runs vs 0 in 2 control runs of the 3a build on the same machine) / removed by: bank without a save, one save when the floor is clean / proof: bot perf after the fix, 0 long frames.
+
+Gates, final 3a.1 build (game fcf42c2; the page-meta commit 3e7007d changes one meta tag):
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 24 files, 0 fails, 0 warns / PASS, 150 HOT functions |
+| Runtime, 4 sizes (on 3e7007d, the published build) | PASS 4 of 4 |
+| Hunt logic | PASS 45 of 45 |
+| Barn logic (now also: 4 pens, intake wait and send, pens-full icon wordless on the cart counter, pay rides on debris and banks on pickup, overflow past the pool banks at once, clean-floor save, action fires a net in reach while riding, post drop/fetch/cart full/save/reload, v5 round trip, v4 and v3 migration, prop and spawn clearance, new run clears intake and posts) | PASS 48 of 48, three runs |
+| Minimap (now also: 3 posts to scale or on the rim, held-count dots, redraw on a drop-off while standing still) | PASS 18 of 18 at laptop and phone landscape |
+| Mutation checks (`node tools/mutate.cjs tools/mutations-3a1.json`) | 20 of 20 caught: pays nothing on pickup, overflow lost, banked at the pop, tap eats the action while riding, 2 starting pens, no intake overflow, intake pops unsent, icon has words, post refuses drop, post not saved, fetch ignores cart room, props at 30 m, props on the yard, spawn not pushed out, v4 save dropped, debris pay not saved, no post dots, no redraw on post change, no posts on the map, no save when the floor is clean |
+| Bot perf: hub, yard x3, heavy x10 | PASS: hub calls 38 tris 107,480; yard calls 36 tris 106,652; heavy calls 27 tris 103,196 (same calls as 3a; +888 tris = 2 intake instances); programs 2, 0 new in play; geometries 49; heap -0.02 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated |
+| Layout screenshot, phone landscape (`out/shot-post-phone.png`, local): post panel at left under the HUD, pens-full icon beside the cart slots, minimap and buttons clear | checked once |
 
 ## Batch 3a (pens, delivery, harvester, resources), 2026-12-07
 Built: 2 pens east of the barn (room for 4), delivery into pens, pen panel (mode switch: Breed on, Tap and Trim locked; Harvest per slot), raised conveyor, pop tap, piñata burst into the three resources, debris pool with magnet pickup and conveyor slowdown, resource HUD, "Pens full" note. New modules `src/yard.js` (layout, collision), `src/ranch.js` (pens, resources), `src/harvester.js` (conveyor, pop, debris), `src/ranchhud.js`; save v4 (v1 to v3 migrate); new switch `CONFIG.harvester.enabled`.
@@ -60,6 +77,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-07 22:23: "go on" with no meter line pasted; read as: build 3a.1 now, phone gate stays open (stated to the owner).
 - 2026-12-07 22:00, grill of the 3a assumptions (panel: designer, tech lead, QA, player, critic): debris is the pay (pieces bank on pickup; past the pool they bank at once); action button = pop tap only while the bar sweeps; posts hold 2 caught unicorns each, hunger applies with pen timers, warning flashes the HUD edge ping and the post's minimap dot, feed or fetch fixes it; pop tap kept (1.2 s, 0.6–0.8, ×1.5, first harvest waits); yields placeholder, tuned with counter prices in 3b; minimap shows posts with a held-count dot; "Pens full" text becomes an icon on the cart counter (GDD 1: wordless); 4 pens at start, bought pens extend the row; a catch that doesn't fit waits at the intake and pops only when sent; conveyor 1 at a time, a harvester upgrade (Fuel) raises it; clearance back to props 14 m, spawns 24 m from the barn centre; 3a's real-fps gate = owner's phone `?perf=1` in the yard before new code; split 3a.1 (rework) before 3b. Stated assumptions: props on the yard are skipped and spawns inside it pushed out; an intake unicorn never gets hungry or escapes.
 - 2026-12-07: minimap that shows the ranch and where clamps and nets are (owner request after 3a).
 - 2026-12-07: batch 3 (GDD 12): 7 placeholder traits, one per spice family; breed is the only pen mode in batch 3 (tap and trim in batch 4); a free feed bin at the barn; deep mud and waders now. Split 3a / 3b / 3c as in GDD 12.
@@ -74,8 +92,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used instead, above). Needs the repo, a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
-- Step 0 (owner): open the build with `?perf=1` on the Android, stand in the yard with pens and harvester in view, send the meter line. 3a's real-fps gate (rule 23); no new code before it.
-- Batch 3a.1 brief (3a rework, owner grill 2026-12-07 22:00): debris carries the yield (pieces bank on pickup; pieces past the 30 pool bank at once); action button = pop tap only while the bar sweeps; 4 pens at start (bought pens extend the row east); a catch that doesn't fit waits at the intake and pops only when sent (never hungry, never escapes); pickup posts hold 2 caught unicorns each (drop off, fetch with the cart; no hunger until 3b); minimap shows posts with a held-count dot (rim when out of range); "Pens full" text becomes an icon on the cart counter; clearance props 14 m, spawns 24 m from the barn centre (props on the yard skipped, spawns inside pushed out). Read: this file, GDD 5, 7, 12, 14. Box-and-shape art only. Not to reopen: Owner decisions; ADR 0004. Gates as in 3a; barn check updated for debris pay, intake wait, posts and action gating; minimap check for posts; a mutation check per change; save version bump with migration from v4.
+- Step 0 (owner): open the build with `?perf=1` on the Android, stand in the yard with pens, intake and harvester in view (ideally with debris down), send the meter line. Real-fps gate for 3a and 3a.1 (rule 23); 3b waits on it unless the owner says otherwise.
+- Batch 3a.1: built 2026-12-07, see its section.
 - Batch 3b brief (from GDD 12): feeding (free feed bin at the barn, carried with the action button) and hungry pens and posts with escapes (pen: hungry icon, rattling gate; post: also HUD edge ping and minimap dot flash; feed or fetch fixes it; escapees run to unlocked biomes); upgrade counter (cocolito, Company notice voice): waders first, more pens, conveyor capacity (Fuel line); toffee mud pools in the bog; bounty board; yields tuned with counter prices by bot runs. Read: this file, GDD sections 5, 7, 8 and 12, the tone brief (Project) for the counter's voice. Box-and-shape art only. Not to reopen: Owner decisions; ADR 0004. Gates as in 3a, plus hunt-style checks for feeding, escapes, buying and mud; bot perf with the yard and a mud pool in view.
 
 ## Notes for later batches
@@ -85,7 +103,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Open
 - Readability: unicorns are boxes in the same candy colours as round gumdrops; the art pass after loop approval fixes it.
 - Readability: from above, clamps read as small red bars and thrown bits as tan squares (box placeholders); the art pass fixes it.
-- Fresh-player test: owner plays 2b and 3a cold (rule 19). Not yet run on a real phone: 2a, 2b, 3a and the minimap (phone perf meter `?perf=1` would show its cost on a real GPU).
+- Fresh-player test: owner plays 2b and 3a cold (rule 19). Not yet run on a real phone: 2a, 2b, 3a, 3a.1 and the minimap (phone perf meter `?perf=1` would show its cost on a real GPU).
 - Readability: from above, the harvester reads as a pink box under a blue disc (dome), the mouth as a thin dark line, debris as small coloured squares; the art pass fixes it.
 - Phone portrait: the tie bar (2b) sits at the top centre and may touch the HUD rows; not checked by a screenshot this batch.
 - Laptop view shows the player about 27 px wide (`CONFIG.camera.viewHeight` 26); owner tweak if wanted.
