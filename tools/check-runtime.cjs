@@ -79,6 +79,7 @@ async function checkSize(browser, size) {
   if (!(s1.x > s0.x + 2)) fails.push(`no movement: x ${s0.x.toFixed(2)} -> ${s1.x.toFixed(2)}`);
   else notes.push(`moved x ${s0.x.toFixed(1)}->${s1.x.toFixed(1)}`);
   await checkAction(page, size, fails, notes);
+  await checkTools(page, size, fails, notes);
   await checkSave(page, fails, notes);
   await checkRestarts(page, fails, notes);
   await checkContext(page, fails, notes);
@@ -100,6 +101,38 @@ async function checkAction(page, size, fails, notes) {
   }
   const ok = await waitFor(page, `window.__game.hunt().nets === ${n0 - 1}`, 5000, 'net fired by action', fails);
   if (ok) notes.push('action fires net');
+}
+
+// Batch 2b tools: Q / clamp button sets a clamp, G / drop button drops bait. On touch
+// screens every button is at least 44 px and no two buttons overlap.
+async function checkTools(page, size, fails, notes) {
+  // Away from the barn: at the barn clamps come home and bait restocks at once.
+  await page.evaluate(() => {
+    localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: 3, x: 40, z: 0 }));
+    window.__game.continueRun();
+  });
+  await playFor(page, 0.3, fails, 'tools start');
+  const h0 = await page.evaluate(() => window.__game.hunt());
+  if (size.hasTouch) {
+    const ids = ['#btnAct', '#btnClamp', '#btnThrow', '#btnDrop', '#btnPause'];
+    const boxes = [];
+    for (const id of ids) boxes.push(await page.locator(id).boundingBox());
+    boxes.forEach((b, i) => { if (!b || b.width < 44 || b.height < 44) fails.push(ids[i] + ' missing or under 44 px: ' + JSON.stringify(b)); });
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        if (a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height) fails.push(ids[i] + ' overlaps ' + ids[j]);
+      }
+    }
+    await page.tap('#btnClamp');
+    await page.tap('#btnDrop');
+  } else {
+    await page.keyboard.press('KeyQ');
+    await page.keyboard.press('KeyG');
+  }
+  const ok = await waitFor(page, `window.__game.hunt().clamps === ${h0.clamps - 1} && window.__game.hunt().bait === ${h0.bait - 1}`, 5000, 'clamp set and bait dropped by tool input', fails);
+  if (ok) notes.push('tools work');
 }
 
 // Walk away from the barn, then back in: entering the barn zone must save.

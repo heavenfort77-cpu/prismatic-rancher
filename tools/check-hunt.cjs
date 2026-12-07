@@ -1,7 +1,7 @@
-// Hunt logic check (Batch 2a), laptop size. Waiting phases (tangle window, net flight,
+// Hunt logic check (Batches 2a and 2b), laptop size. Waiting phases (tangle window, net flight,
 // noticing) run at 8x game speed (owner rule 12); steering phases run at 1x, because the
 // bot is steered from outside the page and would overshoot between polls at 8x.
-// Usage: node tools/check-hunt.cjs dist/index.html
+// Usage: node tools/check-hunt.cjs dist/index.html [testA,testB]
 // Scripted through window.__game; waits on game state with caps. Every step runs the
 // invariant monitor (nets conserved, cart in bounds, meters in range, no bolt without a
 // full tell); the monitor is proven live by breaking one rule at the end.
@@ -27,8 +27,15 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`);
 }
 
+// Violations are kept per run by the game; the harness collects them before each new run.
+const seenViolations = [];
+async function collectViolations() {
+  for (const v of await ev(() => window.__game.violations())) seenViolations.push(v);
+}
+
 // Start play at x,z through a version 2 save (with optional extra fields).
 async function startAt(x, z, extra) {
+  await collectViolations();
   await ev(([x, z, extra]) => {
     localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v: 2, x, z }, extra || {})));
     window.__game.continueRun();
@@ -74,15 +81,15 @@ async function testNetTieDeliver() {
   check('delivery autosaves', await ev(() => window.__game.state().saved && JSON.parse(localStorage.getItem('prismatic-rancher.save')).delivered[0] === 1));
 }
 
-// Steers the bot toward x,z until close, by game state.
-async function walkTo(x, z) {
+// Steers the bot toward x,z until close, by game state (running unless quiet).
+async function walkTo(x, z, quiet) {
   for (let k = 0; k < 400; k++) {
     const s = await ev(() => window.__game.state());
     const dx = x - s.x;
     const dz = z - s.z;
     const d = Math.hypot(dx, dz);
     if (d < 1.2) break;
-    await ev(([a, b]) => window.__game.bot(a, b, true), [dx / d, dz / d]);
+    await ev(([a, b, r]) => window.__game.bot(a, b, r), [dx / d, dz / d, !quiet]);
     await page.waitForTimeout(30);
   }
   await ev(() => window.__game.botOff());
@@ -147,6 +154,7 @@ async function testNotice() {
 }
 
 async function testSaves() {
+  await collectViolations();
   await ev(() => { localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: 1, x: 50, z: 0 })); window.__game.continueRun(); });
   const s = await ev(() => window.__game.state());
   const h = await huntState();
@@ -171,6 +179,232 @@ async function testNaturalSpawns() {
   check('unicorns spawn around the player', await until(() => window.__game.unicorns().length >= 3, null, 8000));
 }
 
+
+// ===== Batch 2b: clamps, bait, gas, pips, faint, posts =====
+const stateOf = (i) => ev((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u ? u.state : -1; }, i);
+async function gameNow() { return (await ev(() => window.__game.state())).t; }
+
+// Set a clamp, a unicorn steps on it: held at the clamp; tie it; the sprung clamp comes back.
+async function testClampHold() {
+  await startAt(60, 40);
+  await ev(() => { window.__game.bot(0, 0, false, 0, -1); });
+  await waitGame(0.1);
+  await ev(() => window.__game.press('clamp', 1));
+  await waitGame(0.1);
+  const h = await huntState();
+  const c = await ev(() => window.__game.clamps());
+  check('clamp key sets a clamp ahead (3 to 2 in hand)', h.clamps === 2 && c.set === 1, JSON.stringify(c));
+  const i = await ev(() => window.__game.spawnAt(60, 40 - 0.9, 0, false));
+  check('a unicorn stepping on a clamp is held there', await until((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u && u.state === 6; }, i, 3000));
+  await ev(() => window.__game.action(30));
+  check('clamp catch ties into the cart', await until(() => window.__game.hunt().cart === 1, null, 3000));
+  check('sprung clamp is picked back up by walking over it', await until(() => window.__game.hunt().clamps === 3, null, 3000), JSON.stringify(await ev(() => window.__game.clamps())));
+  await ev(() => window.__game.botOff());
+}
+
+// Rarer colours dodge an unbaited clamp; a dropped portion beside it stops the dodge.
+async function testClampDodge() {
+  await startAt(60, -60);
+  await ev(() => window.__game.placeClampAt(70, -60));
+  const rare = await ev(() => window.__game.spawnAt(70, -60, 5, false));
+  await waitGame(0.6);
+  check('rare unicorn (step 6) dodges an unbaited clamp', (await stateOf(rare)) !== 6, 'state ' + (await stateOf(rare)));
+  await ev(() => window.__game.placeClampAt(70, -70));
+  const wary = await ev(() => window.__game.spawnAt(70, -70, 0, false, 20));
+  await waitGame(0.6);
+  check('wary unicorn dodges an unbaited clamp', (await stateOf(wary)) !== 6, 'state ' + (await stateOf(wary)));
+  await startAt(60, -60);
+  await ev(() => { window.__game.bot(0, 0, false, 0, -1); window.__game.press('drops', 1); });
+  await waitGame(0.1);
+  await ev(() => window.__game.press('clamp', 1));
+  await waitGame(0.1);
+  await ev(() => window.__game.botOff());
+  const baited = await ev(() => window.__game.spawnAt(60, -60.9, 5, false));
+  check('rare unicorn is held by a baited clamp', await until((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u && u.state === 6; }, baited, 3000));
+}
+
+// Herding: a fleeing unicorn runs straight into a clamp in its path.
+async function testHerd() {
+  await startAt(120, -80);
+  const i = await ev(() => window.__game.spawnAt(120, -84, 0, false));
+  await ev(() => window.__game.bot(0, -1, true));
+  const fled = await until((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u && u.state === 4; }, i, 5000);
+  await ev(() => window.__game.botOff());
+  await waitGame(0.8);
+  const u = await ev((i) => window.__game.unicorns().find((v) => v.i === i), i);
+  const s = await ev(() => window.__game.state());
+  const d = Math.hypot(u.x - s.x, u.z - s.z);
+  const ax = u.x + ((u.x - s.x) / d) * 3;
+  const az = u.z + ((u.z - s.z) / d) * 3;
+  await ev(([x, z]) => window.__game.placeClampAt(x, z), [ax, az]);
+  check('herded: a fleeing unicorn runs into a clamp in its path', fled && await until((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u && u.state === 6; }, i, 4000));
+}
+
+// Drop a portion, walk off: a calm unicorn walks over and stands eating; a wary one ignores it.
+async function testBaitDrop() {
+  await startAt(130, 40);
+  await ev(() => window.__game.press('drops', 1));
+  await waitGame(0.1);
+  check('drop key drops one portion', (await huntState()).bait === 3 && (await ev(() => window.__game.baits())).drops === 1);
+  await walkTo(130, 56);
+  const calm = await ev(() => window.__game.spawnAt(130, 28, 0, false));
+  const wary = await ev(() => window.__game.spawnAt(118, 40, 1, false, 40));
+  await fast(8);
+  check('a calm unicorn walks to dropped bait and eats', await until((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u && u.state === 8; }, calm, 8000));
+  await waitGame(8);
+  const w = await ev((i) => window.__game.unicorns().find((v) => v.i === i), wary);
+  check('it keeps eating while the portion lasts; the wary one ignores it', (await stateOf(calm)) === 8 && w && w.state !== 7 && w.state !== 8, `calm ${await stateOf(calm)} wary ${w && w.state}`);
+  // Head down: walking up quietly in front of an eating unicorn is not seen.
+  await fast(1);
+  const u = await ev((i) => window.__game.unicorns().find((v) => v.i === i), calm);
+  await walkTo(u.x, u.z + 6.5, true);
+  await waitGame(1.5);
+  const s = await ev(() => window.__game.state());
+  const d = Math.hypot(s.x - u.x, s.z - u.z);
+  check('an eating unicorn does not see a quiet player in front of it', (await stateOf(calm)) === 8 && d < 8.5, `state ${await stateOf(calm)} dist ${d.toFixed(1)}`);
+  await walkTo(130, 56, true);
+  await fast(8);
+  check('the portion runs out after about 30 s', await until(() => window.__game.baits().drops === 0, null, 8000));
+  await fast(1);
+}
+
+// Throw a handful: it splits into bits; a unicorn that sees one eats it for about 3 s.
+async function testBaitThrow() {
+  await startAt(150, -40);
+  await ev(() => { window.__game.bot(0, 0, false, 0, -1); window.__game.press('throws', 1); });
+  await waitGame(0.6);
+  await ev(() => window.__game.botOff());
+  check('throw splits a portion into 3 bits', (await ev(() => window.__game.baits())).bits === 3 && (await huntState()).bait === 3);
+  await walkTo(150, -26);
+  const i = await ev(() => window.__game.spawnAt(150, -48, 0, false));
+  await fast(4);
+  await until((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u && u.state === 8; }, i, 6000);
+  const t0 = await gameNow();
+  const eaten = await until(() => window.__game.baits().bits === 2, null, 6000);
+  const dt = (await gameNow()) - t0;
+  check('a unicorn eats one thrown bit for about 3 s', eaten && dt > 2.6 && dt < 3.6, 'eat ' + dt.toFixed(2) + ' s');
+  await fast(1);
+}
+
+// Tangle a unicorn and stand in tie reach (no mashing), facing it.
+async function tieReady(x, z, color) {
+  const i = await spawnAndNet(color || 0, false, x, z);
+  await until((i) => { const u = window.__game.unicorns().find((v) => v.i === i); return u && u.state === 6; }, i, 5000);
+  await ev(() => window.__game.bot(0, -1, false, 0, -1));
+  await until(() => {
+    if (window.__game.hunt().tieTarget < 0) return false;
+    window.__game.bot(0, 0, false, 0, -1);
+    return true;
+  }, null, 8000);
+  await waitGame(0.2);
+  return i;
+}
+
+async function jetDone(n) {
+  return until((n) => window.__game.jet().fired >= n && !window.__game.jet().on, n, 5000);
+}
+
+async function testGas() {
+  await startAt(200, -100, { cart: [{ color: 2, big: false }] });
+  await tieReady(200, -100);
+  await ev(() => window.__game.forceJet(1));
+  const j = await ev(() => window.__game.jet());
+  await jetDone(1);
+  const h1 = await huntState();
+  check('smear jet: tell of at least 0.4 s, then smear, no pip used', j.on && j.tellMax >= 0.4 && h1.smear > 0 && h1.pips === 3, JSON.stringify({ tellMax: j.tellMax, smear: h1.smear, pips: h1.pips }));
+  check('smear overlay shown', await ev(() => !document.getElementById('smear').classList.contains('is-hidden')));
+  await ev(() => window.__game.forceJet(2));
+  await jetDone(2);
+  const x0 = (await ev(() => window.__game.state())).x;
+  await ev(() => window.__game.bot(1, 0, false, 0, -1));
+  await waitGame(0.5);
+  const x1 = (await ev(() => window.__game.state())).x;
+  await ev(() => window.__game.bot(0, 0, false, 0, -1));
+  const h2 = await huntState();
+  check('reverse jet: movement runs backwards, no pip used', h2.reverse > 0 && x1 < x0 - 0.3 && h2.pips === 3, `dx ${(x1 - x0).toFixed(2)}`);
+  await waitGame(4.2);
+  // Dodge: walk out of the ring during the tell.
+  await startAt(220, -100);
+  await tieReady(220, -100);
+  await ev(() => { window.__game.forceJet(0); });
+  await until(() => window.__game.jet().on, null, 2000);
+  await ev(() => window.__game.bot(1, 0, false, 0, -1));
+  await jetDone(1);
+  await ev(() => window.__game.bot(0, 0, false, 0, -1));
+  const h3 = await huntState();
+  check('walking out of the ring during the tell dodges the jet', h3.knocks === 0 && h3.pips === 3 && (await ev(() => window.__game.jet())).hits === 0);
+  // Launch that hits: newest catch drops out and bolts wary; one pip used.
+  await startAt(240, -100, { cart: [{ color: 2, big: false }] });
+  await tieReady(240, -100);
+  await ev(() => window.__game.forceJet(0));
+  await jetDone(1);
+  const h4 = await huntState();
+  const out = await ev(() => window.__game.unicorns().filter((u) => u.color === 2 && u.state === 4 && u.wary > 0).length);
+  check('launch: knocked down, one pip used, newest catch bolts wary', h4.knocks === 1 && h4.pips === 2 && h4.down > 0 && h4.cart === 0 && h4.dropped === 1 && out >= 1, JSON.stringify({ k: h4.knocks, pips: h4.pips, down: h4.down, cart: h4.cart, out }));
+  await waitGame(1.4);
+  await ev(() => window.__game.botOff());
+}
+
+async function testFaint() {
+  await startAt(200, 100, { pips: 1, cart: [{ color: 3, big: false }] });
+  await tieReady(200, 100);
+  await ev(() => window.__game.forceJet(0));
+  await jetDone(1);
+  await ev(() => window.__game.botOff());
+  const h = await huntState();
+  const s = await ev(() => window.__game.state());
+  const card = await ev(() => !document.getElementById('faint').classList.contains('is-hidden'));
+  check('third knockdown faints: wake in the barn, cargo lost, pips refilled', h.faints === 1 && h.cart === 0 && h.pips === 3 && Math.hypot(s.x, s.z - 9) < 0.5 && card, JSON.stringify({ faints: h.faints, cart: h.cart, pips: h.pips, x: s.x, z: s.z, card }));
+}
+
+async function testReverseSetting() {
+  await ev(() => window.__game.setReverse(false));
+  const off = await ev(() => window.__game.gasPick(3000));
+  const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.settings')).reverse);
+  await ev(() => window.__game.setReverse(true));
+  const on = await ev(() => window.__game.gasPick(3000));
+  check('reverse switched off in settings never comes; on, it does', off[2] === 0 && off[0] > 0 && off[1] > 0 && on[2] > 0 && saved === false, JSON.stringify({ off, on }));
+}
+
+async function testPost() {
+  await startAt(0, -90, { nets: 2, pips: 1 });
+  // Aim 1.6 m short of the post (its body stops the player): walkTo stops within 1.2 m,
+  // so the player ends up inside the 3 m refill radius.
+  await walkTo(0, -98.4);
+  await until(() => window.__game.hunt().nets === 6, null, 2000);
+  const s = await ev(() => window.__game.state());
+  const h = await huntState();
+  check('pickup post refills nets and pips', h.nets === 6 && h.pips === 3, JSON.stringify({ nets: h.nets, pips: h.pips, distToPost: Math.hypot(s.x, s.z + 100).toFixed(2) }));
+}
+
+async function testBarnRestockAndRestart() {
+  await startAt(0, 16);
+  await ev(() => { window.__game.bot(0, 0, false, 0, 1); window.__game.press('clamp', 1); window.__game.press('throws', 1); });
+  await waitGame(0.6);
+  await ev(() => window.__game.botOff());
+  await walkTo(0, 24);
+  const away = await huntState();
+  await walkTo(0, 9);
+  const home = await huntState();
+  const c = await ev(() => window.__game.clamps());
+  check('barn brings clamps home and restocks bait', away.clamps === 2 && away.bait === 3 && home.clamps === 3 && home.bait === 4 && c.set === 0, JSON.stringify({ away: [away.clamps, away.bait], home: [home.clamps, home.bait] }));
+  await ev(() => { window.__game.placeClampAt(5, 30); window.__game.press('drops', 1); });
+  await waitGame(0.2);
+  await collectViolations();
+  await ev(() => window.__game.newRun());
+  await waitGame(0.2);
+  const r = await ev(() => ({ h: window.__game.hunt(), c: window.__game.clamps(), b: window.__game.baits(), j: window.__game.jet() }));
+  check('new run clears clamps, bait and gas', r.h.clamps === 3 && r.h.bait === 4 && r.h.pips === 3 && r.c.set === 0 && r.b.drops === 0 && r.b.bits === 0 && !r.j.on, JSON.stringify(r.c));
+}
+
+async function testSaveV3() {
+  await collectViolations();
+  await ev(() => { localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: 3, x: 40, z: 0, nets: 5, pips: 2, bait: 1 })); window.__game.continueRun(); });
+  await waitGame(0.2);
+  const h = await huntState();
+  check('version 3 save restores pips and bait (clamps back in hand)', h.pips === 2 && h.bait === 1 && h.clamps === 3 && h.nets === 5, JSON.stringify({ pips: h.pips, bait: h.bait, clamps: h.clamps }));
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -178,9 +412,15 @@ async function testNaturalSpawns() {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + file + '?test&tier=medium');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
-  for (const t of [testNetTieDeliver, testBreakFree, testBig, testMissedNet, testNotice, testSaves, testPing, testNaturalSpawns]) await t();
-  const v = await ev(() => window.__game.violations());
-  check('invariants held through every step', v.length === 0, v.slice(0, 3).join(' | '));
+  // Optional 2nd argument: comma-separated test names to run only those (mutation checks).
+  const only = process.argv[3] ? process.argv[3].split(',') : null;
+  for (const t of [testNetTieDeliver, testBreakFree, testBig, testMissedNet, testNotice, testSaves, testPing, testNaturalSpawns,
+    testClampHold, testClampDodge, testHerd, testBaitDrop, testBaitThrow, testGas, testFaint, testReverseSetting, testPost, testBarnRestockAndRestart, testSaveV3]) if (!only || only.includes(t.name)) await t();
+  await collectViolations();
+  const v = seenViolations;
+  check('invariants held through every step, every run', v.length === 0, v.slice(0, 3).join(' | '));
+  // Plant the fault away from the barn and posts (their refills would repair it at once).
+  await startAt(40, 0);
   await ev(() => window.__game.breakInvariant());
   check('invariant monitor fires on a planted fault', await until(() => window.__game.violations().length > 0, null, 2000));
   check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
