@@ -13,6 +13,7 @@ Updated 2026-12-07. Read this file and `docs/GDD.md` at session start; open code
 - `art/felt-plush-chibi/`: generator script, page builder, page test, atlases, ramps, study.
 
 ## Owner decisions (dated)
+- 2026-12-07: cocolito shopkeeper approved ("ok"); 8 directions rendered (`art/chibi-folk/cocolito_out/`).
 - 2026-12-07: approved ("approve"): unicorn at 10 degrees (replaces round 5 at 28; old kept in round5_approved_28deg/), rancher at 10 degrees (old in round2_28deg/), meadow and ranch scenes, big carnival harvester with tunnel-mouth intake and strip curtains, conveyor with riders between rails, Toot Tap tank and hoses, goblin janitor tiers T1 Sweeper, T2 Mopper, T3 Scrubber, T4 Disposer (menace rises per tier; candy stains only). Goblin 8 directions rendered after approval: 160 of 160 checks.
 - 2026-12-07: sprite pitch 10 degrees (was 28): figures read upright.
 - 2026-12-07: candy land of glossy real candy, ring names in both forms, rare wrong details; land approved as round 2 scenes on 2026-12-07.
@@ -29,7 +30,6 @@ Updated 2026-12-07. Read this file and `docs/GDD.md` at session start; open code
 - Private repo: Actions need working billing (the skill's aiart run failed on payments). Check before any CI perf gate.
 
 ## Open
-- Waiting on the owner: candy crop names (12 sweets, one per rarity colour, plus spice families) or a draft from us; cocolito shopkeeper sample (SE) waiting for approval; 8 directions after it (`chibi_cocolito.py out --8dir`).
 - Not drawn yet: bounty board, trait book, goblin in the ranch scene, animation (after loop approval).
 - Deferred items: GDD section 13.
 - Not yet checked on a real phone: `art/felt-plush-chibi/plush_lighting_test.html`.

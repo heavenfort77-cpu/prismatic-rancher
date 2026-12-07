@@ -52,7 +52,7 @@ Spice families (lure a trait group; one variant per trait once the roster is set
 Not bait (owner: not all crops are bait): Cotton Candy Grass (everyday pen feed), Sprinkle Clover (fertiliser, faster plots), Nougat Pumpkin (pen treat, delays hungry-pen escapes), Soda Bean (tap pens make more fuel), Rock-Candy Carrot (faster horn regrowth), Love-Heart Melon (shorter breeding time; trait fade unchanged), Peppermint Leaf (eaten in the field, refills one knockdown pip; also wild), Gobstopper Gourd (worker snack, faster for a while), Popping Corn (fed before a harvest: bigger pop, more yield, more debris).
 
 ## 8. Economy
-- Upgrade shop (owner 2026-12-07): a counter in the barn run by a cocolito, a chocolate truffle shopkeeper in a pink paper cup who speaks only in the Company notice voice. Design sample waiting for approval (`art/chibi-folk/chibi_cocolito.py`).
+- Upgrade shop (owner 2026-12-07): a counter in the barn run by a cocolito, a chocolate truffle shopkeeper in a pink paper cup who speaks only in the Company notice voice. Approved 2026-12-07 (`art/chibi-folk/chibi_cocolito.py`, 8 directions).
 - The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, workers, pens, plots), Horn-Shrapnel (gear, capture tools).
 - One kill, two sustain (ADR 0004): fuel and shrapnel come from live unicorns; steaks only from a harvest.
 - Bounties pay resources for wild-caught unicorns, often with set traits or colours.
