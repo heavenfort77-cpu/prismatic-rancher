@@ -264,6 +264,8 @@ def visible(R, v_ground, D, pt):
     if not (0 <= x < FRAME and 0 <= y < FRAME):
         return None
     depth_from_cam = z + 120.0
+    if D[y, x] > 1e8:
+        return None
     if D[y, x] < depth_from_cam - 2.5:
         return None
     return x, y

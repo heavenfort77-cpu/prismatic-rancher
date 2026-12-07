@@ -17,7 +17,8 @@ Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`):
 Track a unicorn by its coloured trail and ping → catch it with capture tools while dodging gas → haul it home in the cart (or send it from a pickup post) → keep it (breed, tap or trim pen) or pop it in the harvester → spend the three resources on upgrades and gear → push into the next biome ring. The hunt and the barn get equal weight.
 
 ## 4. World
-- Rings outward from the barn: Whispering Meadows (around the barn), Bean-Stalk Bog, Crystal Caverns, Mount Flatulon at the edge. Deeper means farther, so cart upgrades and pickup posts matter more the further out you go.
+- Rings outward from the barn, each with a candy name and its old name: Frosting Meadows (Whispering Meadows) around the barn, Syrup Bog (Bean-Stalk Bog), Rock-Candy Caverns (Crystal Caverns), Cake Volcano (Mount Flatulon) at the edge.
+- The land is original glossy real candy (owner decision 2026-12-07; inspired by a candy-world feel, nothing taken from any film): frosting ground with piped ridges and sprinkles, cookie-crumb paths, lollipop trees, candy-cane fences, jelly-bean stalks, toffee mud, rock-candy crystal, caramel flows and soda geysers. It reads sweet and happy almost everywhere; quietly wrong details (a bite out of the scenery, a stale patch, a wrapper like shed skin) are rare, like quiet beats. Deeper means farther, so cart upgrades and pickup posts matter more the further out you go.
 - Gating is layered: gear gates (waders for deep mud, sonic earmuffs for the caverns, insulated suit for Flatulon), physical barriers and tougher unicorns.
 - Meadows: slow unicorns, glitter puffs that stun. Bog: deep mud, propulsion dashes (toxic pastel fog deferred). Caverns: cutaway caves with no load; sonic farts ricochet off crystal walls (nets do not). Flatulon: Elder blasts stamp craters (shader plus circle collider), reset when you leave.
 
@@ -57,6 +58,7 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 - Felt Plush Chibi style, approved round 5: chibi stuffed-felt unicorns, rainbow yarn, gold-spiral horn, half-lidded plush eye, darker edge-stitch dashes, embroidered butcher cut-line. 64 px frames, 8 directions, rendered from 3D parts models, each frame with a normal map and a material map.
 - Desktop: palette-ramp lighting (owner-confirmed). Phone: baked tones. Colour variants are ramp swaps.
 - Source: `art/felt-plush-chibi/` in this repo and Felt-Plush-Chibi-style.zip (owner's copy).
+- Land: glossy candy around the felt unicorns, so the toys stand out by material. Sample round 1 in `art/candy-land/` (not approved yet).
 
 ## 11. Audio
 Generated in code. Sunny farm tunes, slightly detuned. Wet-brass farts, with every gameplay-critical sound carrying a 1–4 kHz layer. Tap to begin unlocks audio. Details deferred.

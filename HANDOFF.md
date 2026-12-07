@@ -13,6 +13,7 @@ Updated 2026-12-07. Read this file and `docs/GDD.md` at session start; open code
 - `art/felt-plush-chibi/`: generator script, page builder, page test, atlases, ramps, study.
 
 ## Owner decisions (dated)
+- 2026-12-07: candy land of glossy real candy, ring names in both forms, rare wrong details; land sample round 1 waiting for approval.
 - 2026-12-07: everything in GDD v1, incl. sections 12 (prototype = all settled systems, in batches) and 14 (assumptions); rings world layout; this repo; title change to Prismatic Rancher.
 
 ## Next
