@@ -1,38 +1,37 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-07 (Batch 2a hunt loop built; all gates pass). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-07 (Batch 2b catch tools and gas built; all gates pass). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 1 (foundation) built 2026-12-07 and pushed to main as af2bc0b; all four local gates pass on that build (see Batch 1 below). Owner gave standing push access to this repo (2026-12-07).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796628726-03a3 = Batch 2a, all gates pass).
+- Code: Batch 2b pushed to main 2026-12-07 (game b73c1e0, checks ba9d15f); all five local gates pass. Batch 1 at af2bc0b, 2a at da9a340. Owner gave standing push access to this repo (2026-12-07).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796637272-b48c = Batch 2b at b73c1e0, all gates pass).
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: owner plays 2a cold as the fresh-player test (rule 19); then Batch 2b (clamps, bait, gas jets and effects, knockdown pips, faint, pickup posts).
+- Next: owner plays 2b cold as the fresh-player test (rule 19) and says whether the loop works; then batch 3 (barn, GDD 12).
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
 
-## Batch 2a (hunt loop), 2026-12-07
-Batch 2 split (stated to owner): 2a = first playable loop, 2b = clamps, bait (a CONFIG starting stack until the kettle in batch 4), gas jets and effects, knockdowns, pips, faint, pickup posts. Bloated unicorns and the Toot Tap wait for batch 4.
-- New modules: `unicorns.js` (pool 12; wander/idle, notice by noise ring 2 m walk / 9 m run or sight cone 9 m 55 deg; "!" tell 0.5 s; flee capped 1.4x by rarity; big bog type 20%: one net slows, two tangle; tangle window 6 s minus 0.16 s per rarity step, ring shrinks as it runs out; break free = flee + wary 25 s), `trails.js` (360 instanced marks in body colour, one instance uploaded per drop), `nets.js` (6 per trip, 20 m/s, 14 m; catch = spent, miss lands and is picked up), `hunt.js` (one action: fire, or mash when a tangled unicorn is within 2 m; cart capacity 2 trailing the player; barn unloads and refills; invariants), `hud.js` (net pips, cart slots, barn tally, struggle meter + window bar, edge pings with colour, step number and gem shape for off-rainbow).
-- Action input: Space/E/F, left click, phone 76 px action button (turns green when tying). Save v2 (nets, cart, delivered); v1 saves migrate.
-- Spawns: meadow 5 / bog 6 around the player, 34-46 m away, off rainbow by ring weights (pink rare in meadow; pink and bone-white in bog).
+## Batch 2b (catch tools and gas), 2026-12-07
+Built: clamps, bait (CONFIG starting stack), gas jets with tells and three effects, knockdown pips and faint, pickup posts, reverse-gas setting. New modules `clamps.js`, `bait.js`, `gas.js`, `posts.js`; unicorn states SEEK and EAT; save v3 (pips, bait; v1 and v2 migrate); settings key apart from the save.
+- Controls: Q clamp, R throw bait, G drop bait; phone: three 52 px buttons beside the action button (no overlaps, checked at 2 phone sizes). Tie bar moves to top centre on touch screens.
+- Assumptions stated to the owner 2026-12-07 (overrule any): clamp holds any size; dodge from rarity step 6 and when wary unless a dropped portion lies within 2 m; 3 clamps, 4 bait, refilled or recalled at the barn (bait restock is a placeholder for the kettle); jet only while the player is in tie reach, target locked, 0.6 s tell, 1.5 m radius (walking covers 2.5 m in the tell); launch drops the newest catch only (it bolts wary); posts refill nets and pips only, 3 fixed posts, unlocked from the start (switch `CONFIG.posts.enabled`); placed clamps return to hand on load.
+- Tells are not colour alone: ring = true hit area, centre shape floats above the target (launch triangle, smear round, reverse square).
 
-Gates, final 2a build:
+Gates, final 2b build:
 | Gate | Result |
 |---|---|
-| Static | PASS, 15 files, 0 fails |
-| Hot code | PASS, 57 HOT functions |
-| Runtime, 4 sizes (now also: action fires a net; phone button >= 44 px) | PASS 4 of 4 |
-| Hunt logic (`node tools/check-hunt.cjs dist/index.html`): net/tie/cart/deliver/autosave, break free + wary, big type 1 then 2 nets, missed net pick-up, tell then bolt, quiet player unnoticed, v1 and v2 saves, ping pip, spawns, invariants every step, monitor fires on a planted fault | PASS 19 of 19, twice in a row |
-| Bot perf, in-page bot hunting along the bog edge, 10 visits | PASS: calls 18 (hub 25), tris 101,944, programs 2, 0 new in play, chunks 25/25, geometries 38 flat, heap +0.09 MB visit 2 to 10 (limit 0.5), 0 long frames, 0 invariant breaks. Software GPU: fps not gated |
-Check fixes this batch (checks were wrong, game unchanged): restart state read in the same call as newRun; ping check looks for the spawned unicorn's ping among all shown; steering phases at 1x (the outside bot overshot at 8x); second big-type net waits out the 0.35 s gun cooldown (presses during cooldown are dropped by design).
+| Static | PASS, 19 files, 0 fails (ratchet: 0 before, 0 after) |
+| Hot code | PASS, 98 HOT functions |
+| Runtime, 4 sizes (now also: Q/G or the clamp and drop buttons work; every phone button >= 44 px; no button overlaps) | PASS 4 of 4 |
+| Hunt logic (`node tools/check-hunt.cjs dist/index.html`): 2a's 19 plus clamp hold/tie/pick-up, rare and wary dodge, baited clamp holds, herding into a clamp, drop bait eat/ignore-if-wary/head-down/runs out, throw splits and 3 s eat, smear, reverse, dodge, launch drops the newest catch, faint, reverse setting, post refill, barn restock and recall, new run clears tools, v3 save | PASS 45 of 45, twice in a row |
+| Mutation checks (the checks catch planted bugs): wary eats bait, no dodge, 0.2 s tell, eating still sees, clamp pick-up double-counted | each caught (5 of 5) |
+| Bot perf (in-page bot also sets clamps, throws and drops bait every 2.5 s), 10 visits | PASS: calls 27 (hub 34), tris 103,196, programs 2, 0 new in play, geometries 46 flat, heap +0.14 MB visit 2 to 10 (limit 0.5), 0 long frames. Software GPU: fps not gated |
+Check fixes this batch (game unchanged): violations are collected before each new run (they were cleared per run, so earlier tests' breaks were lost); the planted fault is set away from the barn and posts (refills repaired it); the post test aims inside the refill radius; the tools runtime check starts away from the barn (the barn restocks at once).
+Game fix found by screenshots: the tell's centre shape was hidden under the player box (now floats at 2.6 m); posts were near invisible from above (pad shows the refill radius); phone tie bar covered the player (moved to the top).
 
-Memory gate (owner decision 2026-12-07: keep the gate as it is, visit 2 to 10 under 0.5 MB):
-- 24-visit soak (`--heapdiff --visits=24`): performance.memory 4.77 -> 5.43 MB by visit 13, then flat. Snapshots after full GC, visit 2 vs 24: game JS objects +164 B, compiled code +63 KB, Blink native +43 KB.
-- Heap control ladder (`node tools/heap-ladder.cjs dist/index.html <visits> <rungs>`), MB per visit: title 0.002, stand 0.010, hunt 0.102, run 0.110, fire 0.059, hunt with JIT tiers off 0.091, run with bytecode flushing off 0.114, run without meter 0.112, run without pings 0.110, run without unicorn spawns 0.105, run with streaming off 0.120 (and without ground 0.126, without props 0.113). Sampling heap profile: live growth from the bytecode compiler (206 KB) and V8 API (151 KB), game functions about 7 KB.
-- Cause: the outside bot sent changing numbers into the page with page.evaluate ten times a second; V8 kept compiled leftovers of each call until memory pressure / removed by: the bot is steered in the page (`src/testbot.js`, `__game.autoBot`), the harness only reads state / proof: run-inpage 0.019 and hunt-inpage 0.020 MB per visit (vs run 0.110, hunt 0.102).
-- Debug-only URL flags kept for future ladders: `?noping`, `?nounicorns`, `?stream=off|noground|noprops`.
+## Batch 2a (hunt loop), 2026-12-07
+Done: net gun, awareness and tell, tangle and tie, cart, barn delivery, pings, in-page bot, memory gate decision. Full details and gate table: `docs/tracking/archive/HANDOFF-2026-12-07.md`.
 
 ## Batch 1 (foundation), 2026-12-07
 Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf meter and gates; real phone PASS 60 fps. Full details and gate table: `docs/tracking/archive/HANDOFF-2026-12-07.md`.
@@ -64,7 +63,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 
 ## Open
 - Readability: unicorns are boxes in the same candy colours as round gumdrops; the art pass after loop approval fixes it.
-- Fresh-player test: owner plays 2a cold (rule 19).
+- Fresh-player test: owner plays 2b cold (rule 19). Not yet run on a real phone: 2a and 2b.
 - Laptop view shows the player about 27 px wide (`CONFIG.camera.viewHeight` 26); owner tweak if wanted.
 - Side views (E and W columns) of the goblins and cocolito show slightly more back than a true profile; the approved unicorn uses the same camera setup. Fix only if the owner asks (direction offsets in `plush_unicorn.render_dir`).
 - Not drawn yet: bounty board, trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.
