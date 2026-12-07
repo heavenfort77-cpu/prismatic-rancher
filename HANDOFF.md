@@ -4,7 +4,7 @@ Updated 2026-12-07 23:35 (batch 3a.1 built, all local gates pass; 3a's phone per
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 3a.1 pushed to main 2026-12-07 (game fcf42c2, checks 7dadce3, page meta 3e7007d; tag before_3a.1 = 77da902 backup). Batch 3a at 7cad1da. Batch 1 at af2bc0b, 2a at da9a340, 2b at b73c1e0. Owner gave standing push access to this repo (2026-12-07).
+- Code: Batch 3a.1 pushed to main 2026-12-07 (game fcf42c2, checks 7dadce3, page meta 3e7007d; backup point = commit 77da902, the 3a.1 parent; the git tag could not be pushed through the session proxy). Batch 3a at 7cad1da. Batch 1 at af2bc0b, 2a at da9a340, 2b at b73c1e0. Owner gave standing push access to this repo (2026-12-07).
 - Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796657522-2635 = Batch 3a.1 at 3e7007d.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
