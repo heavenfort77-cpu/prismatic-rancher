@@ -19,7 +19,7 @@ Owner's token-diet prompt, run after Batch 2a was pushed. These are reductions i
 | Archive | not read | 5,825 B, read only by the technical artist (art section) or on request |
 
 ## Checks (all pass, 2026-12-07)
-- `node tools/check-archive.cjs <original HANDOFF> HANDOFF.md docs/tracking/archive/HANDOFF-2026-12-07.md`: 78 of 78 lines kept; mutation test (a planted dropped line) caught. Original for this trim: `git show 698749b:HANDOFF.md`.
+- `node tools/check-archive.cjs <original HANDOFF> HANDOFF.md docs/tracking/archive/HANDOFF-2026-12-07.md`: 78 of 78 lines kept; mutation test (a planted dropped line) caught. Run it per trim: original = the file before the trim commit, trimmed = the file in the trim commit (`git show 698749b:HANDOFF.md` and `git show 655f5fd:HANDOFF.md`); later handoff edits are normal updates, not trims.
 - `node tools/check-context-map.cjs`: 13 of 13 paths exist, also from a tree without the untracked out/ folder.
 
 ## Not touched

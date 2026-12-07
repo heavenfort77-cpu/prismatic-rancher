@@ -1,14 +1,14 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-07 (Batch 2a hunt loop built; memory gate decision pending). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-07 (Batch 2a hunt loop built; all gates pass). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
 - Code: Batch 1 (foundation) built 2026-12-07 and pushed to main as af2bc0b; all four local gates pass on that build (see Batch 1 below). Owner gave standing push access to this repo (2026-12-07).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796624533-0a18 = Batch 2a).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796628726-03a3 = Batch 2a, all gates pass).
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: owner decides the memory gate window (below), plays 2a cold as the fresh-player test; then Batch 2b (clamps, bait, gas jets and effects, knockdown pips, faint, pickup posts).
+- Next: owner plays 2a cold as the fresh-player test (rule 19); then Batch 2b (clamps, bait, gas jets and effects, knockdown pips, faint, pickup posts).
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
 
@@ -21,17 +21,18 @@ Batch 2 split (stated to owner): 2a = first playable loop, 2b = clamps, bait (a 
 Gates, final 2a build:
 | Gate | Result |
 |---|---|
-| Static | PASS, 14 files, 0 fails |
-| Hot code | PASS, 56 HOT functions |
+| Static | PASS, 15 files, 0 fails |
+| Hot code | PASS, 57 HOT functions |
 | Runtime, 4 sizes (now also: action fires a net; phone button >= 44 px) | PASS 4 of 4 |
 | Hunt logic (`node tools/check-hunt.cjs dist/index.html`): net/tie/cart/deliver/autosave, break free + wary, big type 1 then 2 nets, missed net pick-up, tell then bolt, quiet player unnoticed, v1 and v2 saves, ping pip, spawns, invariants every step, monitor fires on a planted fault | PASS 19 of 19, twice in a row |
-| Bot perf, hunting along the bog edge, 10 visits | Counts PASS: calls 18, tris 101,944, programs 2, 0 new in play, chunks 25/25, geometries 38 flat, 0 invariant breaks, 0 long frames. Memory gate FAIL: heap +0.74 MB visit 2 to 10 (limit 0.5) |
+| Bot perf, in-page bot hunting along the bog edge, 10 visits | PASS: calls 18 (hub 25), tris 101,944, programs 2, 0 new in play, chunks 25/25, geometries 38 flat, heap +0.09 MB visit 2 to 10 (limit 0.5), 0 long frames, 0 invariant breaks. Software GPU: fps not gated |
 Check fixes this batch (checks were wrong, game unchanged): restart state read in the same call as newRun; ping check looks for the spawned unicorn's ping among all shown; steering phases at 1x (the outside bot overshot at 8x); second big-type net waits out the 0.35 s gun cooldown (presses during cooldown are dropped by design).
 
-Memory gate finding (cause named, owner decision pending):
-- 24-visit soak (`--heapdiff --visits=24`): performance.memory 4.77 -> 5.43 MB by visit 13, then flat 5.43-5.57 MB through visit 24.
-- Heap snapshots after full GC, visit 2 vs 24: retained +0.097 MB total; JS objects +164 B, arrays +52 B, closures 0, strings -6 KB; V8 compiled code +63 KB; Blink native +43 KB (CSS variable data from HUD writes, long-task timing log).
-- So no leak in game code; the gate's window (from visit 2) sits inside browser warm-up. Options put to the owner: judge growth after warm-up (visit 12 to 24) plus a retained-JS-object check from snapshots, or keep the current window.
+Memory gate (owner decision 2026-12-07: keep the gate as it is, visit 2 to 10 under 0.5 MB):
+- 24-visit soak (`--heapdiff --visits=24`): performance.memory 4.77 -> 5.43 MB by visit 13, then flat. Snapshots after full GC, visit 2 vs 24: game JS objects +164 B, compiled code +63 KB, Blink native +43 KB.
+- Heap control ladder (`node tools/heap-ladder.cjs dist/index.html <visits> <rungs>`), MB per visit: title 0.002, stand 0.010, hunt 0.102, run 0.110, fire 0.059, hunt with JIT tiers off 0.091, run with bytecode flushing off 0.114, run without meter 0.112, run without pings 0.110, run without unicorn spawns 0.105, run with streaming off 0.120 (and without ground 0.126, without props 0.113). Sampling heap profile: live growth from the bytecode compiler (206 KB) and V8 API (151 KB), game functions about 7 KB.
+- Cause: the outside bot sent changing numbers into the page with page.evaluate ten times a second; V8 kept compiled leftovers of each call until memory pressure / removed by: the bot is steered in the page (`src/testbot.js`, `__game.autoBot`), the harness only reads state / proof: run-inpage 0.019 and hunt-inpage 0.020 MB per visit (vs run 0.110, hunt 0.102).
+- Debug-only URL flags kept for future ladders: `?noping`, `?nounicorns`, `?stream=off|noground|noprops`.
 
 ## Batch 1 (foundation), 2026-12-07
 Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf meter and gates; real phone PASS 60 fps. Full details and gate table: `docs/tracking/archive/HANDOFF-2026-12-07.md`.
@@ -62,7 +63,6 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 - klad (feature/pixelart branch) later: `klad check` as an extra craft gate on final sprites, Aseprite/GIF export for the owner's hand edits, hand-pixelled small items (rarity pips, icons). Ship exported PNGs only, credit klad. Build takes about 17 min, so only when such a job is due.
 
 ## Open
-- Memory gate window: owner decision pending (Batch 2a section).
 - Readability: unicorns are boxes in the same candy colours as round gumdrops; the art pass after loop approval fixes it.
 - Fresh-player test: owner plays 2a cold (rule 19).
 - Laptop view shows the player about 27 px wide (`CONFIG.camera.viewHeight` 26); owner tweak if wanted.

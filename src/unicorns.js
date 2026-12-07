@@ -26,6 +26,8 @@ let bodies = null;
 let tells = null;
 let rings = null;
 let spawnTimer = 0;
+// Debug flag ?nounicorns: no natural spawns, for the heap control ladder only.
+const spawnsOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nounicorns');
 // Bolts that came without a full tell (fairness rule: at least 0.4 s); must stay 0.
 export const fairness = { badBolts: 0 };
 const tmpM = new THREE.Matrix4();
@@ -142,7 +144,7 @@ function trySpawn(pl) {
 // HOT
 export function stepUnicorns(dt, pl) {
   spawnTimer -= dt;
-  if (spawnTimer <= 0) {
+  if (spawnTimer <= 0 && !spawnsOff) {
     spawnTimer = U.spawnEvery;
     trySpawn(pl);
   }

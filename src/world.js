@@ -60,6 +60,9 @@ const cEdge = new THREE.Color(CONFIG.colors.edge);
 const cA = new THREE.Color();
 const cB = new THREE.Color();
 
+// Debug flag ?stream=off|noground|noprops: parts of streaming off, for the heap control ladder only.
+const streamDebug = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('stream') || '' : '';
+
 let rngState = 1;
 function seedRng(n) { rngState = (n >>> 0) || 1; }
 function rand() {
@@ -139,6 +142,7 @@ function buildOffsets() {
 
 // HOT
 export function updateStreaming(px, pz) {
+  if (streamDebug === 'off' && centerX !== 1e9) return;
   const cx = Math.floor(px / S);
   const cz = Math.floor(pz / S);
   if (cx !== centerX || cz !== centerZ) recenter(cx, cz);
@@ -187,8 +191,8 @@ function buildNext() {
   slotCz[s] = cz;
   slotUsed[s] = 1;
   slotOf.set(keyOf(cx, cz), s);
-  buildGround(s, cx, cz);
-  buildProps(s, cx, cz);
+  if (streamDebug !== 'noground') buildGround(s, cx, cz);
+  if (streamDebug !== 'noprops') buildProps(s, cx, cz);
   markEvent('chunk');
 }
 

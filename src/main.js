@@ -12,11 +12,14 @@
 // nets.js      makeNets(), resetNets(), fireNet() HOT, stepNets() HOT, takePickedUp(), drawNets() HOT
 // hunt.js      hunt, resetHunt(), huntSave(), stepHunt() HOT, deliverAtBarn(), makeCart(), drawCart() HOT, checkInvariants()
 // hud.js       makeHud(), updateHud() HOT (net pips, cart slots, struggle meter, track pings)
+// testbot.js  setAutoBot(), stepAutoBot() HOT (in-page bot for perf runs, ?test only)
 // main.js      boot(), newRun(), continueRun(), scenes {loading, title, play, pause}, setScene(), frame() HOT, tick() HOT
 // Test hook, only with ?test: window.__game = { newRun, continueRun, scene(), state(), stats(), bot(x, z, run, aimX, aimZ),
 //   botOff(), action(n), setTier(name), fast(n), spawnAt(x, z, color, big), unicorns(), hunt(), violations(),
-//   netsLanded(), breakInvariant(), longFrames(), judgeRunner() }. Writers: bot, action, setTier, fast, spawnAt, breakInvariant.
-// URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook.
+//   netsLanded(), autoBot('off'|'run'|'hunt'), breakInvariant(), longFrames(), judgeRunner() }. Writers: bot, action, setTier, fast, spawnAt, breakInvariant.
+// URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
+//   ?noping turns pings off, ?nounicorns stops natural spawns,
+//   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
@@ -28,6 +31,7 @@ import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
 import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
 import { makeHud, updateHud } from './hud.js';
+import { setAutoBot, stepAutoBot } from './testbot.js';
 import { loadSave, writeSave, clearSave } from './save.js';
 import { perfState, markEvent, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
 import { dom, grabDom, show, setText, setPerfButton } from './ui.js';
@@ -144,6 +148,7 @@ function setScene(name) {
 // One fixed logic step of play.
 // HOT
 function stepPlay(dt) {
+  if (testMode) stepAutoBot(player, dt);
   readInput();
   let ax = 0;
   let az = 0;
@@ -392,6 +397,7 @@ function bindTestHook() {
     hunt: () => ({ nets: hunt.nets, cart: hunt.cartCount, capacity: hunt.capacity, tieTarget: hunt.tieTarget, delivered: hunt.deliveredTotal, big: hunt.bigDelivered, facing: player.facing }),
     violations: () => violations.slice(),
     netsLanded: () => netCounts().landed,
+    autoBot: setAutoBot,
     breakInvariant: breakInvariantForTest,
     botOff: () => { input.bot.active = false; },
     setTier: (name) => { tierLocked = true; setTier(name); },

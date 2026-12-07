@@ -16,6 +16,8 @@ const netPips = [];
 const cartSlots = [];
 const pings = [];
 const el = {};
+// Debug flag ?noping: pings off, for the heap control ladder only.
+const pingsOff = new URLSearchParams(location.search).has('noping');
 const shown = { nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1 };
 
 export function makeHud(dom) {
@@ -49,7 +51,7 @@ export function updateHud(cam, w, h) {
     setText(el.stash, countText(hunt.deliveredTotal));
   }
   drawTie();
-  drawPings(cam, w, h);
+  if (!pingsOff) drawPings(cam, w, h);
 }
 
 // Delivered counts change a few times a trip; the number string is made then, not per frame.
