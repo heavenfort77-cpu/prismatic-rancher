@@ -11,6 +11,7 @@ import { placeClamp, takeClampsPicked, recallClamps, clampCounts, clampsHolding 
 import { dropBait, throwBait } from './bait.js';
 import { resetPlayer } from './player.js';
 import { markEvent } from './perf.js';
+import { placeInPen } from './ranch.js';
 
 const CART_MAX = 8;
 const G = CONFIG.gas;
@@ -184,26 +185,41 @@ export function refillAtPost() {
   return refill();
 }
 
-// At the barn: unload the cart, refill nets and pips, restock bait (placeholder for
-// the kettle) and bring clamps home. Returns true when anything changed.
+// At the barn: unload the cart into free pen slots (a catch that does not fit stays in
+// the cart), refill nets and pips, restock bait (placeholder for the kettle) and bring
+// clamps home. Returns true when anything changed.
 export function deliverAtBarn() {
-  let changed = false;
-  for (let i = 0; i < hunt.cartCount; i++) {
-    hunt.delivered[hunt.cartColor[i]]++;
-    hunt.bigDelivered += hunt.cartBig[i];
-    hunt.deliveredTotal++;
-    changed = true;
-  }
-  if (hunt.cartCount > 0) {
-    hunt.cartCount = 0;
-    hunt.cartVersion++;
-  }
+  let changed = unloadIntoPens();
   if (refill()) changed = true;
   hunt.clamps += recallClamps();
   const clamps = CONFIG.clamp.count - clampsHolding();
   if (hunt.bait !== CONFIG.bait.stack || hunt.clamps !== clamps) changed = true;
   hunt.bait = CONFIG.bait.stack;
   return changed;
+}
+
+// Moves cart catches into pens in cart order; the ones left are compacted in place.
+function unloadIntoPens() {
+  let w = 0;
+  for (let i = 0; i < hunt.cartCount; i++) {
+    const color = hunt.cartColor[i];
+    const big = hunt.cartBig[i];
+    if (placeInPen(color, big === 1)) {
+      hunt.delivered[color]++;
+      hunt.bigDelivered += big;
+      hunt.deliveredTotal++;
+      continue;
+    }
+    hunt.cartColor[w] = color;
+    hunt.cartBig[w] = big;
+    w++;
+  }
+  const moved = w !== hunt.cartCount;
+  if (moved) {
+    hunt.cartCount = w;
+    hunt.cartVersion++;
+  }
+  return moved;
 }
 
 export function makeCart(scene, mats, geos) {

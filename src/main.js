@@ -17,14 +17,21 @@
 // gas.js       makeGas(), resetGas(), stepGas() HOT, pickEffect() HOT, forceJet() (test), drawGas() HOT, jet
 // posts.js     makePosts(), atPost() HOT, nearPost() HOT, collidePosts() HOT
 // hud.js       makeHud(), updateHud() HOT (net pips, cart slots, struggle meter, track pings, knockdown pips, clamps, bait, smear, reverse, faint)
+// yard.js     makeYard(), setPenCount(), penX(), gateZ(), penAtGate() HOT, inPopReach() HOT, collideYard() HOT
+// ranch.js    ranch, makeRanch(), resetRanch(), ranchSave(), placeInPen(), takeFromPen(), addHarvest(), stepRanch() HOT,
+//              takeRanchDirty(), drawRanch() HOT, checkRanch(), breakRanchForTest()
+// harvester.js harv, makeHarvester(), resetHarvester(), harvSave(), trySend(), stepHarvester() HOT, drawHarvester() HOT,
+//              checkHarvester(), harvInfo(), debrisSpots() (conveyor, pop tap, burst, debris pool)
+// ranchhud.js  makeRanchHud(), updateRanchHud() HOT (resources, pens full, pen panel, pop-tap bar)
 // testbot.js  setAutoBot(), stepAutoBot() HOT (in-page bot for perf runs, ?test only)
 // main.js      boot(), newRun(), continueRun(), scenes {loading, title, play, pause}, setScene(), frame() HOT, tick() HOT
 // Test hook, only with ?test: window.__game = { newRun, continueRun, scene(), state(), stats(), bot(x, z, run, aimX, aimZ),
 //   botOff(), action(n), setTier(name), fast(n), spawnAt(x, z, color, big), unicorns(), hunt(), violations(),
 //   netsLanded(), autoBot('off'|'run'|'hunt'), breakInvariant(), longFrames(), judgeRunner(),
-//   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z) }.
+//   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z),
+//   ranch(), harv(), debris(), send(slot), breakRanch() }.
 //   spawnAt takes an optional 5th argument: seconds of wariness.
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -33,7 +40,7 @@ import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
 import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
-import { input, bindInput, setInputEnabled, readInput, takeActions, takeTools } from './input.js';
+import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
 import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
@@ -44,6 +51,10 @@ import { jet, makeGas, resetGas, stepGas, drawGas, forceJet, pickEffect } from '
 import { makePosts, atPost } from './posts.js';
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot } from './testbot.js';
+import { makeYard } from './yard.js';
+import { ranch, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
+import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
+import { makeRanchHud, updateRanchHud } from './ranchhud.js';
 import { loadSave, writeSave, clearSave, settings, loadSettings, writeSettings } from './save.js';
 import { perfState, markEvent, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
 import { dom, grabDom, show, setText, setPerfButton, setReverseButtons } from './ui.js';
@@ -85,7 +96,8 @@ function continueRun() {
   else startRun(CONFIG.player.spawnX, CONFIG.player.spawnZ, null);
 }
 
-// Kept pools and meshes are reset explicitly: player, unicorns, nets, clamps, bait, gas, trails, hunt.
+// Kept pools and meshes are reset explicitly: player, unicorns, nets, clamps, bait, gas, trails, hunt,
+// pens and resources, conveyor and debris.
 function startRun(x, z, save) {
   game = { t: 0, player, wasAtBarn: true };
   resetPlayer(player, x, z);
@@ -96,6 +108,8 @@ function startRun(x, z, save) {
   resetGas();
   clearTrails();
   resetHunt(save);
+  resetHarvester(save && save.harv);
+  resetRanch(save && save.ranch, harvSave().rider ? 1 : 0);
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
   setScene('play');
@@ -181,30 +195,38 @@ function stepPlay(dt) {
   }
   stepPlayer(player, input, ax, az, dt);
   updateStreaming(player.x, player.z);
-  stepHunt(dt, player, takeActions(), takeTools());
+  stepRanch(player, takeMode());
+  const actions = stepHarvester(dt, player, takeActions(), takePick());
+  stepHunt(dt, player, actions, takeTools());
   stepGas(dt, player);
   stepNets(dt, player);
   stepBait(dt);
   stepUnicorns(dt, player);
   stepClamps(player);
   stepBarn();
-  if (testMode) checkInvariants(player);
+  if (testMode) checkAll();
   game.t += dt;
 }
 
-// Entering the barn saves; being at the barn unloads the cart and refills nets.
-// A pickup post refills nets and pips (no save).
+function checkAll() {
+  checkInvariants(player);
+  if (violations.length <= 50) checkRanch(violations, checkHarvester(violations));
+}
+
+// Entering the barn saves; being at the barn unloads the cart into pens and refills nets.
+// A pickup post refills nets and pips (no save). A pop, a send or a mode change saves.
 // HOT
 function stepBarn() {
   const here = atBarn();
   if (!here && atPost(player.x, player.z)) refillAtPost();
   const changed = here && deliverAtBarn();
-  if ((here && !game.wasAtBarn) || changed) save();
+  const ranchChanged = takeRanchDirty();
+  if ((here && !game.wasAtBarn) || changed || ranchChanged) save();
   game.wasAtBarn = here;
 }
 
 function save() {
-  if (game) writeSave(game, huntSave());
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave() });
 }
 
 // HOT
@@ -216,10 +238,13 @@ function drawPlay(alpha, rawMs, now) {
   drawClamps();
   drawBait(alpha);
   drawGas();
+  drawRanch();
+  drawHarvester(alpha);
   camera.position.x = player.mesh.position.x;
   camera.position.z = player.mesh.position.z;
   render();
   updateHud(camera, innerWidth, innerHeight);
+  updateRanchHud();
   watchTier(rawMs);
   if (!perfState.enabled) return;
   if (recordFrame(rawMs, renderer, now)) setText(dom.meter, meterText(tier));
@@ -316,6 +341,9 @@ function buildScene() {
   makeGas(world3, mats, geos);
   makePosts(world3, mats, geos);
   makeCart(world3, mats, geos);
+  makeYard(world3, mats, geos);
+  makeRanch(world3, mats, geos);
+  makeHarvester(world3, mats, geos);
   const barn = new THREE.Mesh(geos.barn, mats.solid);
   barn.matrixAutoUpdate = false;
   world3.add(barn);
@@ -458,7 +486,19 @@ function bindTestHook() {
     setTier: (name) => { tierLocked = true; setTier(name); },
     longFrames,
     judgeRunner: () => judge(CONFIG.perf.runnerMinFps),
+    ...ranchHooks(),
   });
+}
+
+// Batch 3a test hooks: read-only snapshots, plus send (as the pen panel does) and a planted fault.
+function ranchHooks() {
+  return {
+    ranch: () => ({ pens: ranch.pens, open: ranch.open, slots: Array.from(ranch.slotColor), big: Array.from(ranch.slotBig), modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests, penned: ranch.penned }),
+    harv: harvInfo,
+    debris: debrisSpots,
+    send: (slot) => trySend(slot),
+    breakRanch: breakRanchForTest,
+  };
 }
 
 function boot() {
@@ -471,6 +511,8 @@ function boot() {
   loadSettings();
   setReverseButtons(settings.reverse);
   makeHud(dom);
+  makeRanchHud(dom);
+  bindPenPanel([dom.btnHarv0, dom.btnHarv1], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
   bindButtons();
   bindLifecycle();
   const lock = params.get('tier');

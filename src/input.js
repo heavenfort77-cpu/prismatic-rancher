@@ -13,6 +13,8 @@ const KEYS = {
 const ACTION_KEYS = { Space: true, KeyE: true, KeyF: true };
 // Tool keys (Batch 2b): Q sets a clamp, R throws bait, G drops bait.
 const TOOL_KEYS = { KeyQ: 'clamp', KeyR: 'throws', KeyG: 'drops' };
+// Pen panel keys (Batch 3a): 1 and 2 send that pen slot's unicorn to the harvester.
+const PICK_KEYS = { Digit1: 1, Digit2: 2, Numpad1: 1, Numpad2: 2 };
 
 export const input = {
   up: false, down: false, left: false, right: false, run: false,
@@ -21,6 +23,7 @@ export const input = {
   mouseActive: false, mouseNdcX: 0, mouseNdcY: 0,
   actions: 0,
   tools: { clamp: 0, throws: 0, drops: 0 },
+  pick: 0, mode: 0,
   bot: { active: false, x: 0, z: 0, run: false, aimX: 0, aimZ: 0 },
 };
 
@@ -65,6 +68,11 @@ export function setInputEnabled(on) {
 }
 
 function onKey(e) {
+  const pick = PICK_KEYS[e.code];
+  if (pick && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (enabled && e.type === 'keydown' && !e.repeat) input.pick = pick;
+    return;
+  }
   const tool = TOOL_KEYS[e.code];
   if (tool && !e.altKey && !e.ctrlKey && !e.metaKey) {
     if (enabled) e.preventDefault();
@@ -154,8 +162,39 @@ export function takeTools() {
   return taken;
 }
 
+// Pen panel buttons (Batch 3a): harvest buttons press a slot pick, mode buttons a mode pick.
+export function bindPenPanel(harvestBtns, modeBtns) {
+  harvestBtns.forEach((b, i) => b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (enabled) input.pick = i + 1;
+  }));
+  modeBtns.forEach((b, i) => b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (enabled) input.mode = i + 1;
+  }));
+}
+
+// The pen-panel pick since the last step (slot index + 1, 0 = none); reading clears it.
+// HOT
+export function takePick() {
+  const p = input.pick;
+  input.pick = 0;
+  return p;
+}
+
+// The pen mode pick since the last step (mode index + 1, 0 = none); reading clears it.
+// HOT
+export function takeMode() {
+  const m = input.mode;
+  input.mode = 0;
+  return m;
+}
+
 export function releaseAll() {
   input.actions = 0;
+  input.pick = input.mode = 0;
   input.tools.clamp = input.tools.throws = input.tools.drops = 0;
   input.up = input.down = input.left = input.right = input.run = false;
   resetStick(sticks.left);

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { markEvent } from './perf.js';
 import { nearPost, collidePosts } from './posts.js';
+import { collideYard } from './yard.js';
 
 const W = CONFIG.world;
 const P = CONFIG.props;
@@ -267,6 +268,7 @@ export function collide(body, r) {
   }
   collideBarn(body, r);
   collidePosts(body, r);
+  collideYard(body, r);
   const d = Math.hypot(body.x, body.z);
   const max = W.bogRadius - r;
   if (d > max) {

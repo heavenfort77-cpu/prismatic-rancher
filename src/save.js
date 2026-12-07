@@ -10,8 +10,9 @@ const SV = CONFIG.save;
 export const settings = { reverse: true };
 
 // Returns the saved state, or null when there is none or it cannot be read.
-// Version 1 saves (Batch 1: position only) and version 2 saves (Batch 2a: no pips
-// or bait) are migrated; missing fields take their defaults.
+// Version 1 saves (Batch 1: position only), version 2 saves (Batch 2a: no pips
+// or bait) and version 3 saves (Batch 2b: no pens or resources) are migrated;
+// missing fields take their defaults.
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SV.key);
@@ -19,7 +20,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
-    if (s.v === 2) return { ...s, v: SV.version };
+    if (s.v === 2 || s.v === 3) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;
@@ -27,7 +28,7 @@ export function loadSave() {
 }
 
 // Writes the save; returns false when storage is blocked (the game keeps running).
-// extra: the hunt's saved fields (nets, cart, delivered).
+// extra: the hunt's saved fields (nets, cart, delivered), plus ranch and harv (Batch 3a).
 export function writeSave(game, extra) {
   markEvent('save');
   try {

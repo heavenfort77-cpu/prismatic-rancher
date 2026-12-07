@@ -68,7 +68,7 @@ export function makeGeometries() {
     paint(place(new THREE.BoxGeometry(B.width, B.height, B.depth), 0, B.height / 2, 0), C.barn),
     paint(place(new THREE.BoxGeometry(B.width + 1, 0.4, B.depth + 1), 0, B.height + 0.2, 0), C.barnRoof),
   ]);
-  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, tell, netRing, trailDot, net, cart, ...makeToolGeometries() };
+  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
 }
 
 // Batch 2b: clamp, bait, gas tells and cloud, pickup post. White parts take an instance colour.
@@ -93,4 +93,57 @@ function makeToolGeometries() {
     paint(place(new THREE.BoxGeometry(1.2, 0.3, 1.2), 0, 3.0, 0), CONFIG.colors.post),
   ]);
   return { clamp, baitPortion, baitBit, gasShapes, gasCloud, post };
+}
+
+// Batch 3a: one pen fence (centred on the origin, gap on the south side for the gate),
+// the harvester with its raised conveyor (at its world position) and a debris piece.
+function makeYardGeometries() {
+  const C = CONFIG.colors;
+  const P = CONFIG.pens;
+  const hw = P.width / 2;
+  const hd = P.depth / 2;
+  const parts = [];
+  for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [0, -hd], [-hw, 0], [hw, 0], [-0.8, hd], [0.8, hd]]) {
+    parts.push(paint(place(new THREE.CylinderGeometry(0.12, 0.12, P.fence, 6), x, P.fence / 2, z), C.fence));
+  }
+  for (const y of [P.fence * 0.45, P.fence * 0.9]) {
+    parts.push(paint(place(new THREE.BoxGeometry(P.width, 0.1, 0.1), 0, y, -hd), C.fenceRail));
+    parts.push(paint(place(new THREE.BoxGeometry(0.1, 0.1, P.depth), -hw, y, 0), C.fenceRail));
+    parts.push(paint(place(new THREE.BoxGeometry(0.1, 0.1, P.depth), hw, y, 0), C.fenceRail));
+    parts.push(paint(place(new THREE.BoxGeometry(hw - 0.8, 0.1, 0.1), -(hw + 0.8) / 2, y, hd), C.fenceRail));
+    parts.push(paint(place(new THREE.BoxGeometry(hw - 0.8, 0.1, 0.1), (hw + 0.8) / 2, y, hd), C.fenceRail));
+  }
+  const fence = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  const debrisPiece = paint(place(new THREE.BoxGeometry(CONFIG.debris.size, CONFIG.debris.size, CONFIG.debris.size), 0, CONFIG.debris.size / 2, 0), '#ffffff');
+  return { fence, harvester: makeHarvesterGeometry(), debrisPiece };
+}
+
+function makeHarvesterGeometry() {
+  const C = CONFIG.colors;
+  const H = CONFIG.harvester;
+  const west = H.x - H.width / 2;
+  const len = west - H.conveyorX;
+  const rise = H.conveyorY1 - H.conveyorY0;
+  const tilt = Math.atan2(rise, len);
+  const parts = [
+    paint(place(new THREE.BoxGeometry(H.width, H.height, H.depth), H.x, H.height / 2, H.z), C.harvester),
+    paint(place(new THREE.SphereGeometry(H.width * 0.42, 12, 8), H.x, H.height + 0.6, H.z), C.dome),
+    paint(place(new THREE.BoxGeometry(0.2, 1.8, 1.8), west - 0.05, H.conveyorY1 + 0.7, H.z), C.mouth),
+    paint(place(new THREE.BoxGeometry(0.2, 0.5, 0.5), west - 0.05, H.height - 1.1, H.z - 0.9), C.mouth),
+    paint(place(new THREE.BoxGeometry(0.2, 0.5, 0.5), west - 0.05, H.height - 1.1, H.z + 0.9), C.mouth),
+    paint(place(new THREE.BoxGeometry(1.6, 0.25, 1.4).rotateZ(-0.5), H.x + H.width / 2 + 0.6, 1.0, H.z), C.chute),
+    paint(place(new THREE.BoxGeometry(len, 0.15, H.conveyorWidth).rotateZ(tilt), H.conveyorX + len / 2, (H.conveyorY0 + H.conveyorY1) / 2 - 0.1, H.z), C.conveyor),
+  ];
+  for (let i = 0; i < 4; i++) {
+    const y = H.height * (0.2 + i * 0.2);
+    parts.push(paint(place(new THREE.BoxGeometry(H.width + 0.04, 0.25, H.depth + 0.04), H.x, y, H.z), C.harvesterStripe));
+  }
+  for (const f of [0.15, 0.55, 0.9]) {
+    const h = H.conveyorY0 + rise * f;
+    parts.push(paint(place(new THREE.BoxGeometry(0.15, h, 0.15), H.conveyorX + len * f, h / 2, H.z), C.conveyor));
+  }
+  const geo = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  return geo;
 }

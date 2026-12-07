@@ -1,0 +1,317 @@
+// ===== HARVESTER =====
+// The carnival harvester (GDD 7, batch 3a): a pen unicorn rides the raised conveyor
+// into the mouth, the pop-tap bar sweeps once (the first harvest ever waits for a tap),
+// then the piñata pop gives all three resources in one burst and spills debris.
+// Debris on the floor slows the conveyor until it is collected (walk near: magnet pull).
+// Rider and debris are fixed instanced meshes; debris pieces are a fixed pool.
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { ranch, takeFromPen, addHarvest } from './ranch.js';
+import { inPopReach } from './yard.js';
+import { markEvent } from './perf.js';
+
+const H = CONFIG.harvester;
+const D = CONFIG.debris;
+const Y = CONFIG.yield;
+export const IDLE = 0;
+export const RIDE = 1;
+export const TAP = 2;
+export const POP = 3;
+// Debris piece states.
+const FREE = 0;
+const FLYING = 1;
+const FLOOR = 2;
+const PULLED = 3;
+const LEN = H.x - H.width / 2 - H.conveyorX;
+const CHUTE_X = H.x + H.width / 2 + 1.2;
+
+// grade: 0 no tap, 1 tapped outside the sweet zone, 2 inside it.
+export const harv = {
+  phase: IDLE, color: -1, big: 0, along: 0, prevAlong: 0, tapT: 0, mark: 0, grade: 0, popT: 0,
+  speed: 1, debris: 0, collected: 0, pops: 0, firstNoTap: 0, inReach: false, yields: new Int32Array(3),
+};
+const dState = new Uint8Array(D.pool);
+const dX = new Float32Array(D.pool);
+const dZ = new Float32Array(D.pool);
+const dY = new Float32Array(D.pool);
+const dTX = new Float32Array(D.pool);
+const dTZ = new Float32Array(D.pool);
+const dT = new Float32Array(D.pool);
+let rider = null;
+let pieces = null;
+let debrisDirty = true;
+const rarityColors = [];
+const tmpM = new THREE.Matrix4();
+const tmpQ = new THREE.Quaternion();
+const tmpP = new THREE.Vector3();
+const tmpS = new THREE.Vector3();
+const FACE_EAST = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
+
+export function makeHarvester(scene, mats, geos) {
+  for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));
+  rider = new THREE.InstancedMesh(geos.unicorn, mats.prop, 1);
+  rider.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  rider.matrixAutoUpdate = false;
+  rider.setMatrixAt(0, tmpM.makeScale(0, 0, 0));
+  rider.setColorAt(0, rarityColors[0]);
+  pieces = new THREE.InstancedMesh(geos.debrisPiece, mats.prop, D.pool);
+  pieces.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  pieces.matrixAutoUpdate = false;
+  const candy = CONFIG.colors.candy;
+  for (let i = 0; i < D.pool; i++) {
+    pieces.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
+    pieces.setColorAt(i, new THREE.Color(candy[i % candy.length]));
+  }
+  // Spheres over the yard instead of switching culling off (rule 35).
+  rider.boundingSphere = new THREE.Sphere(new THREE.Vector3(H.x, 0, H.z), H.x + 4);
+  pieces.boundingSphere = new THREE.Sphere(new THREE.Vector3(H.x, 0, H.z), 30);
+  scene.add(rider, pieces);
+}
+
+// Fresh conveyor and floor, or the saved ones: a saved rider starts again at the
+// conveyor start; saved debris lands again in the spill area.
+export function resetHarvester(save) {
+  const s = save && typeof save === 'object' ? save : {};
+  harv.phase = IDLE;
+  harv.color = -1;
+  harv.big = 0;
+  harv.along = harv.prevAlong = harv.tapT = harv.mark = harv.popT = 0;
+  harv.grade = harv.collected = harv.pops = harv.firstNoTap = 0;
+  harv.yields.fill(0);
+  dState.fill(FREE);
+  harv.debris = 0;
+  const r = s.rider;
+  if (r && Number.isInteger(r.color) && r.color >= 0 && r.color < CONFIG.rarity.colors.length) startRide(r.color, r.big ? 1 : 0);
+  const n = Math.max(0, Math.min(D.pool, s.debris | 0));
+  for (let i = 0; i < n; i++) landPiece(i);
+  harv.debris = n;
+  harv.speed = speedFor(n);
+  debrisDirty = true;
+}
+
+export function harvSave() {
+  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1 }, debris: harv.debris };
+}
+
+function startRide(color, big) {
+  harv.phase = RIDE;
+  harv.color = color;
+  harv.big = big;
+  harv.along = harv.prevAlong = 0;
+  harv.grade = 0;
+  rider.setColorAt(0, rarityColors[color]);
+  rider.instanceColor.needsUpdate = true;
+}
+
+// Sends the unicorn in pen slot i to the conveyor. False when the conveyor is busy or the slot empty.
+export function trySend(i) {
+  if (!H.enabled || harv.phase !== IDLE) return false;
+  const code = takeFromPen(i);
+  if (code < 0) return false;
+  startRide(code >> 1, code & 1);
+  ranch.dirty = true;
+  markEvent('send');
+  return true;
+}
+
+// pick: a pen-panel pick (slot index + 1, 0 = none) for the open pen. Returns the
+// action presses left over: the pop tap takes them while the player is in reach.
+// HOT
+export function stepHarvester(dt, pl, actions, pick) {
+  harv.inReach = H.enabled && inPopReach(pl.x, pl.z);
+  if (pick > 0 && ranch.open >= 0) trySend(ranch.open * CONFIG.pens.slots + pick - 1);
+  stepDebris(dt, pl);
+  if (harv.phase === RIDE) ride(dt);
+  else if (harv.phase === TAP) return tapPhase(dt, actions);
+  else if (harv.phase === POP) popPhase(dt);
+  return actions;
+}
+
+// Conveyor speed share for n pieces on the floor; set wherever the debris count changes.
+// HOT
+function speedFor(n) {
+  return Math.max(D.minSpeed, 1 - D.slowPerPiece * n);
+}
+
+// HOT
+function ride(dt) {
+  harv.prevAlong = harv.along;
+  harv.along = Math.min(LEN, harv.along + H.rideSpeed * harv.speed * dt);
+  if (harv.along < LEN) return;
+  harv.phase = TAP;
+  harv.tapT = harv.mark = 0;
+  markEvent('mouth');
+}
+
+// The marker sweeps once; a tap in reach grades and pops. The first harvest ever waits for a tap.
+// HOT
+function tapPhase(dt, actions) {
+  harv.prevAlong = harv.along;
+  if (actions > 0 && harv.inReach) {
+    harv.grade = harv.mark >= H.zoneFrom && harv.mark <= H.zoneTo ? 2 : 1;
+    toPop();
+    return 0;
+  }
+  harv.tapT += dt;
+  harv.mark = harv.tapT / H.sweep;
+  if (harv.mark < 1) return actions;
+  if (ranch.harvests === 0) {
+    harv.tapT -= H.sweep;
+    harv.mark = harv.tapT / H.sweep;
+    return actions;
+  }
+  harv.grade = 0;
+  toPop();
+  return actions;
+}
+
+// HOT
+function toPop() {
+  harv.phase = POP;
+  harv.popT = 0;
+}
+
+// HOT
+function popPhase(dt) {
+  harv.popT += dt;
+  if (harv.popT < H.popDelay) return;
+  burst();
+}
+
+// The piñata pop: all three resources at once, then debris from the chute.
+// HOT
+function burst() {
+  const s = CONFIG.rarity.steps[harv.color];
+  const mult = (harv.big ? Y.bigMult : 1) * (harv.grade === 2 ? H.hitMult : 1);
+  harv.yields[0] = Math.round((Y.fuelBase + Y.fuelPerStep * s) * mult);
+  harv.yields[1] = Math.round((Y.steakBase + Y.steakPerStep * s) * mult);
+  harv.yields[2] = Math.round((Y.shrapBase + Math.ceil(s / 2)) * mult);
+  if (ranch.harvests === 0 && harv.grade === 0) harv.firstNoTap++;
+  addHarvest(harv.yields[0], harv.yields[1], harv.yields[2]);
+  spillDebris(D.base + D.perStep * s + (harv.big ? D.bigExtra : 0));
+  harv.pops++;
+  harv.phase = IDLE;
+  harv.color = -1;
+  markEvent('pop');
+}
+
+// HOT
+function spillDebris(n) {
+  for (let i = 0; i < D.pool && n > 0; i++) {
+    if (dState[i] !== FREE) continue;
+    dState[i] = FLYING;
+    dT[i] = 0;
+    dTX[i] = D.spillX0 + Math.random() * (D.spillX1 - D.spillX0);
+    dTZ[i] = D.spillZ0 + Math.random() * (D.spillZ1 - D.spillZ0);
+    harv.debris++;
+    n--;
+  }
+  harv.speed = speedFor(harv.debris);
+  debrisDirty = true;
+}
+
+function landPiece(i) {
+  dState[i] = FLOOR;
+  dX[i] = dTX[i] = D.spillX0 + Math.random() * (D.spillX1 - D.spillX0);
+  dZ[i] = dTZ[i] = D.spillZ0 + Math.random() * (D.spillZ1 - D.spillZ0);
+  dY[i] = 0;
+}
+
+// HOT
+function stepDebris(dt, pl) {
+  if (harv.debris === 0) return;
+  for (let i = 0; i < D.pool; i++) {
+    const st = dState[i];
+    if (st === FLYING) flyPiece(i, dt);
+    else if (st === FLOOR) magnetPiece(i, pl);
+    else if (st === PULLED) pullPiece(i, dt, pl);
+  }
+}
+
+// HOT
+function flyPiece(i, dt) {
+  dT[i] += dt;
+  const f = Math.min(1, dT[i] / D.flight);
+  dX[i] = CHUTE_X + (dTX[i] - CHUTE_X) * f;
+  dZ[i] = H.z + (dTZ[i] - H.z) * f;
+  dY[i] = 1.2 * (1 - f) + D.arc * 4 * f * (1 - f);
+  debrisDirty = true;
+  if (f >= 1) dState[i] = FLOOR;
+}
+
+// HOT
+function magnetPiece(i, pl) {
+  const dx = pl.x - dX[i];
+  const dz = pl.z - dZ[i];
+  if (dx * dx + dz * dz <= D.magnet * D.magnet) dState[i] = PULLED;
+}
+
+// HOT
+function pullPiece(i, dt, pl) {
+  const dx = pl.x - dX[i];
+  const dz = pl.z - dZ[i];
+  const d = Math.hypot(dx, dz);
+  debrisDirty = true;
+  if (d <= D.collect) {
+    dState[i] = FREE;
+    harv.debris--;
+    harv.speed = speedFor(harv.debris);
+    harv.collected++;
+    return;
+  }
+  const step = Math.min(d, D.pullSpeed * dt);
+  dX[i] += (dx / d) * step;
+  dZ[i] += (dz / d) * step;
+}
+
+// HOT
+export function drawHarvester(alpha) {
+  drawRider(alpha);
+  if (!debrisDirty) return;
+  debrisDirty = false;
+  for (let i = 0; i < D.pool; i++) {
+    const s = dState[i] === FREE ? 0 : 1;
+    pieces.setMatrixAt(i, tmpM.compose(tmpP.set(dX[i], dY[i], dZ[i]), tmpQ.identity(), tmpS.set(s, s, s)));
+  }
+  pieces.instanceMatrix.needsUpdate = true;
+}
+
+// The rider moves along the conveyor, waits at the mouth, and shrinks into it at the pop.
+// HOT
+function drawRider(alpha) {
+  if (harv.phase === IDLE) {
+    if (rider.count === 0) return;
+    rider.count = 0;
+    return;
+  }
+  rider.count = 1;
+  const a = harv.prevAlong + (harv.along - harv.prevAlong) * alpha;
+  const base = harv.big ? CONFIG.unicorn.bigScale : 1;
+  const s = harv.phase === POP ? base * Math.max(0, 1 - harv.popT / H.popDelay) : base;
+  const y = H.conveyorY0 + (H.conveyorY1 - H.conveyorY0) * (a / LEN);
+  rider.setMatrixAt(0, tmpM.compose(tmpP.set(H.conveyorX + a, y, H.z), FACE_EAST, tmpS.set(s, s, s)));
+  rider.instanceMatrix.needsUpdate = true;
+}
+
+// Always-true harvester rules, checked every step in test runs. Returns 1 while a unicorn
+// is on the conveyor (for the pen count rule). Allocates only on a failure.
+export function checkHarvester(violations) {
+  let n = 0;
+  for (let i = 0; i < D.pool; i++) if (dState[i] !== FREE) n++;
+  if (n !== harv.debris) violations.push('debris count ' + harv.debris + ' but ' + n + ' active');
+  if (Math.abs(harv.speed - speedFor(harv.debris)) > 1e-6) violations.push('conveyor speed ' + harv.speed + ' with ' + harv.debris + ' debris');
+  if (harv.firstNoTap > 0) violations.push('first harvest popped without a tap');
+  if (harv.phase !== IDLE && harv.color < 0) violations.push('conveyor phase ' + harv.phase + ' without a rider');
+  return harv.phase === IDLE ? 0 : 1;
+}
+
+// Read-only snapshots for tests (allocate; never called by the game).
+export function harvInfo() {
+  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields) };
+}
+
+export function debrisSpots() {
+  const out = [];
+  for (let i = 0; i < D.pool; i++) if (dState[i] === FLOOR) out.push({ x: dX[i], z: dZ[i] });
+  return out;
+}

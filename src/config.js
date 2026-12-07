@@ -58,8 +58,8 @@ export const CONFIG = Object.freeze({
     ringBlend: 10,
     // Seed for prop placement and ground pattern.
     seed: 7177,
-    // Props kept clear of the barn within this radius.
-    barnClearRadius: 14,
+    // Props kept clear of the barn and yard (pens, harvester, debris) within this radius (3a: was 14).
+    barnClearRadius: 30,
   }),
 
   props: Object.freeze({
@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; version 1 and 2 saves are migrated, unknown versions start fresh.
-    version: 3,
+    // Save format version; versions 1 to 3 are migrated, unknown versions start fresh.
+    version: 4,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -198,8 +198,8 @@ export const CONFIG = Object.freeze({
     spawnMax: 46,
     // Distance at which a free-roaming unicorn is returned to the pool.
     despawnDist: 64,
-    // No spawns within this radius of the barn.
-    barnClear: 24,
+    // No spawns within this radius of the barn (3a: covers the yard, was 24).
+    barnClear: 32,
     // Body radius for collision and net hits.
     radius: 0.6,
     // Chance a bog unicorn is a big type (needs 2 nets, GDD 5).
@@ -379,6 +379,123 @@ export const CONFIG = Object.freeze({
     launchDrag: 3,
   }),
 
+  pens: Object.freeze({
+    // Pens owned at the start (GDD 7: count is upgradeable; 3a assumption 2026-12-07).
+    start: 2,
+    // Most pens the yard has room for (more are sold at the counter in 3b).
+    max: 4,
+    // Unicorns per pen (GDD 7).
+    slots: 2,
+    // Centre of the first pen, x: east of the barn, as in the approved ranch scene.
+    firstX: 9.5,
+    // Centre of every pen, z.
+    z: -1.5,
+    // Distance between pen centres along x.
+    spacing: 5.5,
+    // Pen width along x.
+    width: 4.6,
+    // Pen depth along z.
+    depth: 4.4,
+    // Fence height.
+    fence: 1.3,
+    // Gate point distance south of a pen's south fence.
+    gateOut: 1.2,
+    // The pen panel opens within this distance of a pen's gate point.
+    gateRadius: 2.2,
+    // Pen modes in switch order (GDD 7).
+    modes: Object.freeze(['breed', 'tap', 'trim']),
+    // Which modes can be chosen now: breed only in batch 3; tap and trim join in batch 4 (owner 2026-12-07).
+    modesOpen: Object.freeze([true, false, false]),
+  }),
+
+  harvester: Object.freeze({
+    // Feature switch: harvester, conveyor, pop tap and debris (batch 3a).
+    enabled: true,
+    // Harvester centre, x (south-east of the barn, as in the ranch scene).
+    x: 16,
+    // Harvester centre, z.
+    z: 12,
+    // Body width along x.
+    width: 4,
+    // Body depth along z.
+    depth: 4,
+    // Body height (about twice a unicorn's height, GDD 7).
+    height: 5,
+    // Conveyor start, x; it runs east into the mouth on the west face.
+    conveyorX: 6.5,
+    // Conveyor height at the start.
+    conveyorY0: 0.4,
+    // Conveyor height at the mouth (raised conveyor, approved scene).
+    conveyorY1: 1.8,
+    // Conveyor belt width.
+    conveyorWidth: 1.4,
+    // Ride speed on a clean floor, units per second.
+    rideSpeed: 1.7,
+    // The pop tap is taken with the action input within this distance of the harvester centre
+    // (12.5 covers both starting pen gates, so a player who just sent a unicorn can tap).
+    reach: 12.5,
+    // Seconds for the marker to sweep the pop-tap bar once.
+    sweep: 1.2,
+    // Sweet zone start on the bar, 0 to 1.
+    zoneFrom: 0.6,
+    // Sweet zone end on the bar, 0 to 1 (0.2 of 1.2 s = 0.24 s window).
+    zoneTo: 0.8,
+    // Yield multiplier for a pop tap inside the sweet zone.
+    hitMult: 1.5,
+    // Seconds from the tap (or the end of the sweep) to the burst.
+    popDelay: 0.35,
+  }),
+
+  yield: Object.freeze({
+    // Rainbow Fuel per harvest: base plus this per rarity step (3a assumption).
+    fuelBase: 2,
+    // Rainbow Fuel per rarity step.
+    fuelPerStep: 1,
+    // Sparkle-Steaks per harvest: base (steaks come only from a harvest, ADR 0004).
+    steakBase: 4,
+    // Sparkle-Steaks per rarity step.
+    steakPerStep: 2,
+    // Horn-Shrapnel per harvest: base plus one per two rarity steps, rounded up.
+    shrapBase: 1,
+    // Multiplier on every yield for a big type.
+    bigMult: 2,
+  }),
+
+  debris: Object.freeze({
+    // Debris pieces that can exist at once (fixed pool, built at load).
+    pool: 30,
+    // Pieces per pop: base.
+    base: 6,
+    // Extra pieces per rarity step.
+    perStep: 1,
+    // Extra pieces for a big type.
+    bigExtra: 4,
+    // Spill area east of the chute: x from.
+    spillX0: 19.5,
+    // Spill area: x to.
+    spillX1: 24,
+    // Spill area: z from.
+    spillZ0: 8.5,
+    // Spill area: z to.
+    spillZ1: 15.5,
+    // Seconds a piece flies from the chute to the floor.
+    flight: 0.5,
+    // Highest point of the flight arc.
+    arc: 2.5,
+    // Pieces within this distance of the player are pulled in (magnet, GDD 7).
+    magnet: 2.5,
+    // Pull speed, units per second.
+    pullSpeed: 9,
+    // A pulled piece is collected within this distance.
+    collect: 0.7,
+    // Conveyor speed lost per piece on the floor.
+    slowPerPiece: 0.06,
+    // Slowest the conveyor gets, as a share of the clean speed.
+    minSpeed: 0.3,
+    // Piece box size.
+    size: 0.4,
+  }),
+
   pips: Object.freeze({
     // Knockdown pips per trip (GDD 5); the last knockdown is a faint.
     count: 3,
@@ -464,6 +581,22 @@ export const CONFIG = Object.freeze({
     post: '#46a8e0',
     // Pickup post ground pad (shows the refill radius).
     postPad: '#a9d8f2',
+    // Pen fence posts (candy-cane white).
+    fence: '#fff4fa',
+    // Pen fence rails (candy-cane red).
+    fenceRail: '#e8475f',
+    // Harvester body (carnival pink).
+    harvester: '#f59ac4',
+    // Harvester stripes and the face.
+    harvesterStripe: '#fff4fa',
+    // Harvester glass dome (opaque placeholder; no big transparent surfaces, rule 40).
+    dome: '#a9d8f2',
+    // Harvester mouth (tunnel-of-fun opening).
+    mouth: '#3a1f2e',
+    // Conveyor belt and legs.
+    conveyor: '#6b4a2b',
+    // Debris chute and rails.
+    chute: '#e8b83a',
     // Hemisphere light, sky side.
     sky: '#fff4fa',
     // Hemisphere light, ground side.
@@ -516,6 +649,30 @@ export const CONFIG = Object.freeze({
     reverseOn: 'Reverse gas: on',
     // Settings toggle for the reverse gas effect, off.
     reverseOff: 'Reverse gas: off',
+    // Pen panel heading before the pen number.
+    pen: 'Pen',
+    // Pen mode button: breed.
+    modeBreed: 'Breed',
+    // Pen mode button: Toot Tap (locked until batch 4).
+    modeTap: 'Tap',
+    // Pen mode button: horn trim (locked until batch 4).
+    modeTrim: 'Trim',
+    // Pen panel: send this unicorn to the harvester.
+    harvest: 'Harvest',
+    // Pen panel: an empty pen slot.
+    empty: 'Empty',
+    // Pen panel: the conveyor already carries a unicorn.
+    busy: 'Busy',
+    // HUD note at the barn when a catch does not fit in the pens.
+    pensFull: 'Pens full',
+    // Screen-reader label: Liquid Rainbow Fuel count.
+    fuelLabel: 'Rainbow Fuel',
+    // Screen-reader label: Sparkle-Steaks count.
+    steaksLabel: 'Sparkle-Steaks',
+    // Screen-reader label: Horn-Shrapnel count.
+    shrapLabel: 'Horn-Shrapnel',
+    // Pop-tap bar label for screen readers.
+    popLabel: 'Pop tap',
     // Credits button and heading.
     credits: 'Credits',
     // Close button on the credits panel.

@@ -74,6 +74,30 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .rev::after { bottom: 14px; }
 .faint { position: fixed; inset: 0; background: #000; pointer-events: none; animation: faint-fade 1.5s ease-in forwards; }
 @keyframes faint-fade { from { opacity: 1; } to { opacity: 0; } }
+/* Batch 3a: resources, pens-full note, pop-tap bar, pen panel. */
+.hud__res { width: 14px; height: 14px; margin-left: 8px; }
+.hud__res--fuel { border-radius: 3px; background: linear-gradient(#e8475f 0 25%, #f4dd4a 25% 50%, #6cc24a 50% 75%, #46a8e0 75%); }
+.hud__res--steak { border-radius: 50% 40% 50% 40%; background: #f59ac4; }
+.hud__res--shrap { background: #c9ced6; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hud__note { margin-left: 8px; padding: 2px 6px; border-radius: 4px; background: var(--accent); font: 700 13px/1.2 system-ui, sans-serif; }
+.pop { bottom: calc(env(safe-area-inset-bottom) + 64px); }
+.pop__bar { position: relative; height: 22px; }
+.pop__zone { position: absolute; top: 0; bottom: 0; left: var(--zl, 60%); width: var(--zw, 20%); background: #fff36b; }
+.pop__mark { position: absolute; top: 0; bottom: 0; left: calc(var(--m, 0) * 100%); width: 4px; margin-left: -2px; background: var(--ink); box-shadow: 0 0 0 1px #000; }
+.act.is-pop { background: rgb(255 243 107 / 0.9); }
+.act.is-pop::before { border-radius: 50%; border-style: dashed; transform: none; }
+.pen { position: fixed; top: calc(env(safe-area-inset-top) + 150px); left: calc(env(safe-area-inset-left) + 8px); display: grid; gap: 6px; padding: 8px; border-radius: 8px; background: rgb(42 29 41 / 0.85); pointer-events: auto; }
+.pen__head { font-size: 1rem; text-align: center; }
+.pen__row { display: flex; gap: 6px; align-items: center; }
+.pen__btn { min-width: 64px; min-height: var(--tap); padding: 6px 10px; font: inherit; color: var(--ink); background: var(--quiet); border: 2px solid transparent; border-radius: 6px; }
+.pen__btn--wide { flex: 1; }
+.pen__btn.is-active { background: var(--accent); border-color: var(--ink); }
+.pen__btn.is-locked { opacity: 0.5; border: 2px dashed var(--ink); }
+.pen__btn.is-off { opacity: 0.45; }
+.pen__swatch { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 6px; border: 2px solid var(--ink); background: var(--c, transparent); font: 700 14px/1 system-ui, sans-serif; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.pen__swatch.is-empty { border-style: dashed; background: transparent; }
+.pen__swatch.is-big { border-width: 4px; }
+@media (pointer: coarse) { .pop { top: calc(env(safe-area-inset-top) + 112px); bottom: auto; } }
 /* ===== CSS: STATES ===== */
 .is-hidden { display: none; }
 </style>
@@ -92,8 +116,16 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div id="faint" class="faint is-hidden"></div>
   <div id="nets" class="hud__row hud__nets"></div>
   <div class="hud__row"><div id="cart" class="hud__cart"></div><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
+  <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span><span id="penFull" class="hud__note is-hidden"></span></div>
   <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><span class="hud__bait"></span><span id="baitCount" class="hud__stash"></span></div>
   <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
+  <div id="pop" class="tie pop is-hidden"><div class="tie__bar pop__bar"><i id="popZone" class="pop__zone"></i><i id="popMark" class="pop__mark"></i></div></div>
+  <section id="penPanel" class="pen is-hidden" aria-labelledby="penHead">
+    <h2 id="penHead" class="pen__head"></h2>
+    <div class="pen__row"><button id="btnModeBreed" class="pen__btn" type="button"></button><button id="btnModeTap" class="pen__btn" type="button"></button><button id="btnModeTrim" class="pen__btn" type="button"></button></div>
+    <div class="pen__row"><span id="penSwatch0" class="pen__swatch"></span><button id="btnHarv0" class="pen__btn pen__btn--wide" type="button"></button></div>
+    <div class="pen__row"><span id="penSwatch1" class="pen__swatch"></span><button id="btnHarv1" class="pen__btn pen__btn--wide" type="button"></button></div>
+  </section>
   <div id="pings" class="pings"></div>
   <button id="btnAct" class="act" type="button"></button>
   <button id="btnClamp" class="tool tool--clamp" type="button"></button>
