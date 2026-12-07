@@ -25,6 +25,16 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 ## 5. Hunting
 - Tracking: skid marks and glitter in the unicorn's body colour, stereo fart sounds, and a HUD track ping tinted with its colour plus a rarity pip, so it works muted.
 - Capture tools only, no killing weapons: net gun, candy-cane clamps (placed traps), bait, the Toot Tap (corks a bloated unicorn; it pops after a warning; net it first to keep a small fuel canister), and late in the game the Elder harness. Using the wrong tool sets off a balloon rocket.
+- Catching (owner-confirmed 2026-12-07):
+  - Awareness: unicorns notice by noise (running makes a noise ring, walking is quiet) and sight (a cone ahead); sneaking up from behind works; a "!" tell (at least 0.4 s) before they bolt.
+  - Net gun: a hit gives a tangle window. Rarer colours break free sooner; big types need 2 nets. Nets are limited per trip (upgrade: Horn-Shrapnel), refilled at the barn or a pickup post; a net that catches is spent, a missed net lands and can be picked up.
+  - Clamps: placed on a unicorn's trail or used by herding it into them (it flees away from the player). Rarer colours dodge unbaited clamps. Clamps can be picked back up.
+  - Bait, one kettle item with two uses: drop a portion (about 30 s; raises the odds a matching colour or trait comes, and it stands eating) or throw a handful (a portion splits into a few; a unicorn that sees it walks over and eats about 3 s). Wary unicorns ignore bait.
+  - Tie: tap-mash to fill a struggle meter that the unicorn's struggle drains; rarer and bigger unicorns drain faster. No hold alternative (owner decision). Mashing does not pause the window.
+  - During the tie it may fire a gas jet after a 0.4 s tell: stop mashing and dodge, or take the effect.
+  - Break free: if the window ends first, it bolts and stays wary for a while (ignores bait, dodges unbaited clamps).
+  - Bloated unicorns: a net or clamp sets off the balloon rocket. Cork it with the Toot Tap first, then net and tie before the cork pops to keep the fuel canister.
+  - All timings, counts and drain rates live in CONFIG.
 - Gas effects: launch (a knockdown), smear (a few seconds, no pip), reverse (a few seconds, no pip, can be switched off in settings). Each has its own tell of at least 0.4 s.
 - Failure: a knockdown makes you drop your catch. Three knockdown pips per trip; the third knockdown is a faint (wake in the barn, lose the cargo). Pips refill at the barn or a pickup post.
 - Haul cart with an upgradeable capacity; pickup posts unlock later.
@@ -75,7 +85,7 @@ Generated in code. Sunny farm tunes, slightly detuned. Wet-brass farts, with eve
 ## 12. Prototype scope (owner decision 2026-12-07: "add everything settled")
 Box-and-shape art (the approved sprite only where it proves something), all settled systems, built in numbered batches. Each batch ends playable and passes the performance gate. This is larger than rule 1's cheap loop test; the loop is playable from batch 2.
 1. Foundation: scene, CONFIG, fixed-step loop, seamless chunk streaming (meadow and bog rings), movement and controls (desktop and touch), autosave, static check plus bot perf test.
-2. Hunt: unicorn wander and flee, coloured trails, track ping and pips, net gun, clamps, bait placing, gas jets with tells and effects, knockdown, pips, faint, haul cart, pickup posts.
+2. Hunt: unicorn wander and flee (noise and sight awareness, wary state), coloured trails, track ping and pips, net gun with tangle window, clamps, bait drop and throw, tap-mash tie with struggle meter, gas jets with tells and effects, knockdown, pips, faint, haul cart, pickup posts.
 3. Barn: pens and modes, feeding, hungry pens and escapes, breeding with traits, colours, fade odds, harvester with pop tap and debris, resources, upgrades (waders), bounty board.
 4. Sustain and crops: Toot Tap (pens and field), horn trim, candy crops, plots, wild patches, kettle (hand and worker), workers, away progress.
 5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
