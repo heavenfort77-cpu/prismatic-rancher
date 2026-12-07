@@ -80,6 +80,7 @@ async function checkSize(browser, size) {
   else notes.push(`moved x ${s0.x.toFixed(1)}->${s1.x.toFixed(1)}`);
   await checkAction(page, size, fails, notes);
   await checkTools(page, size, fails, notes);
+  await checkPenPanel(page, size, fails, notes);
   await checkSave(page, fails, notes);
   await checkRestarts(page, fails, notes);
   await checkContext(page, fails, notes);
@@ -133,6 +134,36 @@ async function checkTools(page, size, fails, notes) {
   }
   const ok = await waitFor(page, `window.__game.hunt().clamps === ${h0.clamps - 1} && window.__game.hunt().bait === ${h0.bait - 1}`, 5000, 'clamp set and bait dropped by tool input', fails);
   if (ok) notes.push('tools work');
+}
+
+// Batch 3a pen panel: opens at the first pen's gate, fits the screen, its buttons are at
+// least 44 px on touch screens and overlap no other button; Harvest sends the unicorn.
+// A screenshot of the yard with the panel open is saved as pen-<size>.png.
+async function checkPenPanel(page, size, fails, notes) {
+  await page.evaluate(() => {
+    localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: 4, x: 9.5, z: 2.5, ranch: { slots: [3, 5] } }));
+    window.__game.continueRun();
+  });
+  if (!(await waitFor(page, "!document.getElementById('penPanel').classList.contains('is-hidden')", 5000, 'pen panel opens at the gate', fails))) return;
+  const vw = size.viewport.width;
+  const vh = size.viewport.height;
+  const panel = await page.locator('#penPanel').boundingBox();
+  if (!panel || panel.x < 0 || panel.y < 0 || panel.x + panel.width > vw || panel.y + panel.height > vh) fails.push('pen panel off screen: ' + JSON.stringify(panel));
+  const own = ['#btnModeBreed', '#btnModeTap', '#btnModeTrim', '#btnHarv0', '#btnHarv1'];
+  const others = size.hasTouch ? ['#btnAct', '#btnClamp', '#btnThrow', '#btnDrop', '#btnPause'] : ['#btnPause'];
+  const ob = [];
+  for (const id of own) ob.push(await page.locator(id).boundingBox());
+  if (size.hasTouch) ob.forEach((b, i) => { if (!b || b.width < 44 || b.height < 44) fails.push(own[i] + ' under 44 px: ' + JSON.stringify(b)); });
+  const hit = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  for (const id of others) {
+    const b = await page.locator(id).boundingBox();
+    if (hit(panel, b)) fails.push('pen panel overlaps ' + id);
+  }
+  for (let i = 0; i < ob.length; i++) for (let j = i + 1; j < ob.length; j++) if (hit(ob[i], ob[j])) fails.push(own[i] + ' overlaps ' + own[j]);
+  await page.screenshot({ path: path.join(out, 'pen-' + size.name + '.png') });
+  if (size.hasTouch) await page.tap('#btnHarv0');
+  else await page.click('#btnHarv0');
+  if (await waitFor(page, 'window.__game.harv().phase === 1 && window.__game.ranch().slots[0] === -1', 5000, 'Harvest button sends the unicorn', fails)) notes.push('pen panel works');
 }
 
 // Walk away from the barn, then back in: entering the barn zone must save.

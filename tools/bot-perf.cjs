@@ -1,6 +1,8 @@
 // Bot perf test (perf skill section 2.3), default tier medium, laptop size (desktop is master).
 // Usage: node tools/bot-perf.cjs dist/index.html [--gpu]
-// Hub: the barn. Heavy (Batch 2a): hunting along the meadow/bog boundary: running so
+// Hub: the barn. Yard (Batch 3a): the in-page bot walks the ranch yard, keeps the pens
+// filled, sends unicorns up the conveyor, taps the pop and collects the debris (3 visits,
+// GPU memory flat between them). Heavy (Batch 2a): hunting along the meadow/bog boundary: running so
 // chunks stream, firing nets all the time (picking up the misses), unicorns spawning,
 // fleeing, tangling and dropping trails. Settle 6 s, time 20 s, by game time.
 // Heavy scene is visited 10 times (memory soak); GPU memory counts must stay flat and the
@@ -46,7 +48,7 @@ async function startAt(page, x, z) {
 // pressure, which showed as heap growth (heap-ladder: run 0.110 vs run-inpage 0.019 MB/visit).
 // The harness only reads state here. Hub: standing at the barn. Heavy: hunting the bog edge.
 async function runPhase(page, mode) {
-  await page.evaluate((m) => window.__game.autoBot(m === 'heavy' ? 'hunt' : 'off'), mode);
+  await page.evaluate((m) => window.__game.autoBot(m === 'heavy' ? 'hunt' : m === 'yard' ? 'yard' : 'off'), mode);
   for (;;) {
     const s = await page.evaluate(() => window.__game.state());
     if (s.t >= 26) return s;
@@ -135,6 +137,22 @@ function printDiff(a, b) {
   const hub = await snapshot(page);
   console.log(line('hub', hub, ''));
   gateCounts('hub', hub, P);
+
+  const yards = [];
+  for (let v = 0; v < 3; v++) {
+    await startAt(page, 8, 6);
+    await runPhase(page, 'yard');
+    const st = await snapshot(page);
+    yards.push(st);
+    const h = await page.evaluate(() => window.__game.harv());
+    const r = await page.evaluate(() => window.__game.ranch());
+    console.log(line('yard' + (v + 1), st, `pops ${h.pops} collected ${h.collected} debris ${h.debris} harvests ${r.harvests}`));
+    gateCounts('yard' + (v + 1), st, P);
+    if (h.pops < 2 || h.collected < 1) fails.push(`yard${v + 1}: harvest loop did not run (pops ${h.pops}, collected ${h.collected})`);
+  }
+  const y0 = yards[0];
+  const y2 = yards[2];
+  if (y2.memory.geometries !== y0.memory.geometries || y2.memory.textures !== y0.memory.textures) fails.push(`yard GPU memory grew: geo ${y0.memory.geometries}->${y2.memory.geometries}, tex ${y0.memory.textures}->${y2.memory.textures}`);
 
   const visits = [];
   for (let v = 0; v < VISITS; v++) {
