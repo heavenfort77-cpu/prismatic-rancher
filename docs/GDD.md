@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.3, 2026-12-07 (batch 3a.1 built; its stated assumptions are 16 to 19 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.4, 2026-12-08 (batch 3b.1 built; 3b split into 3b.1 to 3b.3; stated assumptions 20 to 24 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -88,6 +88,7 @@ Box-and-shape art (the approved sprite only where it proves something), all sett
 2. Hunt: unicorn wander and flee (noise and sight awareness, wary state), coloured trails, track ping and pips, net gun with tangle window, clamps, bait drop and throw, tap-mash tie with struggle meter, gas jets with tells and effects, knockdown, pips, faint, haul cart, pickup posts.
 3. Barn: pens and modes, feeding, hungry pens and escapes, breeding with traits, colours, fade odds, harvester with pop tap and debris, resources, upgrades (waders), bounty board. Owner decisions 2026-12-07:
    - Split: 3a pens, delivery into pens, harvester with pop tap and debris, resources; 3b feeding, hungry pens and escapes, upgrade counter, deep mud and waders, bounty board; 3c breeding with traits, colours and fade odds.
+   - 3b split (stated 2026-12-08, one scope per batch): 3b.1 feeding, hungry pens and posts, escapes; 3b.2 upgrade counter, waders and toffee mud, more pens, conveyor capacity; 3b.3 bounty board and yield tuning with counter prices by bot runs.
    - 3a.1 (owner grill 2026-12-07 22:00): 3a rework before 3b: debris is the pay, action-button gating, posts hold unicorns, posts on the minimap, pens-full icon (no words), 4 starting pens, overflow waits at the intake, clearance 14 m / 24 m. Post hunger and the conveyor upgrade come with 3b.
    - Traits: 7 placeholder traits, one per spice family (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow), each with a small real effect; Heat, Hush, Fizz and Puff carry the race stats (section 13). They are swapped for the real 25+ list later.
    - Pen modes: breed only in batch 3; the mode switch is built now, tap and trim join in batch 4.
@@ -133,3 +134,8 @@ Art for the other unicorn types, the player and the props (after the loop is app
 17. (3a.1, stated) Post panel: stand at a post; each of its 2 slots shows Fetch (into the cart, if it has room) or Drop (the newest cart catch). A faint loses only the cart, never post-held unicorns.
 18. (3a.1, stated) Each pop's debris pieces split its three yields: every resource gets at least one piece, the rest go where a piece would carry the most; pieces are coloured by resource (blue Fuel, pink Steaks, grey Shrapnel). Debris saved by 3a carries no pay (it was banked at the pop).
 19. (3a.1, stated) The pens-full icon is a red fence badge on the cart counter, shown while catches ride in the cart and every pen is full.
+20. (3b.1, stated) Hunger, in play time only: a pen or post that holds a unicorn stays fed 240 s, then is hungry 60 s (yellow marker above it), then rattles 20 s (red shaking marker, the pen fence shakes: the escape tell), then one unicorn escapes. A pen of two then starts hungry again. Empty pens and posts are always fed. Hungry pens produce nothing (production comes with 3c and batch 4).
+21. (3b.1, stated) Feed bin beside the barn door: 4 portions, refills 1 per 30 s; the player carries up to 2; the action takes one at the bin and gives one at a pen gate or post panel; a pen or post takes feed only at half its food or less, otherwise the press fires a net.
+22. (3b.1, stated) An escapee is a wary wild unicorn of the same colour and size, starting at the pen gate or post; if the player is over 56 m away it appears 56 m from the player toward the pen, so it is not despawned at once. With the unicorn pool full the escape waits; a catch is never silently lost.
+23. (3b.1, stated) A hungry or rattling post out of view shows a flashing tan square at the screen edge pointing to it; its minimap dots blink twice a second.
+24. (3b.1, stated) The feed bin and hungry markers are box placeholders until the art pass.
