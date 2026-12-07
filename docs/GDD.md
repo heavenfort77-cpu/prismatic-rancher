@@ -55,6 +55,7 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 - Guided first trip with the old poacher; short prompts at each new step; can be skipped on a new save.
 
 ## 10. Art (ADR 0005)
+- Camera split (owner decision 2026-12-07): the ground is drawn straight down, characters and props are rendered upright at a 10 degree pitch so they stand and walk instead of lying on the ground. Calm ground (low busyness) and contact shadows keep them seated in the world.
 - Felt Plush Chibi style, approved round 5: chibi stuffed-felt unicorns, rainbow yarn, gold-spiral horn, half-lidded plush eye, darker edge-stitch dashes, embroidered butcher cut-line. 64 px frames, 8 directions, rendered from 3D parts models, each frame with a normal map and a material map.
 - Desktop: palette-ramp lighting (owner-confirmed). Phone: baked tones. Colour variants are ramp swaps.
 - Source: `art/felt-plush-chibi/` in this repo and Felt-Plush-Chibi-style.zip (owner's copy).

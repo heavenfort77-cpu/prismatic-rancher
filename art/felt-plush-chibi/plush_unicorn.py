@@ -13,8 +13,8 @@ FRAME = 64
 SS = 4
 # view yaw in degrees (3/4 front-left view for a straight-down camera with 3/4-drawn art)
 YAW = 35.0
-# view pitch in degrees (looking down at the figure)
-PITCH = 28.0
+# view pitch in degrees (looking down at the figure); owner decision 2026-12-07: 10 so figures read upright on the top-down ground (was 28)
+PITCH = 10.0
 # row where the ground point (world origin) lands in the frame
 GROUND_ROW = 55
 # baked light direction in view space (x right, y up, z into screen); light from upper-left-front
