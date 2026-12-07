@@ -1,0 +1,86 @@
+# Prismatic Rancher: Guts & Glitter — Game Design Document
+
+Version 1, 2026-12-07. Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
+
+## 1. Pitch and tone
+- 2D top-down slapstick hunting, breeding and harvest tycoon. Catch farting felt-plush unicorns, breed them, tap and trim the live ones, and pop the rest in the harvester for upgrades.
+- Hook (owner's words): "horror and abuse of animals packaged as comedy". Candy gore only, no blood. The horror comes from contrast and stays level all game. Full rules and locked lines: tone brief.
+- Voices: the old poacher (cheerful mentor, key moments only) and company notices (upgrade cards). Everything else is wordless.
+
+## 2. Platform and tech
+- three.js, orthographic camera looking straight down, all art as 2D pixel sprites on flat quads (ADR 0003, 0005). Free, pay-what-you-want web build on itch.io first; plays on phone, laptop and desktop. Desktop is master; phone is a clearly lighter build (closer camera, baked light, fewer effects).
+- One seamless world with chunk streaming; no level loads (ADR 0001). Autosave at the barn, at pickup posts and whenever the tab or app hides.
+- Every speed, colour and timing lives in one CONFIG block. Performance rules 23–44 apply from the first playable build, with gates every batch.
+
+## 3. Core loop
+Track a unicorn by its coloured trail and ping → catch it with capture tools while dodging gas → haul it home in the cart (or send it from a pickup post) → keep it (breed, tap or trim pen) or pop it in the harvester → spend the three resources on upgrades and gear → push into the next biome ring. The hunt and the barn get equal weight.
+
+## 4. World
+- Rings outward from the barn: Whispering Meadows (around the barn), Bean-Stalk Bog, Crystal Caverns, Mount Flatulon at the edge. Deeper means farther, so cart upgrades and pickup posts matter more the further out you go.
+- Gating is layered: gear gates (waders for deep mud, sonic earmuffs for the caverns, insulated suit for Flatulon), physical barriers and tougher unicorns.
+- Meadows: slow unicorns, glitter puffs that stun. Bog: deep mud, propulsion dashes (toxic pastel fog deferred). Caverns: cutaway caves with no load; sonic farts ricochet off crystal walls (nets do not). Flatulon: Elder blasts stamp craters (shader plus circle collider), reset when you leave.
+
+## 5. Hunting
+- Tracking: skid marks and glitter in the unicorn's body colour, stereo fart sounds, and a HUD track ping tinted with its colour plus a rarity pip, so it works muted.
+- Capture tools only, no killing weapons: net gun, candy-cane clamps (placed traps), bait, the Toot Tap (corks a bloated unicorn; it pops after a warning; net it first to keep a small fuel canister), and late in the game the Elder harness. Using the wrong tool sets off a balloon rocket.
+- Gas effects: launch (a knockdown), smear (a few seconds, no pip), reverse (a few seconds, no pip, can be switched off in settings). Each has its own tell of at least 0.4 s.
+- Failure: a knockdown makes you drop your catch. Three knockdown pips per trip; the third knockdown is a faint (wake in the barn, lose the cargo). Pips refill at the barn or a pickup post.
+- Haul cart with an upgradeable capacity; pickup posts unlock later.
+- Controls: desktop WASD and mouse; phone twin sticks with aim assist and 44 px touch targets.
+
+## 6. Unicorns
+- Roster: 5 types per biome, each with its own silhouette, plus the Elder Mega-Unicorns. Colour is a separate layer, so any type can come in any colour.
+- Colour rarity (body felt), commonest first: red, orange, yellow, green, blue, indigo, violet, then pink, black and bone-white (equal), silver, gold. Rarer pays more at harvest and bounties and flees a little sooner (capped at 1.4×). Rarity pips make it readable without colour.
+- Traits: 25+ in total, up to 3 per unicorn. Wild-only traits and off-rainbow colours are first obtained from wild catches. Trait fade: a rising chance per bred generation, shown on the breed screen; crossing in a wild catch restores the line. A foal takes one parent's colour; rare colours can fade too.
+- Elders: the harvest jackpot. Caught with the harness and a rodeo wrestle.
+
+## 7. Barn
+- Pens hold 2 unicorns, each in one mode: tap (Toot Tap fuel), trim (horn regrowth for Horn-Shrapnel) or breed. Pen count is upgradeable.
+- Feeding: a hungry pen stops producing. If it stays hungry during play, a unicorn can escape after a warning (hungry icon, then a rattling gate); escapees run to unlocked biomes and can be recaught. Nothing is ever lost while the game is closed.
+- Harvester: a piñata pop with one pop-tap timing bonus that can be skipped after the first harvest. It gives all three resources in one burst. Pop debris must be collected (walk near it, magnet pull) and slows the harvester until the floor is clean.
+- Workers, bought once: the goblin janitor first, better cleaners later. Workers can feed pens, tend plots, trim horns, fetch from posts and mix bait at the kettle (weaker bait than hand-mixed). Never the harvester.
+- Candy crops: impossible sugar-and-spice plants (toffee plants, jelly-bean stalks) grown in bait plots and found wild. Sweets lure a colour, spices lure a trait, and both feed the pens. Rare candies grow wild only in deeper biomes; once found, their seeds can be farmed slowly.
+- Candy kettle: mix one sweet and an optional spice into bait. Hand-mixing is the better choice (one timing tap); bait raises the odds but never guarantees.
+- Away progress: breeding, tap fuel, horn regrowth and crop growth continue while the game is closed, up to a cap (about 8 h), gains only (ADR 0002).
+
+## 8. Economy
+- The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, workers, pens, plots), Horn-Shrapnel (gear, capture tools).
+- One kill, two sustain (ADR 0004): fuel and shrapnel come from live unicorns; steaks only from a harvest.
+- Bounties pay resources for wild-caught unicorns, often with set traits or colours.
+
+## 9. Progression and ending
+- Long-term goal: fill the trait book. The first Elder harvest rolls the credits (the Elder ending); play continues afterwards.
+- Guided first trip with the old poacher; short prompts at each new step; can be skipped on a new save.
+
+## 10. Art (ADR 0005)
+- Felt Plush Chibi style, approved round 5: chibi stuffed-felt unicorns, rainbow yarn, gold-spiral horn, half-lidded plush eye, darker edge-stitch dashes, embroidered butcher cut-line. 64 px frames, 8 directions, rendered from 3D parts models, each frame with a normal map and a material map.
+- Desktop: palette-ramp lighting (owner-confirmed). Phone: baked tones. Colour variants are ramp swaps.
+- Source: `art/felt-plush-chibi/` in this repo and Felt-Plush-Chibi-style.zip (owner's copy).
+
+## 11. Audio
+Generated in code. Sunny farm tunes, slightly detuned. Wet-brass farts, with every gameplay-critical sound carrying a 1–4 kHz layer. Tap to begin unlocks audio. Details deferred.
+
+## 12. Prototype scope (owner decision 2026-12-07: "add everything settled")
+Box-and-shape art (the approved sprite only where it proves something), all settled systems, built in numbered batches. Each batch ends playable and passes the performance gate. This is larger than rule 1's cheap loop test; the loop is playable from batch 2.
+1. Foundation: scene, CONFIG, fixed-step loop, seamless chunk streaming (meadow and bog rings), movement and controls (desktop and touch), autosave, static check plus bot perf test.
+2. Hunt: unicorn wander and flee, coloured trails, track ping and pips, net gun, clamps, bait placing, gas jets with tells and effects, knockdown, pips, faint, haul cart, pickup posts.
+3. Barn: pens and modes, feeding, hungry pens and escapes, breeding with traits, colours, fade odds, harvester with pop tap and debris, resources, upgrades (waders), bounty board.
+4. Sustain and crops: Toot Tap (pens and field), horn trim, candy crops, plots, wild patches, kettle (hand and worker), workers, away progress.
+5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
+
+## 13. Deferred
+Art for the other unicorn types, the player and the props (after the loop is approved); animation (Mesh2Motion horse rig); other sprite sizes; audio details; the bog's toxic fog; Elder and type designs; the 25+ trait list.
+
+## 14. Assumptions (owner-confirmed 2026-12-07; any can be overruled)
+1. Every sprite has the same on-screen pixel size, no rotation, and snaps to the pixel grid.
+2. The harness clips on only after the Elder's big blast. Rodeo: lean against each buck (each signalled at least 0.4 s ahead); being thrown off is a knockdown.
+3. Missing the pop tap gives the normal yield.
+4. Workers beyond the janitor unlock after the bog, as a large one-time cost.
+5. Piñata pieces follow scripted arcs, using pooled sprites, with no physics library.
+6. The cave lantern is one of the 2–3 real lights; crystals use emissive cards.
+7. Extra pens and plots cost Sparkle-Steaks.
+8. Escapees run only to unlocked biomes and show on the track ping.
+9. Hand-mixing at the kettle is one timing tap; a kettle worker makes average bait.
+10. The approved lilac sample is the violet tier.
+11. The title is "Prismatic Rancher: Guts & Glitter"; the mentor keeps the name "old poacher".

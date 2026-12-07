@@ -1,0 +1,23 @@
+# HANDOFF — Prismatic Rancher: Guts & Glitter
+
+Updated 2026-12-07. Read this file and `docs/GDD.md` at session start; open code only where a batch changes it.
+
+## State
+- Design: plan confirmed by the owner on 2026-12-07 (GDD v1). No game code yet.
+- Art: Felt Plush Chibi style approved (round 5); palette-ramp lighting confirmed. Source in `art/felt-plush-chibi/`.
+- Repo: heavenfort77-cpu/prismatic-rancher (private). Note: private repos have limited Actions minutes, and macOS runners use them about 10× faster.
+
+## Where things live
+- `docs/GDD.md`: the design.
+- claude.ai Project "prism unicorn", folder `prismatic-poacher/`: `GLOSSARY.md`, `docs/tone-brief.md`, `docs/adr/0001`–`0005` (old name in titles).
+- `art/felt-plush-chibi/`: generator script, page builder, page test, atlases, ramps, study.
+
+## Owner decisions (dated)
+- 2026-12-07: everything in GDD v1, incl. sections 12 (prototype = all settled systems, in batches) and 14 (assumptions); rings world layout; this repo; title change to Prismatic Rancher.
+
+## Next
+- Batch 1 (foundation), as listed in GDD section 12. Before it: back up nothing (empty repo); set up the perf gates (static check plus bot test) in the same batch.
+
+## Open
+- Deferred items: GDD section 13.
+- Not yet checked on a real phone: `art/felt-plush-chibi/plush_lighting_test.html`.
