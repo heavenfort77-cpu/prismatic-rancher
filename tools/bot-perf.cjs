@@ -41,21 +41,15 @@ async function startAt(page, x, z) {
   }, [x, z]);
 }
 
-// Steers the bot every 100 ms of wall time; the window itself is judged by game time.
+// The bot is steered inside the page (__game.autoBot): steering from outside sent new
+// numbers in ten times a second, and V8 kept compiled leftovers of each call until memory
+// pressure, which showed as heap growth (heap-ladder: run 0.110 vs run-inpage 0.019 MB/visit).
+// The harness only reads state here. Hub: standing at the barn. Heavy: hunting the bog edge.
 async function runPhase(page, mode) {
-  const end = 26;
+  await page.evaluate((m) => window.__game.autoBot(m === 'heavy' ? 'hunt' : 'off'), mode);
   for (;;) {
     const s = await page.evaluate(() => window.__game.state());
-    if (s.t >= end) return s;
-    const r = Math.hypot(s.x, s.z) || 1;
-    if (mode === 'heavy') {
-      const pull = (BOUNDARY - r) * 0.05;
-      const ax = -s.z / r + (s.x / r) * pull;
-      const az = s.x / r + (s.z / r) * pull;
-      await page.evaluate(([x, z]) => { window.__game.bot(x, z, true, x, z); window.__game.action(1); }, [ax, az]);
-    } else {
-      await page.evaluate(([t]) => window.__game.bot(Math.cos(t * 0.6), Math.sin(t * 0.6), false), [s.t]);
-    }
+    if (s.t >= 26) return s;
     await page.waitForTimeout(100);
   }
 }
