@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-07 (Batch 2b catch tools and gas built; all gates pass). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-07 (Batch 2b built, all gates pass; batch 3 decisions and the racecourse design recorded; batch 3a starts in a new session). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
@@ -8,7 +8,7 @@ Updated 2026-12-07 (Batch 2b catch tools and gas built; all gates pass). Read th
 - Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796637272-b48c = Batch 2b at b73c1e0, all gates pass).
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: owner plays 2b cold as the fresh-player test (rule 19) and says whether the loop works; then batch 3 (barn, GDD 12).
+- Next: batch 3a in a new session (owner, 2026-12-07); brief below under `## Next`. Owner's cold play of 2b is still open (rule 19).
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
 
@@ -45,6 +45,8 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-07: batch 3 (GDD 12): 7 placeholder traits, one per spice family; breed is the only pen mode in batch 3 (tap and trim in batch 4); a free feed bin at the barn; deep mud and waders now. Split 3a / 3b / 3c as in GDD 12.
+- 2026-12-07: racecourse designed in a grill session, built after batch 4 (GDD 13, Racecourse): ride own unicorns (steady, less) or bet on rival ranchers' unicorns (volatile, house edge about 0.9x, Fuel or Shrapnel only); free steering, bucks with 0.4 s tells countered by steering, fart boost; Heat, Hush, Fizz, Puff decide races; wear retires racers (they can still breed, tap or trim); meets every 10 min of play; bought with steaks after the bog. New terms in the Project GLOSSARY.
 - 2026-12-07: catching settled (GDD 5): noise-and-sight awareness; net tangle window (rare escapes sooner, big types take 2 nets; limited nets, misses recoverable); clamps on trails or by herding (rares dodge unbaited ones); bait dropped or thrown (one item); tap-mash tie with a struggle meter, mash only (no hold option, owner chose this after the phone concern was raised); gas jet possible during the tie (0.4 s tell); break free = wary; bloated unicorns need the Toot Tap before a net.
 - 2026-12-07: crop list confirmed (GDD 7), including non-bait crops and Popping Corn.
 - 2026-12-07: upgrades bought at a barn counter run by a cocolito (Company notice voice); cocolito design approved, 8 dirs.
@@ -55,7 +57,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used instead, above). Needs the repo, a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
-- Batch 2 is done (2a, 2b). Next is the owner's cold play of 2b; batch 3 (barn) starts only after the owner says the loop works (rule 1).
+- Batch 2 is done (2a, 2b). Owner said continue (2026-12-07): batch 3 goes ahead, 3a first, in a new session.
+- Batch 3a brief (for the new session). Goal: pens, delivery into pens, the harvester with pop tap and debris, resources. Read: this file, GDD sections 7, 8 and 12 (batch 3 decisions), ADR 0004 (Project), the ranch scene layout (`art/scenes/out/ranch_3x.png`: barn, pen beside it, harvester with a raised conveyor, kettle, plots, all outdoors in the seamless world). Box-and-shape art only. Not to reopen: everything under Owner decisions; ADR 0004 (steaks only from a harvest). Open choices the 3a builder states as assumptions in one line each: starting pen count, how a pen unicorn is sent to the harvester, pop-tap window, yields per rarity step, debris count and slowdown, what happens to a catch when pens are full. Gates as in 2b, plus new hunt-style checks for pens and harvester; bot perf with the barn yard in view.
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
@@ -65,6 +68,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 - Readability: unicorns are boxes in the same candy colours as round gumdrops; the art pass after loop approval fixes it.
 - Readability: from above, clamps read as small red bars and thrown bits as tan squares (box placeholders); the art pass fixes it.
 - Fresh-player test: owner plays 2b cold (rule 19). Not yet run on a real phone: 2a and 2b.
+- Pickup posts in 2b only refill nets and pips. GDD 3 and the GLOSSARY also say a post collects captured unicorns and sends them to the barn; that was not built and my 2b assumption contradicted it. Owner to choose: add the send in 3a (it delivers into pens) or later with workers (GDD 7: workers fetch from posts).
 - Laptop view shows the player about 27 px wide (`CONFIG.camera.viewHeight` 26); owner tweak if wanted.
 - Side views (E and W columns) of the goblins and cocolito show slightly more back than a true profile; the approved unicorn uses the same camera setup. Fix only if the owner asks (direction offsets in `plush_unicorn.render_dir`).
 - Not drawn yet: bounty board, trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.

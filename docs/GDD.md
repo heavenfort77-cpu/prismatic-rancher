@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1, 2026-12-07. Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.1, 2026-12-07 (batch 3 decisions and the racecourse added). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -86,12 +86,31 @@ Generated in code. Sunny farm tunes, slightly detuned. Wet-brass farts, with eve
 Box-and-shape art (the approved sprite only where it proves something), all settled systems, built in numbered batches. Each batch ends playable and passes the performance gate. This is larger than rule 1's cheap loop test; the loop is playable from batch 2.
 1. Foundation: scene, CONFIG, fixed-step loop, seamless chunk streaming (meadow and bog rings), movement and controls (desktop and touch), autosave, static check plus bot perf test.
 2. Hunt: unicorn wander and flee (noise and sight awareness, wary state), coloured trails, track ping and pips, net gun with tangle window, clamps, bait drop and throw, tap-mash tie with struggle meter, gas jets with tells and effects, knockdown, pips, faint, haul cart, pickup posts.
-3. Barn: pens and modes, feeding, hungry pens and escapes, breeding with traits, colours, fade odds, harvester with pop tap and debris, resources, upgrades (waders), bounty board.
+3. Barn: pens and modes, feeding, hungry pens and escapes, breeding with traits, colours, fade odds, harvester with pop tap and debris, resources, upgrades (waders), bounty board. Owner decisions 2026-12-07:
+   - Split: 3a pens, delivery into pens, harvester with pop tap and debris, resources; 3b feeding, hungry pens and escapes, upgrade counter, deep mud and waders, bounty board; 3c breeding with traits, colours and fade odds.
+   - Traits: 7 placeholder traits, one per spice family (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow), each with a small real effect; Heat, Hush, Fizz and Puff carry the race stats (section 13). They are swapped for the real 25+ list later.
+   - Pen modes: breed only in batch 3; the mode switch is built now, tap and trim join in batch 4.
+   - Feed: a free feed bin at the barn that refills slowly (stand-in for Cotton Candy Grass until crops in batch 4); the player carries feed to a pen with the action button.
+   - Deep mud and waders now: toffee mud pools in the bog slow the player to a crawl; waders are the first upgrade at the counter.
 4. Sustain and crops: Toot Tap (pens and field), horn trim, candy crops, plots, wild patches, kettle (hand and worker), workers, away progress.
 5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
 
 ## 13. Deferred
 Art for the other unicorn types, the player and the props (after the loop is approved); animation (Mesh2Motion horse rig); other sprite sizes; audio details; the bog's toxic fog; Elder and type designs; the 25+ trait list.
+
+### Racecourse (owner grill 2026-12-07; designed, built after batch 4)
+- Purpose: a paying job for kept unicorns. Pays Liquid Rainbow Fuel and Horn-Shrapnel only, never Sparkle-Steaks (ADR 0004 holds); gives speed traits a use.
+- Two modes. Ride your own unicorn: pays less, steady. Bet on rival ranchers' unicorns: volatile. You never bet on your own unicorns.
+- Betting: stake and win Fuel or Horn-Shrapnel, with a house edge (average return about 0.9x), so betting is a sink over time; long odds pay big.
+- Riding: free steering with the move stick, no lanes. A buck is a sideways shove shown at least 0.4 s ahead (the Elder rodeo's buck and tell, built once); counter it by steering against it. The action button fires the fart boost. Bumps with rivals are slapstick.
+- Race stats: Heat (speed), Hush (how often it bucks), Fizz (boost power), Puff (bump weight). Colour rarity has no effect on racing.
+- Rivals: faceless, wordless rival ranchers on generated unicorns, scaled to the player's best racer; they carry the industry satire.
+- Location: a candy racecourse in Frosting Meadows near the barn, part of the seamless world (ADR 0001); the camera pulls back for a race.
+- Wear: each race adds wear. A worn-out racer can no longer race but can still breed, tap or trim; the harvester is where it ends up. Nothing dies on the track (tone guardrail).
+- Pay: first place pays about a third of the Fuel and Horn-Shrapnel that harvesting the same unicorn would give; lower places get a small appearance fee. Numbers in CONFIG, tuned by bot runs.
+- Race meets: every 10 minutes of play time (the clock stops while the game is closed), with a bell and a HUD ping 60 s ahead. A meet is two bet races, then one ride race, about 3 minutes; you ride only if you are at the start gate with a rested racer. A missed meet costs nothing; its results are posted on the tote board.
+- Race length: 45 to 60 s, two laps.
+- Unlock: bought at the upgrade counter with Sparkle-Steaks after the bog opens, sold with a Company notice.
 
 ## 14. Assumptions (owner-confirmed 2026-12-07; any can be overruled)
 1. Every sprite has the same on-screen pixel size, no rotation, and snaps to the pixel grid.
