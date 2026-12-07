@@ -39,8 +39,9 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 ## 7. Barn
 - Pens hold 2 unicorns, each in one mode: tap (Toot Tap fuel), trim (horn regrowth for Horn-Shrapnel) or breed. Pen count is upgradeable.
 - Feeding: a hungry pen stops producing. If it stays hungry during play, a unicorn can escape after a warning (hungry icon, then a rattling gate); escapees run to unlocked biomes and can be recaught. Nothing is ever lost while the game is closed.
+- Harvester look (approved 2026-12-07): a cheerful carnival machine about twice a unicorn's height: candy stripes, bulb lights, a smiling face whose eyes watch the intake, a tunnel-of-fun mouth with strip curtains, a glass dome showing candy organs, a chute spilling debris. Unicorns ride a raised conveyor into the mouth. Tap pens show a brass cork, a hose and a glass tank of layered Rainbow Fuel with a gauge.
 - Harvester: a piñata pop with one pop-tap timing bonus that can be skipped after the first harvest. It gives all three resources in one burst. Pop debris must be collected (walk near it, magnet pull) and slows the harvester until the floor is clean.
-- Workers, bought once: the goblin janitor first, better cleaners later. Workers can feed pens, tend plots, trim horns, fetch from posts and mix bait at the kettle (weaker bait than hand-mixed). Never the harvester.
+- Workers, bought once: the goblin janitor first, upgraded in four tiers that look more menacing each time (T1 Sweeper, T2 Mopper, T3 Scrubber, T4 Disposer: taller, more hunched, narrower then glowing eyes, more teeth, bigger tools, more candy stains). Workers can feed pens, tend plots, trim horns, fetch from posts and mix bait at the kettle (weaker bait than hand-mixed). Never the harvester.
 - Candy crops: impossible sugar-and-spice plants (toffee plants, jelly-bean stalks) grown in bait plots and found wild. Sweets lure a colour, spices lure a trait, and both feed the pens. Rare candies grow wild only in deeper biomes; once found, their seeds can be farmed slowly.
 - Candy kettle: mix one sweet and an optional spice into bait. Hand-mixing is the better choice (one timing tap); bait raises the odds but never guarantees.
 - Away progress: breeding, tap fuel, horn regrowth and crop growth continue while the game is closed, up to a cap (about 8 h), gains only (ADR 0002).
@@ -59,7 +60,8 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 - Felt Plush Chibi style, approved round 5: chibi stuffed-felt unicorns, rainbow yarn, gold-spiral horn, half-lidded plush eye, darker edge-stitch dashes, embroidered butcher cut-line. 64 px frames, 8 directions, rendered from 3D parts models, each frame with a normal map and a material map.
 - Desktop: palette-ramp lighting (owner-confirmed). Phone: baked tones. Colour variants are ramp swaps.
 - Source: `art/felt-plush-chibi/` in this repo and Felt-Plush-Chibi-style.zip (owner's copy).
-- Land: glossy candy around the felt unicorns, so the toys stand out by material. Sample round 1 in `art/candy-land/` (not approved yet).
+- Land: glossy candy around the felt unicorns, so the toys stand out by material. Approved 2026-12-07 as the round 2 meadow and ranch scenes (`art/scenes/`).
+- Approved 2026-12-07: unicorn and rancher at 10 degrees, ranch scene, harvester, goblin janitor tiers (`art/chibi-folk/chibi_goblin.py`, 8 directions each).
 
 ## 11. Audio
 Generated in code. Sunny farm tunes, slightly detuned. Wet-brass farts, with every gameplay-critical sound carrying a 1–4 kHz layer. Tap to begin unlocks audio. Details deferred.

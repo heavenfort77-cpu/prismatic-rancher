@@ -46,7 +46,7 @@ TIERS = [
          skin=["#9CC06C", "#6E9A3E", "#4E6E3A", "#2A2E2A"],
          cloth=["#5A4E66", "#3E354A", "#2B2434", "#16121C"],
          apron=["#6B5E7A", "#4A3F58", "#332B3E", "#1A1520"],
-         glove=["#5E5468", "#3F3748", "#2A2432", "#141018"],
+         glove=["#6B5E7A", "#4A3F58", "#332B3E", "#1A1520"],
          toolr=["#E9EDF2", "#BCC4CF", "#8A93A3", "#4A5160"]),
 ]
 EYE_DARK = "#1E1A14"
@@ -206,5 +206,49 @@ def main(out):
     for f in fails:
         print("FAIL", f)
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--8dir" not in sys.argv:
     main(sys.argv[1] if len(sys.argv) > 1 else "out")
+
+def main8(out):
+    """All 8 directions per tier (after owner approval 2026-12-07): atlas per tier plus one 3x sheet."""
+    os.makedirs(out, exist_ok=True)
+    fails, total = [], 0
+    rows = []
+    for i in range(len(TIERS)):
+        t = set_tier(i)
+        got = {}
+        for k in range(8):
+            d = pu.render_dir(k * 45.0)
+            got[d["label"]] = d
+        missing = [n for n in pu.DIR_NAMES if n not in got]
+        if missing:
+            fails.append(f"{t['name']}: direction labels missing {missing}")
+            continue
+        order = [got[n] for n in pu.DIR_NAMES]
+        for key, name in (("img", "baked"), ("nm", "normal"), ("mf", "matfix")):
+            Image.fromarray(np.concatenate([d[key] for d in order], 1)).save(f"{out}/goblin_t{i + 1}_atlas_{name}.png")
+        for n, d in zip(pu.DIR_NAMES, order):
+            for cname, val, ok in pu.checks(d["img"]):
+                if cname.startswith("height"):
+                    continue
+                total += 1
+                if not ok:
+                    fails.append(f"{t['name']} {n}: {cname} = {val}")
+        rows.append((t["name"], order))
+    S = 3
+    sheet = Image.new("RGBA", (8 * (64 * S + 6) + 140, len(rows) * (64 * S + 6) + 30), (232, 214, 176, 255))
+    dr = ImageDraw.Draw(sheet)
+    for c, n in enumerate(pu.DIR_NAMES):
+        dr.text((140 + c * (64 * S + 6) + 80, 8), n, fill=(60, 40, 30, 255))
+    for r, (name, order) in enumerate(rows):
+        y0 = 26 + r * (64 * S + 6)
+        dr.text((8, y0 + 90), name, fill=(60, 40, 30, 255))
+        for c, d in enumerate(order):
+            sheet.alpha_composite(Image.fromarray(d["img"]).resize((64 * S, 64 * S), Image.NEAREST), (140 + c * (64 * S + 6), y0))
+    sheet.save(f"{out}/goblin_tiers_8dir_3x.png")
+    print(f"{total - len(fails)} of {total} pass (colours, orphans, one piece, frame edge, feet gap; 4 tiers x 8 directions)")
+    for f in fails:
+        print("FAIL", f)
+
+if __name__ == "__main__" and "--8dir" in sys.argv:
+    main8("goblin_out")
