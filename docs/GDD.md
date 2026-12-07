@@ -47,6 +47,7 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 - Away progress: breeding, tap fuel, horn regrowth and crop growth continue while the game is closed, up to a cap (about 8 h), gains only (ADR 0002).
 
 ## 8. Economy
+- Upgrade shop (owner 2026-12-07): a counter in the barn run by a cocolito.
 - The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, workers, pens, plots), Horn-Shrapnel (gear, capture tools).
 - One kill, two sustain (ADR 0004): fuel and shrapnel come from live unicorns; steaks only from a harvest.
 - Bounties pay resources for wild-caught unicorns, often with set traits or colours.
