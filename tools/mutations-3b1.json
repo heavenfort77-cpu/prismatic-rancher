@@ -1,0 +1,142 @@
+[
+ {
+  "name": "escape-without-rattle",
+  "file": "feed.js",
+  "from": "  if (feed.hungry[i] < F.warnAfter + F.rattle) return;",
+  "to": "  if (feed.hungry[i] < F.warnAfter) return;",
+  "check": "check-feed.cjs",
+  "args": [
+   "testHungerAndEscape"
+  ]
+ },
+ {
+  "name": "escapee-not-spawned",
+  "file": "feed.js",
+  "from": "  if (releaseFromCart(x, z, arr[base + k], big) < 0) return false;\n",
+  "to": "",
+  "check": "check-feed.cjs",
+  "args": [
+   "testHungerAndEscape"
+  ]
+ },
+ {
+  "name": "empty-pen-hungry",
+  "file": "feed.js",
+  "from": "  if (!occupied(i)) {\n    if (feed.food[i] === F.full",
+  "to": "  if (false) {\n    if (feed.food[i] === F.full",
+  "check": "check-feed.cjs",
+  "args": [
+   "testHungerAndEscape"
+  ]
+ },
+ {
+  "name": "feed-does-not-fix",
+  "file": "feed.js",
+  "from": "    feed.food[u] = F.full;\n    feed.hungry[u] = 0;\n",
+  "to": "",
+  "check": "check-feed.cjs",
+  "args": [
+   "testFeeding"
+  ]
+ },
+ {
+  "name": "feeds-a-full-pen",
+  "file": "feed.js",
+  "from": "  return u >= 0 && occupied(u) && feed.food[u] <= F.full * F.topUp;",
+  "to": "  return u >= 0 && occupied(u);",
+  "check": "check-feed.cjs",
+  "args": [
+   "testFeeding"
+  ]
+ },
+ {
+  "name": "carry-no-cap",
+  "file": "feed.js",
+  "from": "  if (atBin(pl)) return feed.bin > 0 && feed.carry < F.carry;",
+  "to": "  if (atBin(pl)) return feed.bin > 0;",
+  "check": "check-feed.cjs",
+  "args": [
+   "testBin"
+  ]
+ },
+ {
+  "name": "bin-no-refill",
+  "file": "feed.js",
+  "from": "      feed.bin++;\n",
+  "to": "",
+  "check": "check-feed.cjs",
+  "args": [
+   "testBin"
+  ]
+ },
+ {
+  "name": "post-never-hungry",
+  "file": "feed.js",
+  "from": "  return posts.heldColor[b] >= 0 || posts.heldColor[b + 1] >= 0;\n}",
+  "to": "  return false;\n}",
+  "check": "check-feed.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "escape-far-despawns",
+  "file": "feed.js",
+  "from": "  if (d > F.escapeNear) {",
+  "to": "  if (d < 0) {",
+  "check": "check-feed.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "two-escape-at-once",
+  "file": "feed.js",
+  "from": "  feed.hungry[i] = 0;\n  // The last one",
+  "to": "  // The last one",
+  "check": "check-feed.cjs",
+  "args": [
+   "testTwoInPen"
+  ]
+ },
+ {
+  "name": "no-post-ping",
+  "file": "ranchhud.js",
+  "from": "    let on = postPhase(p) !== FED;",
+  "to": "    let on = false;",
+  "check": "check-feed.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "no-dot-flash",
+  "file": "minimap.js",
+  "from": "    const n = postPhase(p) !== FED && !flashOn ? 0 : heldAt(p);",
+  "to": "    const n = heldAt(p);",
+  "check": "check-feed.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "feed-not-saved",
+  "file": "main.js",
+  "from": "posts: postsSave(), feed: feedSave() });",
+  "to": "posts: postsSave() });",
+  "check": "check-feed.cjs",
+  "args": [
+   "testSave,testFeeding"
+  ]
+ },
+ {
+  "name": "hunger-runs-while-paused",
+  "file": "main.js",
+  "from": "  pause: {\n    enter() { show(dom.pause, true); needRender = true; },\n    step() {},",
+  "to": "  pause: {\n    enter() { show(dom.pause, true); needRender = true; },\n    step(dt) { stepFeed(dt, player, 0); },",
+  "check": "check-feed.cjs",
+  "args": [
+   "testPlayTimeOnly"
+  ]
+ }
+]
