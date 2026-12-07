@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.1, 2026-12-07 (batch 3 decisions and the racecourse added). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.2, 2026-12-07 (batch 3a assumptions settled in an owner grill; batch 3a.1 added). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -14,7 +14,7 @@ Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`):
 - Every speed, colour and timing lives in one CONFIG block. Performance rules 23–44 apply from the first playable build, with gates every batch.
 
 ## 3. Core loop
-Track a unicorn by its coloured trail and ping → catch it with capture tools while dodging gas → haul it home in the cart (or send it from a pickup post) → keep it (breed, tap or trim pen) or pop it in the harvester → spend the three resources on upgrades and gear → push into the next biome ring. The hunt and the barn get equal weight.
+Track a unicorn by its coloured trail and ping → catch it with capture tools while dodging gas → haul it home in the cart (or drop it at a pickup post and fetch it later) → keep it (breed, tap or trim pen) or pop it in the harvester → spend the three resources on upgrades and gear → push into the next biome ring. The hunt and the barn get equal weight.
 
 ## 4. World
 - Rings outward from the barn, each with a candy name and its old name: Frosting Meadows (Whispering Meadows) around the barn, Syrup Bog (Bean-Stalk Bog), Rock-Candy Caverns (Crystal Caverns), Cake Volcano (Mount Flatulon) at the edge.
@@ -47,10 +47,10 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 - Elders: the harvest jackpot. Caught with the harness and a rodeo wrestle.
 
 ## 7. Barn
-- Pens hold 2 unicorns, each in one mode: tap (Toot Tap fuel), trim (horn regrowth for Horn-Shrapnel) or breed. Pen count is upgradeable.
-- Feeding: a hungry pen stops producing. If it stays hungry during play, a unicorn can escape after a warning (hungry icon, then a rattling gate); escapees run to unlocked biomes and can be recaught. Nothing is ever lost while the game is closed.
+- Pens hold 2 unicorns, each in one mode: tap (Toot Tap fuel), trim (horn regrowth for Horn-Shrapnel) or breed. The ranch starts with 4 pens; bought pens extend the row east of the barn (owner grill 2026-12-07 22:00). Pen count is upgradeable.
+- Feeding: a hungry pen stops producing. If it stays hungry during play, a unicorn can escape after a warning (hungry icon, then a rattling gate); escapees run to unlocked biomes and can be recaught. Nothing is ever lost while the game is closed. Pickup posts hold 2 caught unicorns each (drop off, fetch later with the cart, later by workers) and get hungry the same way, with the same timers; the warning also flashes the HUD edge ping and the post's minimap dot; feeding them or fetching them fixes it (owner grill 2026-12-07 22:00).
 - Harvester look (approved 2026-12-07): a cheerful carnival machine about twice a unicorn's height: candy stripes, bulb lights, a smiling face whose eyes watch the intake, a tunnel-of-fun mouth with strip curtains, a glass dome showing candy organs, a chute spilling debris. Unicorns ride a raised conveyor into the mouth. Tap pens show a brass cork, a hose and a glass tank of layered Rainbow Fuel with a gauge.
-- Harvester: a piñata pop with one pop-tap timing bonus that can be skipped after the first harvest. It gives all three resources in one burst. Pop debris must be collected (walk near it, magnet pull) and slows the harvester until the floor is clean.
+- Harvester: a piñata pop with one pop-tap timing bonus that can be skipped after the first harvest. The action button means the pop tap only while the bar sweeps. The pop throws all three resources out as debris in one burst; they count only once collected (walk near it, magnet pull; pieces past the debris pool bank at once, never lost), and the harvester runs slower until the floor is clean. The conveyor carries one unicorn at a time; a harvester upgrade (Fuel line) raises it. A catch that doesn't fit the pens waits at the intake and pops only when the player sends it (owner grill 2026-12-07 22:00).
 - Workers, bought once: the goblin janitor first, upgraded in four tiers that look more menacing each time (T1 Sweeper, T2 Mopper, T3 Scrubber, T4 Disposer: taller, more hunched, narrower then glowing eyes, more teeth, bigger tools, more candy stains). Workers can feed pens, tend plots, trim horns, fetch from posts and mix bait at the kettle (weaker bait than hand-mixed). Never the harvester.
 - Candy crops: impossible sugar-and-spice plants (toffee plants, jelly-bean stalks) grown in bait plots and found wild. Sweets lure a colour, spices lure a trait, and both feed the pens. Rare candies grow wild only in deeper biomes; once found, their seeds can be farmed slowly.
 - Candy kettle: mix one sweet and an optional spice into bait. Hand-mixing is the better choice (one timing tap); bait raises the odds but never guarantees.
@@ -88,6 +88,7 @@ Box-and-shape art (the approved sprite only where it proves something), all sett
 2. Hunt: unicorn wander and flee (noise and sight awareness, wary state), coloured trails, track ping and pips, net gun with tangle window, clamps, bait drop and throw, tap-mash tie with struggle meter, gas jets with tells and effects, knockdown, pips, faint, haul cart, pickup posts.
 3. Barn: pens and modes, feeding, hungry pens and escapes, breeding with traits, colours, fade odds, harvester with pop tap and debris, resources, upgrades (waders), bounty board. Owner decisions 2026-12-07:
    - Split: 3a pens, delivery into pens, harvester with pop tap and debris, resources; 3b feeding, hungry pens and escapes, upgrade counter, deep mud and waders, bounty board; 3c breeding with traits, colours and fade odds.
+   - 3a.1 (owner grill 2026-12-07 22:00): 3a rework before 3b: debris is the pay, action-button gating, posts hold unicorns, posts on the minimap, pens-full icon (no words), 4 starting pens, overflow waits at the intake, clearance 14 m / 24 m. Post hunger and the conveyor upgrade come with 3b.
    - Traits: 7 placeholder traits, one per spice family (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow), each with a small real effect; Heat, Hush, Fizz and Puff carry the race stats (section 13). They are swapped for the real 25+ list later.
    - Pen modes: breed only in batch 3; the mode switch is built now, tap and trim join in batch 4.
    - Feed: a free feed bin at the barn that refills slowly (stand-in for Cotton Candy Grass until crops in batch 4); the player carries feed to a pen with the action button.
@@ -124,3 +125,7 @@ Art for the other unicorn types, the player and the props (after the loop is app
 9. Hand-mixing at the kettle is one timing tap; a kettle worker makes average bait.
 10. The approved lilac sample is the violet tier.
 11. The title is "Prismatic Rancher: Guts & Glitter"; the mentor keeps the name "old poacher".
+12. Pop tap: one 1.2 s sweep, sweet zone 0.6–0.8, hit ×1.5; the first harvest ever waits for the tap, later ones pop plain after one sweep. Yields (Fuel 2+s, Steaks 4+2s, Shrapnel 1+ceil(s/2), big ×2) are placeholders, tuned with the counter prices in 3b.
+13. Props stay 14 m and unicorn spawns 24 m from the barn centre; props that would land on the yard are skipped and spawns inside it are pushed out.
+14. A unicorn waiting at the harvester intake never gets hungry or escapes.
+15. Minimap: no tap or zoom, range 60 m; wild unicorns never shown.
