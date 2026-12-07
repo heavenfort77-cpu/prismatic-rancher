@@ -24,7 +24,7 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 
 ## 5. Hunting
 - Tracking: skid marks and glitter in the unicorn's body colour, stereo fart sounds, and a HUD track ping tinted with its colour plus a rarity pip, so it works muted.
-- Capture tools only, no killing weapons: net gun, candy-cane clamps (placed traps), bait, the Toot Tap (corks a bloated unicorn; it pops after a warning; net it first to keep a small fuel canister), and late in the game the Elder harness. Using the wrong tool sets off a balloon rocket.
+- Capture tools only, no killing weapons: net gun, candy-cane clamps (placed traps), bait, the Toot Tap (corks a bloated unicorn; it pops after a warning; net and tie it before the pop to keep a small fuel canister), and late in the game the Elder harness. Using the wrong tool sets off a balloon rocket.
 - Catching (owner-confirmed 2026-12-07):
   - Awareness: unicorns notice by noise (running makes a noise ring, walking is quiet) and sight (a cone ahead); sneaking up from behind works; a "!" tell (at least 0.4 s) before they bolt.
   - Net gun: a hit gives a tangle window. Rarer colours break free sooner; big types need 2 nets. Nets are limited per trip (upgrade: Horn-Shrapnel), refilled at the barn or a pickup post; a net that catches is spent, a missed net lands and can be picked up.
