@@ -15,6 +15,11 @@ let spent = 0;
 const counts = { flying: 0, landed: 0, spent: 0, pending: 0 };
 const tmpM = new THREE.Matrix4();
 
+// Read-only access for the minimap: landed nets waiting to be picked up (on, x, z).
+export function groundNets() {
+  return ground;
+}
+
 export function makeNets(scene, mats, geos) {
   for (let i = 0; i < N.flyPool; i++) fly.push({ on: false, x: 0, z: 0, prevX: 0, prevZ: 0, vx: 0, vz: 0, dist: 0 });
   for (let i = 0; i < N.groundPool; i++) ground.push({ on: false, x: 0, z: 0 });

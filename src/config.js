@@ -496,6 +496,25 @@ export const CONFIG = Object.freeze({
     size: 0.4,
   }),
 
+  minimap: Object.freeze({
+    // Feature switch: minimap of the ranch, the player, clamps and nets (owner request 2026-12-07).
+    enabled: true,
+    // World radius shown on the map, units (player at the centre, north up like the camera).
+    range: 60,
+    // Map diameter on touch screens, CSS px.
+    sizePhone: 120,
+    // Map diameter with a mouse, CSS px.
+    sizeDesk: 160,
+    // Fewest seconds between redraws; it redraws only when something moved or changed.
+    every: 0.1,
+    // Player movement that counts as a change, units.
+    moveEps: 0.3,
+    // Clamp and net marker size, CSS px.
+    marker: 7,
+    // Ranch marker at the map edge when the barn is out of range, CSS px.
+    edgeMarker: 10,
+  }),
+
   pips: Object.freeze({
     // Knockdown pips per trip (GDD 5); the last knockdown is a faint.
     count: 3,
@@ -597,6 +616,18 @@ export const CONFIG = Object.freeze({
     conveyor: '#6b4a2b',
     // Debris chute and rails.
     chute: '#e8b83a',
+    // Minimap disc.
+    mapBg: 'rgba(42, 29, 41, 0.78)',
+    // Minimap rim, north tick and loose-net rings.
+    mapInk: '#fff4fa',
+    // Minimap ranch shapes (barn, pens, harvester) and the edge marker pointing home.
+    mapRanch: '#f4dd4a',
+    // Minimap player arrow.
+    mapPlayer: '#4fa3d9',
+    // Minimap clamps (clamp red).
+    mapClamp: '#e8475f',
+    // Minimap tangled unicorn in a net (go tie it).
+    mapTangled: '#6cc24a',
     // Hemisphere light, sky side.
     sky: '#fff4fa',
     // Hemisphere light, ground side.

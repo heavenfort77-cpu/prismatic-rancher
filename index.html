@@ -98,6 +98,9 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .pen__swatch.is-empty { border-style: dashed; background: transparent; }
 .pen__swatch.is-big { border-width: 4px; }
 @media (pointer: coarse) { .pop { top: calc(env(safe-area-inset-top) + 112px); bottom: auto; } }
+/* Minimap (owner request 2026-12-07): under the pause button; size per input type. */
+.minimap { position: fixed; top: calc(env(safe-area-inset-top) + 60px); right: calc(env(safe-area-inset-right) + 8px); width: 160px; height: 160px; pointer-events: none; }
+@media (pointer: coarse) { .minimap { width: 120px; height: 120px; } }
 /* ===== CSS: STATES ===== */
 .is-hidden { display: none; }
 </style>
@@ -126,6 +129,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
     <div class="pen__row"><span id="penSwatch0" class="pen__swatch"></span><button id="btnHarv0" class="pen__btn pen__btn--wide" type="button"></button></div>
     <div class="pen__row"><span id="penSwatch1" class="pen__swatch"></span><button id="btnHarv1" class="pen__btn pen__btn--wide" type="button"></button></div>
   </section>
+  <canvas id="minimap" class="minimap" aria-hidden="true"></canvas>
   <div id="pings" class="pings"></div>
   <button id="btnAct" class="act" type="button"></button>
   <button id="btnClamp" class="tool tool--clamp" type="button"></button>

@@ -8,7 +8,7 @@ const IDS = ['view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btn
   'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
   'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'btnRevTitle', 'btnRevPause',
   'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
-  'penSwatch0', 'penSwatch1', 'btnHarv0', 'btnHarv1'];
+  'penSwatch0', 'penSwatch1', 'btnHarv0', 'btnHarv1', 'minimap'];
 
 export const dom = {};
 const shown = new Map();

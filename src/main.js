@@ -23,13 +23,14 @@
 // harvester.js harv, makeHarvester(), resetHarvester(), harvSave(), trySend(), stepHarvester() HOT, drawHarvester() HOT,
 //              checkHarvester(), harvInfo(), debrisSpots() (conveyor, pop tap, burst, debris pool)
 // ranchhud.js  makeRanchHud(), updateRanchHud() HOT (resources, pens full, pen panel, pop-tap bar)
+// minimap.js   makeMinimap(), resizeMinimap(), updateMinimap() HOT, minimapInfo() (ranch, player, clamps, nets)
 // testbot.js  setAutoBot(), stepAutoBot() HOT (in-page bot for perf runs, ?test only)
 // main.js      boot(), newRun(), continueRun(), scenes {loading, title, play, pause}, setScene(), frame() HOT, tick() HOT
 // Test hook, only with ?test: window.__game = { newRun, continueRun, scene(), state(), stats(), bot(x, z, run, aimX, aimZ),
 //   botOff(), action(n), setTier(name), fast(n), spawnAt(x, z, color, big), unicorns(), hunt(), violations(),
 //   netsLanded(), autoBot('off'|'run'|'hunt'), breakInvariant(), longFrames(), judgeRunner(),
 //   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z),
-//   ranch(), harv(), debris(), send(slot), breakRanch() }.
+//   ranch(), harv(), debris(), send(slot), breakRanch(), minimap() }.
 //   spawnAt takes an optional 5th argument: seconds of wariness.
 //   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
@@ -55,6 +56,7 @@ import { makeYard } from './yard.js';
 import { ranch, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud } from './ranchhud.js';
+import { makeMinimap, resizeMinimap, updateMinimap, minimapInfo } from './minimap.js';
 import { loadSave, writeSave, clearSave, settings, loadSettings, writeSettings } from './save.js';
 import { perfState, markEvent, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
 import { dom, grabDom, show, setText, setPerfButton, setReverseButtons } from './ui.js';
@@ -245,6 +247,7 @@ function drawPlay(alpha, rawMs, now) {
   render();
   updateHud(camera, innerWidth, innerHeight);
   updateRanchHud();
+  updateMinimap(now, player);
   watchTier(rawMs);
   if (!perfState.enabled) return;
   if (recordFrame(rawMs, renderer, now)) setText(dom.meter, meterText(tier));
@@ -383,6 +386,7 @@ function resize() {
   camera.top = viewH / 2;
   camera.bottom = -viewH / 2;
   camera.updateProjectionMatrix();
+  resizeMinimap();
   needRender = true;
   markEvent('resize');
 }
@@ -498,6 +502,7 @@ function ranchHooks() {
     debris: debrisSpots,
     send: (slot) => trySend(slot),
     breakRanch: breakRanchForTest,
+    minimap: minimapInfo,
   };
 }
 
@@ -512,6 +517,7 @@ function boot() {
   setReverseButtons(settings.reverse);
   makeHud(dom);
   makeRanchHud(dom);
+  makeMinimap(dom.minimap);
   bindPenPanel([dom.btnHarv0, dom.btnHarv1], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
   bindButtons();
   bindLifecycle();

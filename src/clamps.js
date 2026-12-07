@@ -24,6 +24,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 let setColor = null;
 let sprungColor = null;
 
+// Read-only access for the minimap: the clamp slots (state, x, z) and the states it tells apart.
+export const CLAMP_OFF = OFF;
+export const CLAMP_HOLD = HOLD;
+export function clampSlots() {
+  return slots;
+}
+
 export function makeClamps(scene, mats, geos) {
   for (let i = 0; i < C.count; i++) slots.push({ state: OFF, x: 0, z: 0, heading: 0, away: false, uni: -1, uniLife: 0 });
   mesh = new THREE.InstancedMesh(geos.clamp, mats.prop, C.count);
