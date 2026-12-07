@@ -78,6 +78,7 @@ async function checkSize(browser, size) {
   const s1 = await page.evaluate(() => window.__game.state());
   if (!(s1.x > s0.x + 2)) fails.push(`no movement: x ${s0.x.toFixed(2)} -> ${s1.x.toFixed(2)}`);
   else notes.push(`moved x ${s0.x.toFixed(1)}->${s1.x.toFixed(1)}`);
+  await checkAction(page, size, fails, notes);
   await checkSave(page, fails, notes);
   await checkRestarts(page, fails, notes);
   await checkContext(page, fails, notes);
@@ -85,6 +86,20 @@ async function checkSize(browser, size) {
   if (hscroll) fails.push('horizontal scroll');
   await page.screenshot({ path: path.join(out, size.name + '.png') });
   return finish(ctx, size, fails, notes);
+}
+
+// The one action fires a net: Space on keyboards, the action button on touch screens.
+async function checkAction(page, size, fails, notes) {
+  const n0 = await page.evaluate(() => window.__game.hunt().nets);
+  if (size.hasTouch) {
+    const box = await page.locator('#btnAct').boundingBox();
+    if (!box || box.width < 44 || box.height < 44) { fails.push('action button missing or under 44 px: ' + JSON.stringify(box)); return; }
+    await page.tap('#btnAct');
+  } else {
+    await page.keyboard.press('Space');
+  }
+  const ok = await waitFor(page, `window.__game.hunt().nets === ${n0 - 1}`, 5000, 'net fired by action', fails);
+  if (ok) notes.push('action fires net');
 }
 
 // Walk away from the barn, then back in: entering the barn zone must save.

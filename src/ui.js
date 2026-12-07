@@ -4,7 +4,8 @@
 import { t } from './config.js';
 
 const IDS = ['view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
-  'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose'];
+  'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
+  'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings'];
 
 export const dom = {};
 const shown = new Map();
@@ -29,6 +30,7 @@ export function grabDom() {
   setText(dom.creditsBody, t('creditsBody'));
   setText(dom.btnClose, t('close'));
   dom.btnPause.setAttribute('aria-label', t('pauseLabel'));
+  dom.btnAct.setAttribute('aria-label', t('actLabel'));
 }
 
 export function show(el, on) {

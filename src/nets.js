@@ -1,0 +1,136 @@
+// ===== NETS =====
+// Net gun shots and landed nets (GDD 5): a net that catches is spent, a missed
+// net lands and can be picked back up. Fixed pools for both.
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { hitTest, netHit } from './unicorns.js';
+
+const N = CONFIG.net;
+const fly = [];
+const ground = [];
+let mesh = null;
+let pickedUp = 0;
+let spent = 0;
+const tmpM = new THREE.Matrix4();
+
+export function makeNets(scene, mats, geos) {
+  for (let i = 0; i < N.flyPool; i++) fly.push({ on: false, x: 0, z: 0, prevX: 0, prevZ: 0, vx: 0, vz: 0, dist: 0 });
+  for (let i = 0; i < N.groundPool; i++) ground.push({ on: false, x: 0, z: 0 });
+  mesh = new THREE.InstancedMesh(geos.net, mats.prop, N.flyPool + N.groundPool);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.matrixAutoUpdate = false;
+  // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.bogRadius + 20);
+  const c = new THREE.Color(CONFIG.colors.net);
+  for (let i = 0; i < N.flyPool + N.groundPool; i++) mesh.setColorAt(i, c);
+  scene.add(mesh);
+  resetNets();
+}
+
+export function resetNets() {
+  for (const f of fly) f.on = false;
+  for (const g of ground) g.on = false;
+  pickedUp = 0;
+  spent = 0;
+}
+
+// Fires one net from x,z along dir; false when every flying slot is busy.
+// HOT
+export function fireNet(x, z, dirX, dirZ) {
+  for (const f of fly) {
+    if (f.on) continue;
+    f.on = true;
+    f.x = f.prevX = x + dirX * 0.6;
+    f.z = f.prevZ = z + dirZ * 0.6;
+    f.vx = dirX * N.speed;
+    f.vz = dirZ * N.speed;
+    f.dist = 0;
+    return true;
+  }
+  return false;
+}
+
+// HOT
+export function stepNets(dt, pl) {
+  for (const f of fly) {
+    if (!f.on) continue;
+    f.prevX = f.x;
+    f.prevZ = f.z;
+    f.x += f.vx * dt;
+    f.z += f.vz * dt;
+    f.dist += N.speed * dt;
+    const hit = hitTest(f.x, f.z, N.hitPad);
+    if (hit >= 0) {
+      netHit(hit);
+      f.on = false;
+      spent++;
+    } else if (f.dist >= N.range) {
+      land(f);
+    }
+  }
+  const r2 = N.pickupRadius * N.pickupRadius;
+  for (const g of ground) {
+    if (!g.on || (g.x - pl.x) ** 2 + (g.z - pl.z) ** 2 > r2) continue;
+    g.on = false;
+    pickedUp++;
+  }
+}
+
+// HOT
+function land(f) {
+  f.on = false;
+  for (const g of ground) {
+    if (g.on) continue;
+    g.on = true;
+    g.x = f.x;
+    g.z = f.z;
+    return;
+  }
+  // HOT-OK: no free ground slot (pool sized above the net count); fail loudly.
+  throw new Error('ground net pool full');
+}
+
+// Nets walked over since the last call (the caller adds them back to the hand).
+// HOT
+export function takePickedUp() {
+  const n = pickedUp;
+  pickedUp = 0;
+  return n;
+}
+
+// Nets that caught a unicorn since the last refill; refilling restores them.
+export function takeSpent() {
+  const n = spent;
+  spent = 0;
+  return n;
+}
+
+// After loading a save, nets not in hand count as spent until the next barn refill.
+export function setSpent(n) {
+  spent = n;
+}
+
+// Counts for the net conservation invariant.
+export function netCounts() {
+  let flying = 0;
+  let landed = 0;
+  for (const f of fly) if (f.on) flying++;
+  for (const g of ground) if (g.on) landed++;
+  return { flying, landed, spent, pending: pickedUp };
+}
+
+// HOT
+export function drawNets(alpha) {
+  let i = 0;
+  for (const f of fly) {
+    const s = f.on ? 1 : 0;
+    tmpM.makeScale(s, s, s).setPosition(f.prevX + (f.x - f.prevX) * alpha, 1.0, f.prevZ + (f.z - f.prevZ) * alpha);
+    mesh.setMatrixAt(i++, tmpM);
+  }
+  for (const g of ground) {
+    const s = g.on ? 1 : 0;
+    tmpM.makeScale(s, s * 0.15, s).setPosition(g.x, 0.08, g.z);
+    mesh.setMatrixAt(i++, tmpM);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}

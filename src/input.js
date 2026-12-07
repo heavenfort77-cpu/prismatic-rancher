@@ -9,13 +9,16 @@ const KEYS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   ShiftLeft: 'run', ShiftRight: 'run',
 };
+// Keys that press the one action (fire a net, or one mash tap while tying).
+const ACTION_KEYS = { Space: true, KeyE: true, KeyF: true };
 
 export const input = {
   up: false, down: false, left: false, right: false, run: false,
   moveX: 0, moveZ: 0, running: false,
   aimActive: false, aimX: 0, aimZ: 0,
   mouseActive: false, mouseNdcX: 0, mouseNdcY: 0,
-  bot: { active: false, x: 0, z: 0, run: false },
+  actions: 0,
+  bot: { active: false, x: 0, z: 0, run: false, aimX: 0, aimZ: 0 },
 };
 
 const sticks = {
@@ -24,7 +27,12 @@ const sticks = {
 };
 let enabled = false;
 
-export function bindInput(canvas, leftEl, rightEl) {
+export function bindInput(canvas, leftEl, rightEl, actionBtn) {
+  actionBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (enabled) input.actions++;
+  });
   sticks.left.el = leftEl;
   sticks.left.knob = leftEl.firstElementChild;
   sticks.right.el = rightEl;
@@ -45,6 +53,11 @@ export function setInputEnabled(on) {
 }
 
 function onKey(e) {
+  if (ACTION_KEYS[e.code]) {
+    if (enabled) e.preventDefault();
+    if (enabled && e.type === 'keydown' && !e.repeat) input.actions++;
+    return;
+  }
   const action = KEYS[e.code];
   if (!action || e.altKey || e.ctrlKey || e.metaKey) return;
   if (enabled) e.preventDefault();
@@ -53,7 +66,11 @@ function onKey(e) {
 
 function onDown(e) {
   if (!enabled) return;
-  if (e.pointerType === 'mouse') { onMouse(e); return; }
+  if (e.pointerType === 'mouse') {
+    onMouse(e);
+    if (e.button === 0) input.actions++;
+    return;
+  }
   const st = e.clientX < innerWidth / 2 ? sticks.left : sticks.right;
   if (st.id !== -1) return;
   st.id = e.pointerId;
@@ -100,7 +117,16 @@ function resetStick(st) {
   showStick(st, false);
 }
 
+// Presses since the last logic step; reading them clears the count.
+// HOT
+export function takeActions() {
+  const n = input.actions;
+  input.actions = 0;
+  return n;
+}
+
 export function releaseAll() {
+  input.actions = 0;
   input.up = input.down = input.left = input.right = input.run = false;
   resetStick(sticks.left);
   resetStick(sticks.right);
@@ -155,4 +181,8 @@ export function readInput() {
   input.aimActive = Math.hypot(rs.x, rs.y) > I.deadZone;
   input.aimX = rs.x;
   input.aimZ = rs.y;
+  if (!b.active || (b.aimX === 0 && b.aimZ === 0)) return;
+  input.aimActive = true;
+  input.aimX = b.aimX;
+  input.aimZ = b.aimZ;
 }

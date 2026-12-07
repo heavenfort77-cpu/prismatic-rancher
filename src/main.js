@@ -7,16 +7,27 @@
 // save.js      loadSave(), writeSave(), clearSave()
 // perf.js      markEvent() HOT, recordFrame() HOT, resetPerf(), judge(), meterText(), gpuBegin()/gpuEnd() HOT, longFrames()
 // ui.js        grabDom(), show(), setText() HOT, setPerfButton()
+// unicorns.js  makeUnicorns(), resetUnicorns(), spawnAt(), stepUnicorns() HOT, netHit(), hitTest() HOT, nearestTangled() HOT, addTaps() HOT, drawUnicorns() HOT
+// trails.js    makeTrails(), clearTrails(), dropTrail() HOT
+// nets.js      makeNets(), resetNets(), fireNet() HOT, stepNets() HOT, takePickedUp(), drawNets() HOT
+// hunt.js      hunt, resetHunt(), huntSave(), stepHunt() HOT, deliverAtBarn(), makeCart(), drawCart() HOT, checkInvariants()
+// hud.js       makeHud(), updateHud() HOT (net pips, cart slots, struggle meter, track pings)
 // main.js      boot(), newRun(), continueRun(), scenes {loading, title, play, pause}, setScene(), frame() HOT, tick() HOT
-// Test hook, only with ?test: window.__game = { newRun, continueRun, scene(), state(), stats(), bot(x, z, run),
-//   botOff(), setTier(name), longFrames(), judgeRunner() }. All read-only except bot and setTier.
+// Test hook, only with ?test: window.__game = { newRun, continueRun, scene(), state(), stats(), bot(x, z, run, aimX, aimZ),
+//   botOff(), action(n), setTier(name), fast(n), spawnAt(x, z, color, big), unicorns(), hunt(), violations(),
+//   netsLanded(), breakInvariant(), longFrames(), judgeRunner() }. Writers: bot, action, setTier, fast, spawnAt, breakInvariant.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
 import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
-import { input, bindInput, setInputEnabled, readInput } from './input.js';
+import { input, bindInput, setInputEnabled, readInput, takeActions } from './input.js';
+import { makeUnicorns, resetUnicorns, spawnAt, stepUnicorns, drawUnicorns, unicornInfo } from './unicorns.js';
+import { makeTrails, clearTrails } from './trails.js';
+import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
+import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
+import { makeHud, updateHud } from './hud.js';
 import { loadSave, writeSave, clearSave } from './save.js';
 import { perfState, markEvent, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
 import { dom, grabDom, show, setText, setPerfButton } from './ui.js';
@@ -42,23 +53,30 @@ let slowTime = 0;
 let slowFrames = 0;
 let slowFor = 0;
 let sceneNodes = 0;
+let testMode = false;
+let testSpeed = 1;
 
 // A fresh run: new state object, kept meshes reset explicitly.
 function newRun() {
   clearSave();
-  startRun(CONFIG.player.spawnX, CONFIG.player.spawnZ);
+  startRun(CONFIG.player.spawnX, CONFIG.player.spawnZ, null);
 }
 
 // Continues from the save, or starts fresh when there is none.
 function continueRun() {
   const s = loadSave();
-  if (s) startRun(s.x, s.z);
-  else startRun(CONFIG.player.spawnX, CONFIG.player.spawnZ);
+  if (s) startRun(s.x, s.z, s);
+  else startRun(CONFIG.player.spawnX, CONFIG.player.spawnZ, null);
 }
 
-function startRun(x, z) {
+// Kept pools and meshes are reset explicitly: player, unicorns, nets, trails, hunt.
+function startRun(x, z, save) {
   game = { t: 0, player, wasAtBarn: true };
   resetPlayer(player, x, z);
+  resetUnicorns();
+  resetNets();
+  clearTrails();
+  resetHunt(save);
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
   setScene('play');
@@ -94,6 +112,7 @@ const scenes = {
     enter() {
       setInputEnabled(true);
       show(dom.btnPause, true);
+      show(dom.hud, true);
       show(dom.meter, perfState.enabled);
       resetPerf(renderer);
     },
@@ -102,6 +121,7 @@ const scenes = {
     exit() {
       setInputEnabled(false);
       show(dom.btnPause, false);
+      show(dom.hud, false);
       show(dom.meter, false);
     },
   },
@@ -136,18 +156,37 @@ function stepPlay(dt) {
   }
   stepPlayer(player, input, ax, az, dt);
   updateStreaming(player.x, player.z);
-  const here = atBarn();
-  if (here && !game.wasAtBarn) writeSave(game);
-  game.wasAtBarn = here;
+  stepHunt(dt, player, takeActions());
+  stepNets(dt, player);
+  stepUnicorns(dt, player);
+  stepBarn();
+  if (testMode) checkInvariants(player);
   game.t += dt;
+}
+
+// Entering the barn saves; being at the barn unloads the cart and refills nets.
+// HOT
+function stepBarn() {
+  const here = atBarn();
+  const changed = here && deliverAtBarn();
+  if ((here && !game.wasAtBarn) || changed) save();
+  game.wasAtBarn = here;
+}
+
+function save() {
+  if (game) writeSave(game, huntSave());
 }
 
 // HOT
 function drawPlay(alpha, rawMs, now) {
   drawPlayer(player, alpha);
+  drawCart(player.mesh);
+  drawUnicorns(alpha);
+  drawNets(alpha);
   camera.position.x = player.mesh.position.x;
   camera.position.z = player.mesh.position.z;
   render();
+  updateHud(camera, innerWidth, innerHeight);
   watchTier(rawMs);
   if (!perfState.enabled) return;
   if (recordFrame(rawMs, renderer, now)) setText(dom.meter, meterText(tier));
@@ -203,14 +242,15 @@ function tick(now) {
   const rawMs = last ? now - last : STEP * 1000;
   last = now;
   const dt = Math.min(rawMs / 1000, CONFIG.loop.dtMax);
-  acc += dt;
+  acc += dt * testSpeed;
+  const maxSteps = CONFIG.loop.maxStepsPerFrame * testSpeed;
   let n = 0;
-  while (acc >= STEP && n < CONFIG.loop.maxStepsPerFrame) {
+  while (acc >= STEP && n < maxSteps) {
     scene.step(STEP);
     acc -= STEP;
     n++;
   }
-  if (n === CONFIG.loop.maxStepsPerFrame) acc = 0;
+  if (n === maxSteps) acc = 0;
   scene.draw(acc / STEP, rawMs, now);
 }
 
@@ -235,6 +275,10 @@ function buildScene() {
   const mats = makeMaterials();
   const geos = makeGeometries();
   makeWorld(world3, mats, geos);
+  makeTrails(world3, mats, geos);
+  makeUnicorns(world3, mats, geos);
+  makeNets(world3, mats, geos);
+  makeCart(world3, mats, geos);
   const barn = new THREE.Mesh(geos.barn, mats.solid);
   barn.matrixAutoUpdate = false;
   world3.add(barn);
@@ -313,10 +357,10 @@ function bindLifecycle() {
     last = 0;
     acc = 0;
     if (!document.hidden) return;
-    if (game) writeSave(game);
+    save();
     if (sceneName === 'play') setScene('pause');
   });
-  addEventListener('pagehide', () => { if (game) writeSave(game); });
+  addEventListener('pagehide', save);
   dom.view.addEventListener('webglcontextlost', () => {
     contextLost = true;
     markEvent('context');
@@ -337,8 +381,18 @@ function bindTestHook() {
     continueRun,
     scene: () => sceneName,
     state: () => ({ scene: sceneName, x: player.x, z: player.z, ring: ringAt(player.x, player.z), tier, t: game ? game.t : 0, world: worldStats(), props: propCount(), saved: !!loadSave() }),
-    stats: () => ({ ...perfState, memory: { ...renderer.info.memory }, programCount: renderer.info.programs.length, sceneNodes, matrixNodesPerFrame: 2, heapBytes: performance.memory ? performance.memory.usedJSHeapSize : -1 }),
-    bot: (x, z, run) => { input.bot.active = true; input.bot.x = x; input.bot.z = z; input.bot.run = !!run; },
+    stats: () => ({ ...perfState, memory: { ...renderer.info.memory }, programCount: renderer.info.programs.length, sceneNodes, matrixNodesPerFrame: 3, heapBytes: performance.memory ? performance.memory.usedJSHeapSize : -1 }),
+    bot: (x, z, run, aimX, aimZ) => {
+      Object.assign(input.bot, { active: true, x, z, run: !!run, aimX: aimX || 0, aimZ: aimZ || 0 });
+    },
+    action: (n) => { input.actions += n || 1; },
+    fast: (n) => { testSpeed = Math.max(1, n | 0); },
+    spawnAt: (x, z, color, big) => spawnAt(x, z, color, !!big),
+    unicorns: unicornInfo,
+    hunt: () => ({ nets: hunt.nets, cart: hunt.cartCount, capacity: hunt.capacity, tieTarget: hunt.tieTarget, delivered: hunt.deliveredTotal, big: hunt.bigDelivered, facing: player.facing }),
+    violations: () => violations.slice(),
+    netsLanded: () => netCounts().landed,
+    breakInvariant: breakInvariantForTest,
     botOff: () => { input.bot.active = false; },
     setTier: (name) => { tierLocked = true; setTier(name); },
     longFrames,
@@ -352,14 +406,16 @@ function boot() {
   document.documentElement.style.setProperty('--stick-r', CONFIG.input.stickRadius + 'px');
   makeRenderer();
   buildScene();
-  bindInput(dom.view, dom.stickL, dom.stickR);
+  bindInput(dom.view, dom.stickL, dom.stickR, dom.btnAct);
+  makeHud(dom);
   bindButtons();
   bindLifecycle();
   const lock = params.get('tier');
   if (lock === 'low' || lock === 'medium') { tier = lock; tierLocked = true; }
   perfState.enabled = params.get('perf') === '1';
   setPerfButton(perfState.enabled);
-  if (params.has('test')) bindTestHook();
+  testMode = params.has('test');
+  if (testMode) bindTestHook();
   resize();
   setScene('loading');
   requestAnimationFrame(frame);

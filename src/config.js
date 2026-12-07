@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; an unknown version starts a new game.
-    version: 1,
+    // Save format version; version 1 saves are migrated, unknown versions start fresh.
+    version: 2,
   }),
 
   perf: Object.freeze({
@@ -164,6 +164,154 @@ export const CONFIG = Object.freeze({
     lookBackMs: 200,
   }),
 
+  rarity: Object.freeze({
+    // Body felt colours, commonest first (GLOSSARY: colour rarity).
+    colors: Object.freeze(['#e8475f', '#f7a531', '#f4dd4a', '#6cc24a', '#46a8e0', '#4b4fc4', '#9a5fd6', '#f59ac4', '#26222b', '#efe6d2', '#c9ced6', '#e8b83a']),
+    // Rarity step shown on the pip (black and bone-white are equal, step 9).
+    steps: Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11]),
+    // First off-rainbow index: pips for these use the gem shape.
+    gemFrom: 7,
+    // Spawn weights in Frosting Meadows, one per colour (pink only, and rarely).
+    meadowWeights: Object.freeze([30, 22, 16, 12, 8, 6, 4, 0.6, 0, 0, 0, 0]),
+    // Spawn weights in Syrup Bog (pink and bone-white grow here, GDD 7).
+    bogWeights: Object.freeze([18, 16, 14, 12, 10, 8, 6, 2, 0, 1.2, 0, 0]),
+    // Flee speed gain per rarity step (GDD 6: rarer flees a little sooner).
+    fleePerStep: 0.04,
+    // Cap on any rarity speed multiplier (owner rule: about 1.4x at the peak).
+    maxMult: 1.4,
+  }),
+
+  unicorn: Object.freeze({
+    // Unicorns that can exist at once (fixed pool, built at load).
+    pool: 12,
+    // Unicorns kept alive in Frosting Meadows around the player.
+    meadowTarget: 5,
+    // Unicorns kept alive in Syrup Bog around the player.
+    bogTarget: 6,
+    // Seconds between spawn checks.
+    spawnEvery: 1.0,
+    // Nearest spawn distance from the player (off screen on every layout).
+    spawnMin: 34,
+    // Farthest spawn distance from the player.
+    spawnMax: 46,
+    // Distance at which a free-roaming unicorn is returned to the pool.
+    despawnDist: 64,
+    // No spawns within this radius of the barn.
+    barnClear: 24,
+    // Body radius for collision and net hits.
+    radius: 0.6,
+    // Chance a bog unicorn is a big type (needs 2 nets, GDD 5).
+    bigChanceBog: 0.2,
+    // Size of a big type relative to normal.
+    bigScale: 1.6,
+    // Speed multiplier for big types.
+    bigSpeed: 0.85,
+    // Wander walking speed.
+    wanderSpeed: 1.1,
+    // Shortest wander leg, seconds.
+    wanderMin: 2,
+    // Longest wander leg, seconds.
+    wanderMax: 5,
+    // Shortest idle pause, seconds.
+    idleMin: 1,
+    // Longest idle pause, seconds.
+    idleMax: 3,
+    // Flee speed in Frosting Meadows (GDD 4: meadow unicorns are slow).
+    fleeMeadow: 5.6,
+    // Flee speed in Syrup Bog.
+    fleeBog: 6.2,
+    // Seconds a unicorn keeps fleeing before it may calm down.
+    fleeTime: 4,
+    // Distance from the player beyond which a fleeing unicorn calms down.
+    calmDist: 22,
+    // Turn rate toward the wanted heading, radians per second.
+    turnRate: 6,
+  }),
+
+  aware: Object.freeze({
+    // Noise ring radius while walking (GDD 5: walking is quiet).
+    noiseWalk: 2.0,
+    // Noise ring radius while running.
+    noiseRun: 9.0,
+    // Sight cone range.
+    sightRange: 9,
+    // Sight cone half-angle, degrees.
+    sightHalfDeg: 55,
+    // The "!" tell before bolting, seconds (owner rule: at least 0.4 s).
+    tell: 0.5,
+    // Seconds a unicorn stays wary after breaking free (GDD 5).
+    waryTime: 25,
+  }),
+
+  net: Object.freeze({
+    // Nets per trip (upgrade later with Horn-Shrapnel, GDD 5).
+    count: 6,
+    // Net flight speed.
+    speed: 20,
+    // Net flight range before it lands.
+    range: 14,
+    // Seconds between shots.
+    cooldown: 0.35,
+    // Extra hit radius around a unicorn's body.
+    hitPad: 0.45,
+    // Distance at which a landed net is picked back up.
+    pickupRadius: 1.3,
+    // Nets in flight at once (pool).
+    flyPool: 4,
+    // Landed nets kept on the ground (pool; never fewer than count).
+    groundPool: 8,
+    // Tangle window for the commonest colour, seconds.
+    window: 6.0,
+    // Tangle window lost per rarity step, seconds (rarer breaks free sooner).
+    windowPerStep: 0.16,
+    // Seconds a big type stays slowed after one net, waiting for the second.
+    bigSlowTime: 2.2,
+    // Speed multiplier of a big type slowed by one net.
+    bigSlowSpeed: 0.35,
+  }),
+
+  tie: Object.freeze({
+    // Distance from a tangled unicorn at which tying works.
+    range: 2.0,
+    // Struggle meter filled by one tap.
+    tapFill: 0.085,
+    // Meter drained per second by the commonest colour.
+    drain: 0.15,
+    // Extra drain per second per rarity step.
+    drainPerStep: 0.02,
+    // Drain multiplier for big types.
+    bigDrain: 1.35,
+  }),
+
+  cart: Object.freeze({
+    // Haul cart capacity at the start (upgrades raise it).
+    capacity: 2,
+    // Distance the cart trails behind the player.
+    follow: 1.5,
+    // Cart box size.
+    size: 0.9,
+  }),
+
+  trail: Object.freeze({
+    // Trail marks kept at once (pool; oldest is reused).
+    pool: 360,
+    // Distance walked between marks while wandering.
+    wanderGap: 1.0,
+    // Distance between marks while fleeing (skid marks).
+    fleeGap: 0.6,
+    // Mark radius.
+    size: 0.22,
+  }),
+
+  ping: Object.freeze({
+    // Range in which an off-screen unicorn shows a track ping.
+    range: 48,
+    // Most pings shown at once.
+    max: 5,
+    // Ping inset from the screen edge, CSS px.
+    inset: 30,
+  }),
+
   colors: Object.freeze({
     // Frosting Meadows ground (pink frosting).
     meadow: '#f4bcd2',
@@ -191,6 +339,12 @@ export const CONFIG = Object.freeze({
     stalk: Object.freeze(['#6cc24a', '#9bd65b', '#f28fb0', '#f4dd4a']),
     // Toffee mud pool.
     mud: '#5e3518',
+    // The "!" tell marker.
+    tell: '#fff36b',
+    // Net in flight, landed and wrapped around a unicorn.
+    net: '#ffffff',
+    // Haul cart.
+    cart: '#8a5a2b',
     // Hemisphere light, sky side.
     sky: '#fff4fa',
     // Hemisphere light, ground side.
@@ -231,6 +385,8 @@ export const CONFIG = Object.freeze({
     error: 'Something broke',
     // Pause button label for screen readers.
     pauseLabel: 'Pause',
+    // Action button label for screen readers (fires a net, or mashes to tie).
+    actLabel: 'Net or tie',
     // Credits button and heading.
     credits: 'Credits',
     // Close button on the credits panel.

@@ -1,0 +1,357 @@
+// ===== UNICORNS =====
+// Fixed pool of wild unicorns (box placeholders): spawn around the player,
+// wander, notice by noise and sight, "!" tell, flee, tangle, break free, wary.
+// Every field is reset on spawn and on free; nothing is created during play.
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { collide, ringAt, RING_MEADOW, RING_BOG } from './world.js';
+import { dropTrail } from './trails.js';
+
+const U = CONFIG.unicorn;
+const A = CONFIG.aware;
+const NET = CONFIG.net;
+const RAR = CONFIG.rarity;
+export const FREE = 0;
+export const WANDER = 1;
+export const IDLE = 2;
+export const ALERT = 3;
+export const FLEE = 4;
+export const SLOWED = 5;
+export const TANGLED = 6;
+const SIGHT_COS = Math.cos((A.sightHalfDeg * Math.PI) / 180);
+
+export const pool = [];
+const colors = RAR.colors.map((hex) => new THREE.Color(hex));
+let bodies = null;
+let tells = null;
+let rings = null;
+let spawnTimer = 0;
+// Bolts that came without a full tell (fairness rule: at least 0.4 s); must stay 0.
+export const fairness = { badBolts: 0 };
+const tmpM = new THREE.Matrix4();
+const tmpQ = new THREE.Quaternion();
+const tmpP = new THREE.Vector3();
+const tmpS = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+function makeUnicorn(i) {
+  return { i, state: FREE, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, want: 0, color: 0, big: false, ring: 0,
+    timer: 0, wary: 0, window: 0, windowMax: 0, meter: 0, netHits: 0, trailAcc: 0, tellTime: 0 };
+}
+
+// Clears every field a previous life could leave behind.
+function resetFields(u) {
+  u.state = FREE;
+  u.x = u.z = u.prevX = u.prevZ = 0;
+  u.heading = u.prevHeading = u.want = 0;
+  u.color = 0;
+  u.big = false;
+  u.ring = 0;
+  u.timer = u.wary = u.window = u.windowMax = u.meter = 0;
+  u.netHits = 0;
+  u.trailAcc = 0;
+  u.tellTime = 0;
+}
+
+function instanced(scene, geo, mat) {
+  const m = new THREE.InstancedMesh(geo, mat, U.pool);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.matrixAutoUpdate = false;
+  for (let i = 0; i < U.pool; i++) m.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
+  // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
+  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.bogRadius + 20);
+  scene.add(m);
+  return m;
+}
+
+export function makeUnicorns(scene, mats, geos) {
+  for (let i = 0; i < U.pool; i++) pool.push(makeUnicorn(i));
+  bodies = instanced(scene, geos.unicorn, mats.prop);
+  tells = instanced(scene, geos.tell, mats.prop);
+  rings = instanced(scene, geos.netRing, mats.prop);
+  const white = new THREE.Color(CONFIG.colors.net);
+  const tellC = new THREE.Color(CONFIG.colors.tell);
+  for (let i = 0; i < U.pool; i++) {
+    bodies.setColorAt(i, colors[0]);
+    tells.setColorAt(i, tellC);
+    rings.setColorAt(i, white);
+  }
+}
+
+export function resetUnicorns() {
+  for (const u of pool) resetFields(u);
+  spawnTimer = 0;
+  fairness.badBolts = 0;
+}
+
+function pickColor(ring) {
+  const w = ring === RING_BOG ? RAR.bogWeights : RAR.meadowWeights;
+  let total = 0;
+  for (let i = 0; i < w.length; i++) total += w[i];
+  let r = Math.random() * total;
+  for (let i = 0; i < w.length; i++) {
+    r -= w[i];
+    if (r < 0) return i;
+  }
+  return 0;
+}
+
+// Brings a pooled unicorn to life. Used by spawning and by the test hook.
+export function spawnAt(x, z, color, big) {
+  let u = null;
+  for (const c of pool) if (c.state === FREE) { u = c; break; }
+  if (!u) return -1;
+  resetFields(u);
+  u.x = u.prevX = x;
+  u.z = u.prevZ = z;
+  u.heading = u.prevHeading = u.want = Math.random() * Math.PI * 2;
+  u.ring = ringAt(x, z);
+  u.color = color;
+  u.big = big;
+  u.state = IDLE;
+  u.timer = U.idleMin;
+  bodies.setColorAt(u.i, colors[color]);
+  bodies.instanceColor.needsUpdate = true;
+  return u.i;
+}
+
+function rarityMult(u) {
+  return Math.min(RAR.maxMult, 1 + RAR.steps[u.color] * RAR.fleePerStep) * (u.big ? U.bigSpeed : 1);
+}
+
+// HOT
+function trySpawn(pl) {
+  const ring = ringAt(pl.x, pl.z);
+  const target = ring === RING_MEADOW ? U.meadowTarget : ring === RING_BOG ? U.bogTarget : 0;
+  let active = 0;
+  for (const u of pool) if (u.state !== FREE) active++;
+  if (active >= target) return;
+  for (let tries = 0; tries < 4; tries++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = U.spawnMin + Math.random() * (U.spawnMax - U.spawnMin);
+    const x = pl.x + Math.cos(a) * d;
+    const z = pl.z + Math.sin(a) * d;
+    const r = Math.hypot(x, z);
+    if (r < U.barnClear || r > CONFIG.world.bogRadius - 6) continue;
+    const sr = ringAt(x, z);
+    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog);
+    return;
+  }
+}
+
+// HOT
+export function stepUnicorns(dt, pl) {
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnTimer = U.spawnEvery;
+    trySpawn(pl);
+  }
+  for (const u of pool) if (u.state !== FREE) stepOne(u, dt, pl);
+}
+
+// HOT
+function stepOne(u, dt, pl) {
+  u.prevX = u.x;
+  u.prevZ = u.z;
+  u.prevHeading = u.heading;
+  u.wary = Math.max(0, u.wary - dt);
+  const dx = pl.x - u.x;
+  const dz = pl.z - u.z;
+  const d = Math.hypot(dx, dz);
+  if (u.state === WANDER || u.state === IDLE) {
+    if (notices(u, dx, dz, d, pl.running)) startAlert(u);
+    else wander(u, dt);
+  } else if (u.state === ALERT) {
+    u.timer -= dt;
+    u.tellTime += dt;
+    u.want = Math.atan2(-dx, -dz);
+    turn(u, dt);
+    if (u.timer <= 0) startFlee(u);
+  } else if (u.state === FLEE || u.state === SLOWED) {
+    flee(u, dt, dx, dz, d);
+  } else if (u.state === TANGLED) {
+    stepTangled(u, dt);
+  }
+  if (u.state !== FREE && u.state !== TANGLED && d > U.despawnDist) resetFields(u);
+}
+
+// Noise ring (running is loud, walking quiet) or the sight cone ahead (GDD 5).
+// HOT
+function notices(u, dx, dz, d, running) {
+  if (d < (running ? A.noiseRun : A.noiseWalk)) return true;
+  if (d > A.sightRange || d === 0) return false;
+  const fx = -Math.sin(u.heading);
+  const fz = -Math.cos(u.heading);
+  return (fx * dx + fz * dz) / d > SIGHT_COS;
+}
+
+function startAlert(u) {
+  u.state = ALERT;
+  u.timer = A.tell;
+  u.tellTime = 0;
+}
+
+function startFlee(u) {
+  if (u.tellTime < Math.min(0.4, A.tell) - 1e-6) fairness.badBolts++;
+  u.state = FLEE;
+  u.timer = U.fleeTime;
+}
+
+// HOT
+function wander(u, dt) {
+  u.timer -= dt;
+  if (u.timer <= 0) {
+    const walking = u.state === IDLE;
+    u.state = walking ? WANDER : IDLE;
+    u.timer = walking ? U.wanderMin + Math.random() * (U.wanderMax - U.wanderMin) : U.idleMin + Math.random() * (U.idleMax - U.idleMin);
+    u.want = u.heading + (Math.random() - 0.5) * 2.4;
+  }
+  if (u.state !== WANDER) return;
+  const r = Math.hypot(u.x, u.z);
+  if (r > CONFIG.world.bogRadius - 8) u.want = Math.atan2(u.x, u.z);
+  turn(u, dt);
+  move(u, dt, U.wanderSpeed * (u.big ? U.bigSpeed : 1), CONFIG.trail.wanderGap);
+}
+
+// HOT
+function flee(u, dt, dx, dz, d) {
+  u.timer -= dt;
+  if (u.state === SLOWED && u.timer <= 0) {
+    u.state = FLEE;
+    u.netHits = 0;
+    u.timer = U.fleeTime;
+  }
+  if (u.state === FLEE && u.timer <= 0 && d > U.calmDist) {
+    u.state = WANDER;
+    u.timer = U.wanderMin;
+    return;
+  }
+  const r = Math.hypot(u.x, u.z) || 1;
+  const edge = Math.max(0, (r - (CONFIG.world.bogRadius - 14)) / 8);
+  const ax = (d > 0 ? -dx / d : 0) - (u.x / r) * edge;
+  const az = (d > 0 ? -dz / d : 0) - (u.z / r) * edge;
+  u.want = Math.atan2(-ax, -az);
+  turn(u, dt);
+  const base = u.ring === RING_BOG ? U.fleeBog : U.fleeMeadow;
+  const slow = u.state === SLOWED ? NET.bigSlowSpeed : 1;
+  move(u, dt, base * rarityMult(u) * slow, CONFIG.trail.fleeGap);
+}
+
+// HOT
+function stepTangled(u, dt) {
+  u.window -= dt;
+  u.meter = Math.max(0, u.meter - tieDrain(u) * dt);
+  if (u.window > 0) return;
+  u.state = FLEE;
+  u.timer = U.fleeTime;
+  u.wary = A.waryTime;
+  u.netHits = 0;
+  u.meter = 0;
+  u.window = 0;
+}
+
+export function tieDrain(u) {
+  const T = CONFIG.tie;
+  return (T.drain + RAR.steps[u.color] * T.drainPerStep) * (u.big ? T.bigDrain : 1);
+}
+
+// HOT
+function turn(u, dt) {
+  let d = u.want - u.heading;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  const max = U.turnRate * dt;
+  u.heading += Math.max(-max, Math.min(max, d));
+}
+
+// HOT
+function move(u, dt, speed, gap) {
+  const step = speed * dt;
+  u.x += -Math.sin(u.heading) * step;
+  u.z += -Math.cos(u.heading) * step;
+  collide(u, U.radius * (u.big ? U.bigScale : 1));
+  u.trailAcc += step;
+  if (u.trailAcc < gap) return;
+  u.trailAcc = 0;
+  dropTrail(u.x, u.z, colors[u.color]);
+}
+
+// A net reached unicorn i: big types slow on the first net, tangle on the second.
+export function netHit(i) {
+  const u = pool[i];
+  u.netHits++;
+  if (u.big && u.netHits < 2) {
+    u.state = SLOWED;
+    u.timer = NET.bigSlowTime;
+    return;
+  }
+  u.state = TANGLED;
+  u.windowMax = Math.max(1, NET.window - RAR.steps[u.color] * NET.windowPerStep);
+  u.window = u.windowMax;
+  u.meter = 0;
+}
+
+// Index of a live, untangled unicorn whose body touches x,z (plus pad), or -1.
+// HOT
+export function hitTest(x, z, pad) {
+  for (const u of pool) {
+    if (u.state === FREE || u.state === TANGLED) continue;
+    const r = U.radius * (u.big ? U.bigScale : 1) + pad;
+    const dx = u.x - x;
+    const dz = u.z - z;
+    if (dx * dx + dz * dz < r * r) return u.i;
+  }
+  return -1;
+}
+
+// HOT
+export function nearestTangled(x, z, range) {
+  let best = -1;
+  let bestD = range * range;
+  for (const u of pool) {
+    if (u.state !== TANGLED) continue;
+    const d2 = (u.x - x) ** 2 + (u.z - z) ** 2;
+    if (d2 <= bestD) { bestD = d2; best = u.i; }
+  }
+  return best;
+}
+
+// Adds taps to unicorn i's struggle meter; true when it is tied (then it leaves the pool).
+// HOT
+export function addTaps(i, taps) {
+  const u = pool[i];
+  u.meter = Math.min(1, u.meter + taps * CONFIG.tie.tapFill);
+  if (u.meter < 1) return false;
+  resetFields(u);
+  return true;
+}
+
+// HOT
+export function drawUnicorns(alpha) {
+  for (const u of pool) {
+    const x = u.prevX + (u.x - u.prevX) * alpha;
+    const z = u.prevZ + (u.z - u.prevZ) * alpha;
+    const s = u.state === FREE ? 0 : u.big ? U.bigScale : 1;
+    let dh = u.heading - u.prevHeading;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    tmpQ.setFromAxisAngle(UP, u.prevHeading + dh * alpha);
+    bodies.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 0, z), tmpQ, tmpS.set(s, s, s)));
+    const ts = u.state === ALERT ? 1 : 0;
+    tells.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 2.6 * Math.max(s, 1), z), tmpQ.identity(), tmpS.set(ts, ts, ts)));
+    rings.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 1.4 * Math.max(s, 1), z), tmpQ, tmpS.setScalar(ringScale(u, s))));
+  }
+  bodies.instanceMatrix.needsUpdate = true;
+  tells.instanceMatrix.needsUpdate = true;
+  rings.instanceMatrix.needsUpdate = true;
+}
+
+// The net ring shrinks as the tangle window runs out: the tell before a break-free.
+function ringScale(u, s) {
+  if (u.state === SLOWED) return 0.7 * s;
+  if (u.state !== TANGLED) return 0;
+  return (0.55 + 0.6 * (u.window / u.windowMax)) * s;
+}
+
+// Read-only snapshot for tests (allocates; never called by the game).
+export function unicornInfo() {
+  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring }));
+}

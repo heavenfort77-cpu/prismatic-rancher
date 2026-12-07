@@ -1,14 +1,22 @@
 // Bot perf test (perf skill section 2.3), default tier medium, laptop size (desktop is master).
 // Usage: node tools/bot-perf.cjs dist/index.html [--gpu]
-// Hub: the barn. Heavy: the meadow/bog boundary, running along it so chunks stream
-// all the time (both rings' props loaded). Settle 6 s, time 20 s, by game time.
-// Heavy scene is visited 3 times; GPU memory counts and the GC'd JS heap must stay flat.
+// Hub: the barn. Heavy (Batch 2a): hunting along the meadow/bog boundary: running so
+// chunks stream, firing nets all the time (picking up the misses), unicorns spawning,
+// fleeing, tangling and dropping trails. Settle 6 s, time 20 s, by game time.
+// Heavy scene is visited 10 times (memory soak); GPU memory counts must stay flat and the
+// GC'd JS heap may not grow past the limit between visit 2 and visit 10.
 // Without --gpu this runs on a software GPU: counts and correctness gate, fps does NOT.
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
 const realGpu = process.argv.includes('--gpu');
+// --heapdiff: heap snapshots after visit 2 and the last visit, diffed by object type (finds a leak's cause).
+// A snapshot freezes the page for a few hundred ms: long frames in --heapdiff runs come from it.
+const heapDiff = process.argv.includes('--heapdiff');
+const snaps = [];
+// --visits N: heavy visits for the soak (default 10).
+const VISITS = Number((process.argv.find((a) => a.startsWith('--visits=')) || '--visits=10').split('=')[1]);
 const SOFT = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'];
 const ARGS = [...(realGpu ? GPU : SOFT), '--enable-precise-memory-info', '--js-flags=--expose-gc'];
@@ -42,7 +50,9 @@ async function runPhase(page, mode) {
     const r = Math.hypot(s.x, s.z) || 1;
     if (mode === 'heavy') {
       const pull = (BOUNDARY - r) * 0.05;
-      await page.evaluate(([x, z]) => window.__game.bot(x, z, true), [-s.z / r + (s.x / r) * pull, s.x / r + (s.z / r) * pull]);
+      const ax = -s.z / r + (s.x / r) * pull;
+      const az = s.x / r + (s.z / r) * pull;
+      await page.evaluate(([x, z]) => { window.__game.bot(x, z, true, x, z); window.__game.action(1); }, [ax, az]);
     } else {
       await page.evaluate(([t]) => window.__game.bot(Math.cos(t * 0.6), Math.sin(t * 0.6), false), [s.t]);
     }
@@ -71,6 +81,53 @@ function gateCounts(name, st, P) {
   if (st.worst > P.maxWorstMs) fails.push(`${name}: worst ${st.worst.toFixed(0)} > ${P.maxWorstMs}`);
 }
 
+// Takes a heap snapshot over CDP and sums count and self size per (type, name).
+async function heapSummary(pg) {
+  const cdp = await pg.context().newCDPSession(pg);
+  let json = '';
+  cdp.on('HeapProfiler.addHeapSnapshotChunk', (e) => { json += e.chunk; });
+  await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+  await cdp.detach();
+  const snap = JSON.parse(json);
+  const f = snap.snapshot.meta.node_fields;
+  const types = snap.snapshot.meta.node_types[0];
+  const nf = f.length;
+  const iT = f.indexOf('type');
+  const iN = f.indexOf('name');
+  const iS = f.indexOf('self_size');
+  const sum = new Map();
+  for (let i = 0; i < snap.nodes.length; i += nf) {
+    const key = types[snap.nodes[i + iT]] + ':' + String(snap.strings[snap.nodes[i + iN]]).slice(0, 60);
+    const e = sum.get(key) || { n: 0, size: 0 };
+    e.n++;
+    e.size += snap.nodes[i + iS];
+    sum.set(key, e);
+  }
+  return sum;
+}
+
+function printDiff(a, b) {
+  const rows = [];
+  for (const [k, e] of b) {
+    const o = a.get(k) || { n: 0, size: 0 };
+    if (e.size - o.size > (k.startsWith('native') ? 400 : 2000)) rows.push([k, e.n - o.n, e.size - o.size]);
+  }
+  rows.sort((x, y) => y[2] - x[2]);
+  const byType = (m) => {
+    const t = {};
+    for (const [k, e] of m) { const ty = k.split(':')[0]; t[ty] = (t[ty] || 0) + e.size; }
+    return t;
+  };
+  const ta = byType(a);
+  const tb = byType(b);
+  const total = (t) => Object.values(t).reduce((x, y) => x + y, 0);
+  console.log(`retained after full GC: visit2 ${(total(ta) / 1048576).toFixed(3)} MB, last ${(total(tb) / 1048576).toFixed(3)} MB`);
+  console.log('by type (+bytes): ' + Object.keys(tb).map((k) => `${k} ${tb[k] - (ta[k] || 0)}`).join(', '));
+  console.log('heap diff visit2 -> last (type:name  +count  +bytes):');
+  rows.slice(0, 25).forEach((r) => console.log(`  ${r[0]}  +${r[1]}  +${r[2]}`));
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: realGpu ? undefined : '/usr/bin/google-chrome', args: ARGS });
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -86,23 +143,30 @@ function gateCounts(name, st, P) {
   gateCounts('hub', hub, P);
 
   const visits = [];
-  for (let v = 0; v < 3; v++) {
+  for (let v = 0; v < VISITS; v++) {
     await startAt(page, BOUNDARY, 0);
     const end = await runPhase(page, 'heavy');
     const st = await snapshot(page);
     visits.push(st);
-    console.log(line('heavy' + (v + 1), st, `ring ${end.ring} r ${Math.hypot(end.x, end.z).toFixed(0)} props ${end.props} chunks ${end.world.loaded}/${end.world.slots} queued ${end.world.queued}`));
+    if (heapDiff && (v === 1 || v === VISITS - 1)) snaps.push(await heapSummary(page));
+    const hs = await page.evaluate(() => window.__game.hunt());
+    const live = await page.evaluate(() => window.__game.unicorns().length);
+    if (v === 0 || v === VISITS - 1) console.log(line('heavy' + (v + 1), st, `ring ${end.ring} props ${end.props} chunks ${end.world.loaded}/${end.world.slots} queued ${end.world.queued} unicorns ${live} nets ${hs.nets} cart ${hs.cart}`));
     gateCounts('heavy' + (v + 1), st, P);
     if (end.world.loaded !== end.world.slots || end.world.queued > 2) fails.push(`heavy${v + 1}: streaming fell behind (${JSON.stringify(end.world)})`);
   }
-  const a = visits[0];
-  const c = visits[2];
+  const a = visits[1];
+  const c = visits[visits.length - 1];
   if (c.memory.geometries !== a.memory.geometries || c.memory.textures !== a.memory.textures) fails.push(`GPU memory grew: geo ${a.memory.geometries}->${c.memory.geometries}, tex ${a.memory.textures}->${c.memory.textures}`);
   const heapGrow = (c.heapBytes - a.heapBytes) / 1048576;
-  if (heapGrow > HEAP_LIMIT_MB) fails.push(`JS heap grew ${heapGrow.toFixed(2)} MB over 3 visits (limit ${HEAP_LIMIT_MB})`);
+  if (heapGrow > HEAP_LIMIT_MB) fails.push(`JS heap grew ${heapGrow.toFixed(2)} MB from visit 2 to the last (limit ${HEAP_LIMIT_MB})`);
+  const v = await page.evaluate(() => window.__game.violations());
+  if (v.length) fails.push('invariants broken during bot play: ' + v.slice(0, 3).join(' | '));
   if (realGpu && c.avgFps < hub.avgFps * 0.9) fails.push(`heavy fps ${c.avgFps.toFixed(0)} more than 10% under hub ${hub.avgFps.toFixed(0)}`);
+  if (heapDiff) printDiff(snaps[0], snaps[1]);
   const longs = await page.evaluate(() => window.__game.longFrames());
-  console.log(`heap growth visit1->3 ${heapGrow.toFixed(2)} MB; long frames >100ms: ${longs.length}${longs.length ? ' ' + JSON.stringify(longs.slice(0, 5)) : ''}`);
+  console.log(`heap per visit (MB): ${visits.map((x) => (x.heapBytes / 1048576).toFixed(2)).join(' ')}`);
+  console.log(`heap growth visit2->10 ${heapGrow.toFixed(2)} MB; long frames >100ms: ${longs.length}${longs.length ? ' ' + JSON.stringify(longs.slice(0, 5)) : ''}`);
   console.log(realGpu ? 'GPU: real; fps gates applied' : 'GPU: software (SwiftShader); fps, p95 and worst are NOT valid and not gated');
   await browser.close();
   [...new Set(fails)].forEach((f) => console.log('FAIL  ' + f));

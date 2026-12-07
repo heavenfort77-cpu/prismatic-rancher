@@ -28,6 +28,30 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .stick { position: fixed; left: var(--sx, 0); top: var(--sy, 0); width: calc(var(--stick-r) * 2); height: calc(var(--stick-r) * 2); margin: calc(var(--stick-r) * -1) 0 0 calc(var(--stick-r) * -1); border-radius: 50%; border: 2px solid rgb(255 244 250 / 0.5); pointer-events: none; }
 .stick__knob { position: absolute; left: 50%; top: 50%; width: var(--tap); height: var(--tap); margin: -22px 0 0 -22px; border-radius: 50%; background: rgb(255 244 250 / 0.6); transform: translate(var(--kx, 0), var(--ky, 0)); }
 .stick--aim { border-color: rgb(232 71 95 / 0.7); }
+.hud { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); display: grid; gap: 6px; pointer-events: none; }
+.hud__row { display: flex; gap: 4px; align-items: center; }
+.hud__net { width: 12px; height: 12px; border: 2px solid var(--ink); background: var(--ink); transform: rotate(45deg); margin: 2px; }
+.hud__net.is-empty { background: transparent; opacity: 0.5; }
+.hud__cart { display: flex; gap: 4px; padding: 3px; border-radius: 4px; background: #8a5a2b; }
+.hud__slot { width: 18px; height: 18px; border-radius: 50%; border: 2px dashed rgb(255 244 250 / 0.7); }
+.hud__slot.is-full { border: 2px solid var(--ink); background: var(--c); }
+.hud__barn { width: 16px; height: 14px; margin-left: 8px; background: #c4473a; clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); }
+.hud__stash { font: 700 14px/1 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+.tie { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); width: min(60vw, 320px); margin-left: calc(min(60vw, 320px) / -2); display: grid; gap: 4px; pointer-events: none; }
+.tie__bar { height: 16px; border-radius: 8px; background: rgb(0 0 0 / 0.55); overflow: hidden; border: 2px solid var(--ink); }
+.tie__bar--thin { height: 6px; border-width: 1px; }
+.tie__fill { display: block; height: 100%; background: #6cc24a; transform-origin: left; transform: scaleX(var(--m, 0)); }
+.tie__fill--window { background: #fff36b; }
+.pings { position: fixed; inset: 0; pointer-events: none; }
+.ping { position: absolute; left: var(--x, 0); top: var(--y, 0); width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; background: var(--c, #fff); border: 2px solid var(--ink); box-shadow: 0 1px 3px #000; }
+.ping.is-gem { border-radius: 3px; transform: rotate(45deg); }
+.ping__pip { font: 700 13px/1 system-ui, sans-serif; color: var(--ink); text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.ping.is-gem .ping__pip { transform: rotate(-45deg); }
+.act { position: fixed; right: calc(env(safe-area-inset-right) + 20px); bottom: calc(env(safe-area-inset-bottom) + 20px); width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--ink); background: rgb(232 71 95 / 0.75); display: none; touch-action: none; pointer-events: auto; }
+.act::before { content: ""; position: absolute; inset: 22px; border: 3px solid var(--ink); border-radius: 4px; transform: rotate(45deg); }
+.act.is-tie { background: rgb(108 194 74 / 0.85); }
+.act.is-tie::before { border-radius: 50%; transform: none; }
+@media (pointer: coarse) { .act { display: block; } }
 /* ===== CSS: STATES ===== */
 .is-hidden { display: none; }
 </style>
@@ -40,6 +64,13 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 <div id="stickL" class="stick is-hidden"><div class="stick__knob"></div></div>
 <div id="stickR" class="stick stick--aim is-hidden"><div class="stick__knob"></div></div>
 <p id="meter" class="meter is-hidden"></p>
+<div id="hud" class="hud is-hidden">
+  <div id="nets" class="hud__row hud__nets"></div>
+  <div class="hud__row"><div id="cart" class="hud__cart"></div><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
+  <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
+  <div id="pings" class="pings"></div>
+  <button id="btnAct" class="act" type="button"></button>
+</div>
 <section id="title" class="menu is-hidden" aria-labelledby="titleHead">
   <h1 id="titleHead" class="menu__title"></h1>
   <p id="titleSub" class="menu__sub"></p>

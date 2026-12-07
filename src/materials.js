@@ -47,6 +47,18 @@ export function makeGeometries() {
   const gumdrop = paint(place(new THREE.SphereGeometry(0.95, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0), '#ffffff');
   const stalk = paint(place(new THREE.CapsuleGeometry(0.45, 1.6, 3, 8), 0, 1.25, 0), '#ffffff');
   const mud = paint(place(new THREE.CylinderGeometry(2.2, 2.2, 0.04, 14), 0, 0.02, 0), '#ffffff');
+  // Unicorn: body, head and horn toward -Z (forward), tinted per instance.
+  const unicorn = mergeGeometries([
+    paint(place(new THREE.BoxGeometry(0.8, 0.8, 1.3), 0, 0.7, 0), '#ffffff'),
+    paint(place(new THREE.BoxGeometry(0.55, 0.55, 0.55), 0, 1.15, -0.8), '#ffffff'),
+    paint(place(new THREE.ConeGeometry(0.1, 0.4, 6).rotateX(-Math.PI / 2), 0, 1.3, -1.2), '#ffffff'),
+  ]);
+  const tell = paint(place(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 4), 0, 0, 0), '#ffffff');
+  const netRing = paint(place(new THREE.TorusGeometry(1.0, 0.12, 4, 16).rotateX(Math.PI / 2), 0, 0, 0), '#ffffff');
+  const trailDot = paint(place(new THREE.CylinderGeometry(CONFIG.trail.size, CONFIG.trail.size, 0.02, 6), 0, 0, 0), '#ffffff');
+  const net = paint(place(new THREE.BoxGeometry(0.6, 0.15, 0.6), 0, 0, 0), '#ffffff');
+  const S = CONFIG.cart.size;
+  const cart = paint(place(new THREE.BoxGeometry(S, S * 0.6, S * 1.2), 0, S * 0.3, 0), CONFIG.colors.cart);
   const player = mergeGeometries([
     paint(place(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 12), 0, 0.65, 0), C.player),
     paint(place(new THREE.BoxGeometry(0.3, 0.3, 0.5), 0, 1.0, -0.5), C.playerNose),
@@ -56,5 +68,5 @@ export function makeGeometries() {
     paint(place(new THREE.BoxGeometry(B.width, B.height, B.depth), 0, B.height / 2, 0), C.barn),
     paint(place(new THREE.BoxGeometry(B.width + 1, 0.4, B.depth + 1), 0, B.height + 0.2, 0), C.barnRoof),
   ]);
-  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn };
+  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, tell, netRing, trailDot, net, cart };
 }
