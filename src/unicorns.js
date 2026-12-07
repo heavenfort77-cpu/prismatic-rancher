@@ -8,6 +8,7 @@ import { CONFIG } from './config.js';
 import { collide, ringAt, RING_MEADOW, RING_BOG } from './world.js';
 import { dropTrail } from './trails.js';
 import { drops, bits, eatBit, boostColor } from './bait.js';
+import { pushOutOfYard } from './yard.js';
 
 const U = CONFIG.unicorn;
 const A = CONFIG.aware;
@@ -141,6 +142,9 @@ function rarityMult(u) {
   return Math.min(RAR.maxMult, 1 + RAR.steps[u.color] * RAR.fleePerStep) * (u.big ? U.bigSpeed : 1);
 }
 
+// Spawn point after the yard push (reused, no allocation per spawn).
+const spawnSpot = { x: 0, z: 0 };
+
 // HOT
 function trySpawn(pl) {
   const ring = ringAt(pl.x, pl.z);
@@ -151,8 +155,9 @@ function trySpawn(pl) {
   for (let tries = 0; tries < 4; tries++) {
     const a = Math.random() * Math.PI * 2;
     const d = U.spawnMin + Math.random() * (U.spawnMax - U.spawnMin);
-    const x = pl.x + Math.cos(a) * d;
-    const z = pl.z + Math.sin(a) * d;
+    pushOutOfYard(pl.x + Math.cos(a) * d, pl.z + Math.sin(a) * d, spawnSpot);
+    const x = spawnSpot.x;
+    const z = spawnSpot.z;
     const r = Math.hypot(x, z);
     if (r < U.barnClear || r > CONFIG.world.bogRadius - 6) continue;
     const sr = ringAt(x, z);

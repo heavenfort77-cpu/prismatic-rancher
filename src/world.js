@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { markEvent } from './perf.js';
 import { nearPost, collidePosts } from './posts.js';
-import { collideYard } from './yard.js';
+import { collideYard, inYard } from './yard.js';
 
 const W = CONFIG.world;
 const P = CONFIG.props;
@@ -234,7 +234,7 @@ function placeProp(s, t, k, want, cx, cz) {
   const ty = TYPES[t];
   const x = (cx + rand()) * S;
   const z = (cz + rand()) * S;
-  const ok = want && ringAt(x, z) === ty.ring && Math.hypot(x, z) > W.barnClearRadius && !nearPost(x, z, CONFIG.posts.clear);
+  const ok = want && ringAt(x, z) === ty.ring && Math.hypot(x, z) > W.barnClearRadius && !inYard(x, z) && !nearPost(x, z, CONFIG.posts.clear);
   const scale = ok ? 1 + (rand() * 2 - 1) * P.scaleJitter : 0;
   tmpQ.setFromAxisAngle(UP, rand() * Math.PI * 2);
   tmpM.compose(tmpP.set(x, 0, z), tmpQ, tmpS.set(scale, scale, scale));
@@ -328,4 +328,14 @@ export function propCount() {
   let n = 0;
   for (let s = 0; s < SLOTS; s++) if (slotUsed[s]) n += hitCount[s];
   return n;
+}
+
+// Test hook only (allocates; never called by the game): centres of the colliding props in loaded chunks.
+export function propHits() {
+  const out = [];
+  for (let s = 0; s < SLOTS; s++) {
+    if (!slotUsed[s]) continue;
+    for (let h = 0; h < hitCount[s]; h++) out.push({ x: hits[(s * MAX_HITS + h) * 3], z: hits[(s * MAX_HITS + h) * 3 + 1] });
+  }
+  return out;
 }

@@ -8,8 +8,18 @@ import { CONFIG } from './config.js';
 
 const P = CONFIG.pens;
 const H = CONFIG.harvester;
+const I = CONFIG.intake;
+const D = CONFIG.debris;
+const B = CONFIG.barn;
+const YM = CONFIG.yard.margin;
 let fences = null;
 let owned = 0;
+// The yard: one box over the barn, every pen that can be bought, the intake, the harvester
+// and the spill area, plus a margin (3a.1: props there are skipped, spawns pushed out).
+export const YARD_X0 = Math.min(-B.width / 2, I.x - 1) - YM;
+export const YARD_X1 = Math.max(P.firstX + (P.max - 1) * P.spacing + P.width / 2, D.spillX1, H.x + H.width / 2) + YM;
+export const YARD_Z0 = Math.min(-B.depth / 2, P.z - P.depth / 2) - YM;
+export const YARD_Z1 = Math.max(B.depth / 2, D.spillZ1, H.z + H.depth / 2, I.z + I.radius) + YM;
 
 // Centre x of pen i (z is P.z for every pen).
 export function penX(i) {
@@ -54,6 +64,36 @@ export function penAtGate(x, z) {
     if (dx * dx + (z - gz) * (z - gz) <= r2) return i;
   }
   return -1;
+}
+
+// True when x,z is within reach of the harvester intake (its panel opens).
+// HOT
+export function atIntake(x, z) {
+  return H.enabled && (x - I.x) * (x - I.x) + (z - I.z) * (z - I.z) <= I.radius * I.radius;
+}
+
+// True when x,z is on the yard (props are skipped there).
+// HOT
+export function inYard(x, z) {
+  return x > YARD_X0 && x < YARD_X1 && z > YARD_Z0 && z < YARD_Z1;
+}
+
+// A point on the yard moved out through the nearest yard edge (spawns inside it are pushed out).
+// Writes the result into out.x, out.z.
+// HOT
+export function pushOutOfYard(x, z, out) {
+  out.x = x;
+  out.z = z;
+  if (!inYard(x, z)) return;
+  const w = x - YARD_X0;
+  const e = YARD_X1 - x;
+  const n = z - YARD_Z0;
+  const s = YARD_Z1 - z;
+  const m = Math.min(w, e, n, s);
+  if (m === w) out.x = YARD_X0 - 0.5;
+  else if (m === e) out.x = YARD_X1 + 0.5;
+  else if (m === n) out.z = YARD_Z0 - 0.5;
+  else out.z = YARD_Z1 + 0.5;
 }
 
 // True when x,z can take the pop tap.

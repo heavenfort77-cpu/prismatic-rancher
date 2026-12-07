@@ -15,10 +15,11 @@
 // clamps.js    makeClamps(), resetClamps(), placeClamp() HOT, stepClamps() HOT, takeClampsPicked(), recallClamps(), clampCounts(), drawClamps() HOT
 // bait.js      makeBait(), clearBait(), dropBait() HOT, throwBait() HOT, stepBait() HOT, baitedAt() HOT, boostColor() HOT, baitCounts(), drawBait() HOT
 // gas.js       makeGas(), resetGas(), stepGas() HOT, pickEffect() HOT, forceJet() (test), drawGas() HOT, jet
-// posts.js     makePosts(), atPost() HOT, nearPost() HOT, collidePosts() HOT
+// posts.js     posts, makePosts(), resetPosts(), postsSave(), putInPost(), takeFromPost(), takePostsDirty(), drawPosts() HOT,
+//              checkPosts(), heldAt() HOT, postIndexAt() HOT, atPost() HOT, nearPost() HOT, collidePosts() HOT
 // hud.js       makeHud(), updateHud() HOT (net pips, cart slots, struggle meter, track pings, knockdown pips, clamps, bait, smear, reverse, faint)
 // yard.js     makeYard(), setPenCount(), penX(), gateZ(), penAtGate() HOT, inPopReach() HOT, collideYard() HOT
-// ranch.js    ranch, makeRanch(), resetRanch(), ranchSave(), placeInPen(), takeFromPen(), addHarvest(), stepRanch() HOT,
+// ranch.js    ranch, INTAKE, POST0, makeRanch(), resetRanch(), ranchSave(), placeInPen(), takeFromPen(), countHarvest(), bankResource() HOT, stepRanch() HOT,
 //              takeRanchDirty(), drawRanch() HOT, checkRanch(), breakRanchForTest()
 // harvester.js harv, makeHarvester(), resetHarvester(), harvSave(), trySend(), stepHarvester() HOT, drawHarvester() HOT,
 //              checkHarvester(), harvInfo(), debrisSpots() (conveyor, pop tap, burst, debris pool)
@@ -30,7 +31,7 @@
 //   botOff(), action(n), setTier(name), fast(n), spawnAt(x, z, color, big), unicorns(), hunt(), violations(),
 //   netsLanded(), autoBot('off'|'run'|'hunt'), breakInvariant(), longFrames(), judgeRunner(),
 //   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z),
-//   ranch(), harv(), debris(), send(slot), breakRanch(), minimap() }.
+//   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness.
 //   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
@@ -39,21 +40,21 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
-import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount } from './world.js';
+import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount, propHits } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
 import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
 import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
-import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, refillAtPost, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
+import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, refillAtPost, postPick, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
 import { makeClamps, resetClamps, placeClamp, stepClamps, drawClamps, clampCounts } from './clamps.js';
 import { makeBait, clearBait, stepBait, drawBait, baitCounts } from './bait.js';
 import { jet, makeGas, resetGas, stepGas, drawGas, forceJet, pickEffect } from './gas.js';
-import { makePosts, atPost } from './posts.js';
+import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPosts, checkPosts } from './posts.js';
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot } from './testbot.js';
-import { makeYard } from './yard.js';
-import { ranch, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
+import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
+import { ranch, INTAKE, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud } from './ranchhud.js';
 import { makeMinimap, resizeMinimap, updateMinimap, minimapInfo } from './minimap.js';
@@ -99,7 +100,7 @@ function continueRun() {
 }
 
 // Kept pools and meshes are reset explicitly: player, unicorns, nets, clamps, bait, gas, trails, hunt,
-// pens and resources, conveyor and debris.
+// pens, intake and resources, conveyor and debris, post-held unicorns.
 function startRun(x, z, save) {
   game = { t: 0, player, wasAtBarn: true };
   resetPlayer(player, x, z);
@@ -112,6 +113,7 @@ function startRun(x, z, save) {
   resetHunt(save);
   resetHarvester(save && save.harv);
   resetRanch(save && save.ranch, harvSave().rider ? 1 : 0);
+  resetPosts(save && save.posts);
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
   setScene('play');
@@ -198,7 +200,8 @@ function stepPlay(dt) {
   stepPlayer(player, input, ax, az, dt);
   updateStreaming(player.x, player.z);
   stepRanch(player, takeMode());
-  const actions = stepHarvester(dt, player, takeActions(), takePick());
+  panelPick(takePick());
+  const actions = stepHarvester(dt, player, takeActions());
   stepHunt(dt, player, actions, takeTools());
   stepGas(dt, player);
   stepNets(dt, player);
@@ -212,7 +215,18 @@ function stepPlay(dt) {
 
 function checkAll() {
   checkInvariants(player);
-  if (violations.length <= 50) checkRanch(violations, checkHarvester(violations));
+  if (violations.length > 50) return;
+  checkRanch(violations, checkHarvester(violations));
+  checkPosts(violations);
+}
+
+// A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
+// harvester; a post fetches or drops off (3a.1).
+// HOT
+function panelPick(pick) {
+  if (pick <= 0 || ranch.open < 0) return;
+  if (ranch.open <= INTAKE) trySend(ranch.open * CONFIG.pens.slots + pick - 1);
+  else postPick(ranch.open - INTAKE - 1, pick - 1);
 }
 
 // Entering the barn saves; being at the barn unloads the cart into pens and refills nets.
@@ -223,12 +237,13 @@ function stepBarn() {
   if (!here && atPost(player.x, player.z)) refillAtPost();
   const changed = here && deliverAtBarn();
   const ranchChanged = takeRanchDirty();
-  if ((here && !game.wasAtBarn) || changed || ranchChanged) save();
+  const postsChanged = takePostsDirty();
+  if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged) save();
   game.wasAtBarn = here;
 }
 
 function save() {
-  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave() });
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave() });
 }
 
 // HOT
@@ -242,6 +257,7 @@ function drawPlay(alpha, rawMs, now) {
   drawGas();
   drawRanch();
   drawHarvester(alpha);
+  drawPosts();
   camera.position.x = player.mesh.position.x;
   camera.position.z = player.mesh.position.z;
   render();
@@ -498,6 +514,10 @@ function bindTestHook() {
 function ranchHooks() {
   return {
     ranch: () => ({ pens: ranch.pens, open: ranch.open, slots: Array.from(ranch.slotColor), big: Array.from(ranch.slotBig), modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests, penned: ranch.penned }),
+    posts: () => ({ held: Array.from(posts.heldColor), big: Array.from(posts.heldBig) }),
+    propHits,
+    yard: () => ({ x0: YARD_X0, x1: YARD_X1, z0: YARD_Z0, z1: YARD_Z1 }),
+    yardPush: (x, z) => { const o = { x: 0, z: 0 }; pushOutOfYard(x, z, o); return o; },
     harv: harvInfo,
     debris: debrisSpots,
     send: (slot) => trySend(slot),

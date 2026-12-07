@@ -1,12 +1,14 @@
 // ===== HARVESTER =====
 // The carnival harvester (GDD 7, batch 3a): a pen unicorn rides the raised conveyor
 // into the mouth, the pop-tap bar sweeps once (the first harvest ever waits for a tap),
-// then the piñata pop gives all three resources in one burst and spills debris.
-// Debris on the floor slows the conveyor until it is collected (walk near: magnet pull).
+// then the piñata pop throws all three resources out as debris in one burst. Debris is the
+// pay (owner grill 2026-12-07 22:00): each piece carries one resource and banks it when
+// collected (walk near: magnet pull); pieces past the pool bank at once, never lost.
+// Debris on the floor slows the conveyor until it is collected.
 // Rider and debris are fixed instanced meshes; debris pieces are a fixed pool.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { ranch, takeFromPen, addHarvest } from './ranch.js';
+import { ranch, takeFromPen, countHarvest, bankResource } from './ranch.js';
 import { inPopReach } from './yard.js';
 import { markEvent } from './perf.js';
 
@@ -29,6 +31,8 @@ const CHUTE_X = H.x + H.width / 2 + 1.2;
 export const harv = {
   phase: IDLE, color: -1, big: 0, along: 0, prevAlong: 0, tapT: 0, mark: 0, grade: 0, popT: 0,
   speed: 1, debris: 0, collected: 0, pops: 0, firstNoTap: 0, inReach: false, yields: new Int32Array(3),
+  // Resources riding on floor pieces, and banked at once because the pool was full.
+  owed: 0, overflow: 0,
 };
 const dState = new Uint8Array(D.pool);
 const dX = new Float32Array(D.pool);
@@ -37,6 +41,12 @@ const dY = new Float32Array(D.pool);
 const dTX = new Float32Array(D.pool);
 const dTZ = new Float32Array(D.pool);
 const dT = new Float32Array(D.pool);
+// Resource kind (0 fuel, 1 steaks, 2 shrapnel) and amount each piece carries.
+const dKind = new Uint8Array(D.pool);
+const dAmt = new Int16Array(D.pool);
+// Pieces per resource for one burst (reused).
+const per = new Int32Array(3);
+const payColors = [];
 let rider = null;
 let pieces = null;
 let debrisDirty = true;
@@ -57,10 +67,10 @@ export function makeHarvester(scene, mats, geos) {
   pieces = new THREE.InstancedMesh(geos.debrisPiece, mats.prop, D.pool);
   pieces.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   pieces.matrixAutoUpdate = false;
-  const candy = CONFIG.colors.candy;
+  for (const c of CONFIG.colors.debrisPay) payColors.push(new THREE.Color(c));
   for (let i = 0; i < D.pool; i++) {
     pieces.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
-    pieces.setColorAt(i, new THREE.Color(candy[i % candy.length]));
+    pieces.setColorAt(i, payColors[0]);
   }
   // Spheres over the yard instead of switching culling off (rule 35).
   rider.boundingSphere = new THREE.Sphere(new THREE.Vector3(H.x, 0, H.z), H.x + 4);
@@ -69,7 +79,8 @@ export function makeHarvester(scene, mats, geos) {
 }
 
 // Fresh conveyor and floor, or the saved ones: a saved rider starts again at the
-// conveyor start; saved debris lands again in the spill area.
+// conveyor start; saved debris lands again in the spill area with its pay (pay pairs
+// kind, amount; saves from before 3a.1 have none: those resources were banked at the pop).
 export function resetHarvester(save) {
   const s = save && typeof save === 'object' ? save : {};
   harv.phase = IDLE;
@@ -79,18 +90,34 @@ export function resetHarvester(save) {
   harv.grade = harv.collected = harv.pops = harv.firstNoTap = 0;
   harv.yields.fill(0);
   dState.fill(FREE);
-  harv.debris = 0;
+  harv.debris = harv.owed = harv.overflow = 0;
   const r = s.rider;
   if (r && Number.isInteger(r.color) && r.color >= 0 && r.color < CONFIG.rarity.colors.length) startRide(r.color, r.big ? 1 : 0);
   const n = Math.max(0, Math.min(D.pool, s.debris | 0));
-  for (let i = 0; i < n; i++) landPiece(i);
+  const pay = Array.isArray(s.pay) ? s.pay : [];
+  for (let i = 0; i < n; i++) {
+    landPiece(i);
+    const kind = pay[i * 2] | 0;
+    setPay(i, kind >= 0 && kind < 3 ? kind : 0, Math.max(0, pay[i * 2 + 1] | 0));
+    harv.owed += dAmt[i];
+  }
   harv.debris = n;
   harv.speed = speedFor(n);
   debrisDirty = true;
 }
 
 export function harvSave() {
-  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1 }, debris: harv.debris };
+  const pay = [];
+  for (let i = 0; i < D.pool; i++) if (dState[i] !== FREE) pay.push(dKind[i], dAmt[i]);
+  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1 }, debris: harv.debris, pay };
+}
+
+// HOT
+function setPay(i, kind, amount) {
+  dKind[i] = kind;
+  dAmt[i] = amount;
+  pieces.setColorAt(i, payColors[kind]);
+  pieces.instanceColor.needsUpdate = true;
 }
 
 function startRide(color, big) {
@@ -114,12 +141,11 @@ export function trySend(i) {
   return true;
 }
 
-// pick: a pen-panel pick (slot index + 1, 0 = none) for the open pen. Returns the
-// action presses left over: the pop tap takes them while the player is in reach.
+// Returns the action presses left over: the pop tap takes them only while the bar sweeps
+// and the player is in reach (owner grill 2026-12-07 22:00); otherwise they go to the hunt.
 // HOT
-export function stepHarvester(dt, pl, actions, pick) {
+export function stepHarvester(dt, pl, actions) {
   harv.inReach = H.enabled && inPopReach(pl.x, pl.z);
-  if (pick > 0 && ranch.open >= 0) trySend(ranch.open * CONFIG.pens.slots + pick - 1);
   stepDebris(dt, pl);
   if (harv.phase === RIDE) ride(dt);
   else if (harv.phase === TAP) return tapPhase(dt, actions);
@@ -178,7 +204,7 @@ function popPhase(dt) {
   burst();
 }
 
-// The piñata pop: all three resources at once, then debris from the chute.
+// The piñata pop: all three resources at once, thrown out as debris from the chute.
 // HOT
 function burst() {
   const s = CONFIG.rarity.steps[harv.color];
@@ -187,27 +213,62 @@ function burst() {
   harv.yields[1] = Math.round((Y.steakBase + Y.steakPerStep * s) * mult);
   harv.yields[2] = Math.round((Y.shrapBase + Math.ceil(s / 2)) * mult);
   if (ranch.harvests === 0 && harv.grade === 0) harv.firstNoTap++;
-  addHarvest(harv.yields[0], harv.yields[1], harv.yields[2]);
-  spillDebris(D.base + D.perStep * s + (harv.big ? D.bigExtra : 0));
+  countHarvest();
+  spillDebris(splitPay(D.base + D.perStep * s + (harv.big ? D.bigExtra : 0)));
   harv.pops++;
   harv.phase = IDLE;
   harv.color = -1;
   markEvent('pop');
 }
 
+// Shares n pieces between the three yields (sets per[]): every resource with a yield gets
+// at least one piece, the rest go where a piece would carry the most. Never more pieces
+// than resource units. Returns the piece count.
+// HOT
+function splitPay(n) {
+  const y = harv.yields;
+  n = Math.min(n, y[0] + y[1] + y[2]);
+  let left = n;
+  for (let k = 0; k < 3; k++) {
+    per[k] = y[k] > 0 ? 1 : 0;
+    left -= per[k];
+  }
+  while (left > 0) {
+    let best = -1;
+    for (let k = 0; k < 3; k++) if (per[k] < y[k] && (best < 0 || y[k] * per[best] > y[best] * per[k])) best = k;
+    per[best]++;
+    left--;
+  }
+  return n;
+}
+
+// Throws the burst's pieces, each with its share of one yield. A piece that finds the
+// pool full banks its resource at once (never lost).
 // HOT
 function spillDebris(n) {
-  for (let i = 0; i < D.pool && n > 0; i++) {
-    if (dState[i] !== FREE) continue;
-    dState[i] = FLYING;
-    dT[i] = 0;
-    dTX[i] = D.spillX0 + Math.random() * (D.spillX1 - D.spillX0);
-    dTZ[i] = D.spillZ0 + Math.random() * (D.spillZ1 - D.spillZ0);
-    harv.debris++;
-    n--;
+  let i = 0;
+  for (let k = 0; k < 3; k++) {
+    const y = harv.yields[k];
+    for (let j = 0; j < per[k]; j++) {
+      const amount = ((y / per[k]) | 0) + (j < y % per[k] ? 1 : 0);
+      while (i < D.pool && dState[i] !== FREE) i++;
+      if (i >= D.pool) {
+        bankResource(k, amount);
+        harv.overflow += amount;
+        continue;
+      }
+      dState[i] = FLYING;
+      dT[i] = 0;
+      dTX[i] = D.spillX0 + Math.random() * (D.spillX1 - D.spillX0);
+      dTZ[i] = D.spillZ0 + Math.random() * (D.spillZ1 - D.spillZ0);
+      setPay(i, k, amount);
+      harv.owed += amount;
+      harv.debris++;
+    }
   }
   harv.speed = speedFor(harv.debris);
   debrisDirty = true;
+  return n;
 }
 
 function landPiece(i) {
@@ -257,6 +318,11 @@ function pullPiece(i, dt, pl) {
     harv.debris--;
     harv.speed = speedFor(harv.debris);
     harv.collected++;
+    harv.owed -= dAmt[i];
+    bankResource(dKind[i], dAmt[i]);
+    dAmt[i] = 0;
+    // Floor clean: one save for the whole pickup.
+    if (harv.debris === 0) ranch.dirty = true;
     return;
   }
   const step = Math.min(d, D.pullSpeed * dt);
@@ -297,8 +363,15 @@ function drawRider(alpha) {
 // is on the conveyor (for the pen count rule). Allocates only on a failure.
 export function checkHarvester(violations) {
   let n = 0;
-  for (let i = 0; i < D.pool; i++) if (dState[i] !== FREE) n++;
+  let owed = 0;
+  for (let i = 0; i < D.pool; i++) {
+    if (dState[i] === FREE) continue;
+    n++;
+    owed += dAmt[i];
+    if (dAmt[i] < 0 || dKind[i] > 2) violations.push('debris piece ' + i + ' pay ' + dKind[i] + ':' + dAmt[i]);
+  }
   if (n !== harv.debris) violations.push('debris count ' + harv.debris + ' but ' + n + ' active');
+  if (owed !== harv.owed) violations.push('debris pay ' + owed + ' but owed ' + harv.owed);
   if (Math.abs(harv.speed - speedFor(harv.debris)) > 1e-6) violations.push('conveyor speed ' + harv.speed + ' with ' + harv.debris + ' debris');
   if (harv.firstNoTap > 0) violations.push('first harvest popped without a tap');
   if (harv.phase !== IDLE && harv.color < 0) violations.push('conveyor phase ' + harv.phase + ' without a rider');
@@ -307,11 +380,11 @@ export function checkHarvester(violations) {
 
 // Read-only snapshots for tests (allocate; never called by the game).
 export function harvInfo() {
-  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields) };
+  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields), owed: harv.owed, overflow: harv.overflow };
 }
 
 export function debrisSpots() {
   const out = [];
-  for (let i = 0; i < D.pool; i++) if (dState[i] === FLOOR) out.push({ x: dX[i], z: dZ[i] });
+  for (let i = 0; i < D.pool; i++) if (dState[i] === FLOOR) out.push({ x: dX[i], z: dZ[i], kind: dKind[i], amount: dAmt[i] });
   return out;
 }

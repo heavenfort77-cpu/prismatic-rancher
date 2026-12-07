@@ -1,14 +1,23 @@
 // ===== RANCH =====
 // Pens and the three harvest resources (GDD 7 and 8, batch 3a). Pens hold
 // CONFIG.pens.slots unicorns each, in one mode (breed only until batch 4).
-// Delivery at the barn fills free pen slots; the harvester takes from them.
-// Pen unicorns are one instanced mesh, redrawn only when the pens change.
+// Delivery at the barn fills free pen slots; a catch that does not fit waits at the
+// harvester intake (owner grill 2026-12-07 22:00) and pops only when sent. Intake slots
+// sit after the pen slots in the same arrays. The harvester takes from both.
+// Pen and intake unicorns are one instanced mesh, redrawn only when they change.
+// Resources are banked as debris pieces are collected (3a.1: debris is the pay).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { penX, setPenCount, penAtGate } from './yard.js';
+import { penX, setPenCount, penAtGate, atIntake } from './yard.js';
+import { postIndexAt } from './posts.js';
 
 const P = CONFIG.pens;
+const I = CONFIG.intake;
 const MAXS = P.max * P.slots;
+const ALL = MAXS + I.slots;
+// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p.
+export const INTAKE = P.max;
+export const POST0 = P.max + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;
@@ -16,7 +25,7 @@ export const SHRAP = 2;
 
 export const ranch = {
   pens: 0, open: -1, version: 0, dirty: false,
-  slotColor: new Int8Array(MAXS), slotBig: new Uint8Array(MAXS), mode: new Uint8Array(P.max),
+  slotColor: new Int8Array(ALL), slotBig: new Uint8Array(ALL), mode: new Uint8Array(P.max),
   res: new Int32Array(3), penned: 0, harvests: 0, lastResSum: 0,
 };
 let bodies = null;
@@ -31,13 +40,15 @@ const UP = new THREE.Vector3(0, 1, 0);
 const SLOT_DX = [-1.1, 1.1];
 const SLOT_DZ = [-0.3, 0.5];
 const SLOT_HEAD = [0.7, -2.4];
+// Intake waiting spots, relative to CONFIG.intake x,z; facing east to the conveyor.
+const INTAKE_DZ = [-0.8, 0.8];
 
 export function makeRanch(scene, mats, geos) {
   for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));
-  bodies = new THREE.InstancedMesh(geos.unicorn, mats.prop, MAXS);
+  bodies = new THREE.InstancedMesh(geos.unicorn, mats.prop, ALL);
   bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   bodies.matrixAutoUpdate = false;
-  for (let i = 0; i < MAXS; i++) {
+  for (let i = 0; i < ALL; i++) {
     bodies.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
     bodies.setColorAt(i, rarityColors[0]);
   }
@@ -48,9 +59,10 @@ export function makeRanch(scene, mats, geos) {
 
 // Fresh pens and resources, or the saved ones (missing fields take their defaults).
 // riding: 1 when a saved rider is back on the conveyor (it counts as penned).
+// Saves from before 3a.1 (2 pens) get the new starting 4.
 export function resetRanch(save, riding) {
   const s = save && typeof save === 'object' ? save : {};
-  ranch.pens = Number.isInteger(s.pens) ? Math.max(1, Math.min(P.max, s.pens)) : P.start;
+  ranch.pens = Number.isInteger(s.pens) ? Math.max(P.start, Math.min(P.max, s.pens)) : P.start;
   ranch.slotColor.fill(-1);
   ranch.slotBig.fill(0);
   ranch.mode.fill(0);
@@ -60,11 +72,18 @@ export function resetRanch(save, riding) {
     if (c >= 0 && c < CONFIG.rarity.colors.length) ranch.slotColor[i] = c;
     ranch.slotBig[i] = ranch.slotColor[i] >= 0 && Array.isArray(s.big) && s.big[i] ? 1 : 0;
   }
+  const ic = Array.isArray(s.intake) ? s.intake : [];
+  for (let k = 0; k < Math.min(ic.length, I.slots); k++) {
+    const c = ic[k] | 0;
+    if (c < 0 || c >= CONFIG.rarity.colors.length) continue;
+    ranch.slotColor[MAXS + k] = c;
+    ranch.slotBig[MAXS + k] = Array.isArray(s.intakeBig) && s.intakeBig[k] ? 1 : 0;
+  }
   if (Array.isArray(s.modes)) for (let i = 0; i < P.max; i++) ranch.mode[i] = P.modesOpen[s.modes[i] | 0] ? s.modes[i] | 0 : 0;
   const res = Array.isArray(s.res) ? s.res : [];
   for (let i = 0; i < 3; i++) ranch.res[i] = Math.max(0, res[i] | 0);
   ranch.harvests = Math.max(0, s.harvests | 0);
-  ranch.penned = penFilled() + riding + ranch.harvests;
+  ranch.penned = penFilled() + intakeFilled() + riding + ranch.harvests;
   ranch.lastResSum = ranch.res[0] + ranch.res[1] + ranch.res[2];
   ranch.open = -1;
   ranch.dirty = false;
@@ -74,7 +93,18 @@ export function resetRanch(save, riding) {
 
 // The saved part of the ranch (written on save events, never per frame).
 export function ranchSave() {
-  return { pens: ranch.pens, slots: Array.from(ranch.slotColor), big: Array.from(ranch.slotBig), modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests };
+  return {
+    pens: ranch.pens, slots: Array.from(ranch.slotColor.subarray(0, MAXS)), big: Array.from(ranch.slotBig.subarray(0, MAXS)),
+    intake: Array.from(ranch.slotColor.subarray(MAXS)), intakeBig: Array.from(ranch.slotBig.subarray(MAXS)),
+    modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests,
+  };
+}
+
+// Unicorns waiting at the intake.
+export function intakeFilled() {
+  let n = 0;
+  for (let i = MAXS; i < ALL; i++) if (ranch.slotColor[i] >= 0) n++;
+  return n;
 }
 
 export function penFilled() {
@@ -83,9 +113,11 @@ export function penFilled() {
   return n;
 }
 
-// Puts a delivered catch in the first free slot of an owned pen. False when the pens are full.
+// Puts a delivered catch in the first free slot of an owned pen, or else at the intake.
+// False when both are full (the catch stays in the cart).
 export function placeInPen(color, big) {
-  for (let i = 0; i < ranch.pens * P.slots; i++) {
+  for (let i = 0; i < ALL; i++) {
+    if (i === ranch.pens * P.slots) i = MAXS;
     if (ranch.slotColor[i] >= 0) continue;
     ranch.slotColor[i] = color;
     ranch.slotBig[i] = big ? 1 : 0;
@@ -96,9 +128,15 @@ export function placeInPen(color, big) {
   return false;
 }
 
-// Takes the unicorn out of slot i (pen * slots + slot). Returns color * 2 + big, or -1 when empty.
+// True when slot i is an owned pen slot or an intake slot.
+function slotOpen(i) {
+  return (i >= 0 && i < ranch.pens * P.slots) || (i >= MAXS && i < ALL);
+}
+
+// Takes the unicorn out of slot i (pen * slots + slot; the intake is pen INTAKE).
+// Returns color * 2 + big, or -1 when empty.
 export function takeFromPen(i) {
-  if (i < 0 || i >= ranch.pens * P.slots || ranch.slotColor[i] < 0) return -1;
+  if (!slotOpen(i) || ranch.slotColor[i] < 0) return -1;
   const code = ranch.slotColor[i] * 2 + ranch.slotBig[i];
   ranch.slotColor[i] = -1;
   ranch.slotBig[i] = 0;
@@ -106,21 +144,31 @@ export function takeFromPen(i) {
   return code;
 }
 
-// A harvest burst: resources in, harvest counted, a save wanted.
-export function addHarvest(fuel, steaks, shrap) {
-  ranch.res[FUEL] += fuel;
-  ranch.res[STEAKS] += steaks;
-  ranch.res[SHRAP] += shrap;
+// A harvest burst: counted, a save wanted (the resources come with the debris).
+export function countHarvest() {
   ranch.harvests++;
   ranch.dirty = true;
   ranch.version++;
 }
 
-// Which pen panel is open; a mode pick (index + 1, 0 = none) applies to it when that mode is open.
+// A collected debris piece (or one past the pool) banks its resource. No save per piece
+// (a save per pickup wrote storage many times a second): the harvester asks for one when
+// the floor is clean, and saves in between keep the floor's pay, so nothing is lost.
+// HOT
+export function bankResource(kind, amount) {
+  if (amount <= 0) return;
+  ranch.res[kind] += amount;
+  ranch.version++;
+}
+
+// Which panel is open (a pen gate, the intake or a post); a mode pick (index + 1,
+// 0 = none) applies to an open pen when that mode is open.
 // HOT
 export function stepRanch(pl, modePick) {
-  ranch.open = penAtGate(pl.x, pl.z);
-  if (modePick <= 0 || ranch.open < 0) return;
+  const pen = penAtGate(pl.x, pl.z);
+  const post = pen < 0 ? postIndexAt(pl.x, pl.z, CONFIG.posts.radius) : -1;
+  ranch.open = pen >= 0 ? pen : atIntake(pl.x, pl.z) ? INTAKE : post >= 0 ? POST0 + post : -1;
+  if (modePick <= 0 || ranch.open < 0 || ranch.open >= P.max) return;
   const m = modePick - 1;
   if (!P.modesOpen[m] || ranch.mode[ranch.open] === m) return;
   ranch.mode[ranch.open] = m;
@@ -140,13 +188,16 @@ export function takeRanchDirty() {
 export function drawRanch() {
   if (drawnVersion === ranch.version) return;
   drawnVersion = ranch.version;
-  for (let i = 0; i < MAXS; i++) {
+  for (let i = 0; i < ALL; i++) {
     const pen = (i / P.slots) | 0;
     const k = i % P.slots;
-    const on = pen < ranch.pens && ranch.slotColor[i] >= 0;
+    const intake = i >= MAXS;
+    const on = (intake || pen < ranch.pens) && ranch.slotColor[i] >= 0;
     const s = on ? (ranch.slotBig[i] ? CONFIG.unicorn.bigScale : 1) : 0;
-    tmpQ.setFromAxisAngle(UP, SLOT_HEAD[k]);
-    bodies.setMatrixAt(i, tmpM.compose(tmpP.set(penX(pen) + SLOT_DX[k], 0, P.z + SLOT_DZ[k]), tmpQ, tmpS.set(s, s, s)));
+    tmpQ.setFromAxisAngle(UP, intake ? -Math.PI / 2 : SLOT_HEAD[k]);
+    if (intake) tmpP.set(I.x, 0, I.z + INTAKE_DZ[i - MAXS]);
+    else tmpP.set(penX(pen) + SLOT_DX[k], 0, P.z + SLOT_DZ[k]);
+    bodies.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
     if (on) bodies.setColorAt(i, rarityColors[ranch.slotColor[i]]);
   }
   bodies.instanceMatrix.needsUpdate = true;
@@ -157,10 +208,10 @@ export function drawRanch() {
 // Allocates only on a failure.
 export function checkRanch(violations, riding) {
   for (let i = ranch.pens * P.slots; i < MAXS; i++) if (ranch.slotColor[i] >= 0) violations.push('unicorn in an unowned pen slot ' + i);
-  if (penFilled() + riding + ranch.harvests !== ranch.penned) violations.push('pen count ' + penFilled() + '+' + riding + '+' + ranch.harvests + ' != ' + ranch.penned);
+  if (penFilled() + intakeFilled() + riding + ranch.harvests !== ranch.penned) violations.push('pen count ' + penFilled() + '+' + intakeFilled() + '+' + riding + '+' + ranch.harvests + ' != ' + ranch.penned);
   const sum = ranch.res[0] + ranch.res[1] + ranch.res[2];
   if (ranch.res[0] < 0 || ranch.res[1] < 0 || ranch.res[2] < 0) violations.push('negative resource');
-  // Batch 3a has nothing to spend on: resources never go down.
+  // Nothing to spend on until the counter (3b): resources never go down.
   if (sum < ranch.lastResSum) violations.push('resources went down ' + ranch.lastResSum + ' to ' + sum);
   ranch.lastResSum = sum;
   for (let i = 0; i < P.max; i++) if (!P.modesOpen[ranch.mode[i]]) violations.push('pen ' + i + ' in a locked mode');

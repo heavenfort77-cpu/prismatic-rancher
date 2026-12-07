@@ -12,6 +12,7 @@ import { dropBait, throwBait } from './bait.js';
 import { resetPlayer } from './player.js';
 import { markEvent } from './perf.js';
 import { placeInPen } from './ranch.js';
+import { posts, putInPost, takeFromPost } from './posts.js';
 
 const CART_MAX = 8;
 const G = CONFIG.gas;
@@ -185,8 +186,27 @@ export function refillAtPost() {
   return refill();
 }
 
-// At the barn: unload the cart into free pen slots (a catch that does not fit stays in
-// the cart), refill nets and pips, restock bait (placeholder for the kettle) and bring
+// A post-panel pick for slot k of post p (owner grill 2026-12-07 22:00): a held unicorn
+// is fetched into the cart when it has room; an empty slot takes the newest cart catch.
+export function postPick(p, k) {
+  const i = p * CONFIG.posts.hold + k;
+  if (posts.heldColor[i] >= 0) {
+    if (hunt.cartCount >= hunt.capacity) return;
+    const code = takeFromPost(i);
+    pushCart(code >> 1, (code & 1) === 1);
+    markEvent('fetch');
+    return;
+  }
+  if (hunt.cartCount === 0) return;
+  const n = hunt.cartCount - 1;
+  if (!putInPost(i, hunt.cartColor[n], hunt.cartBig[n] === 1)) return;
+  hunt.cartCount = n;
+  hunt.cartVersion++;
+  markEvent('dropoff');
+}
+
+// At the barn: unload the cart into free pen slots, then the intake (a catch that does not
+// fit either stays in the cart), refill nets and pips, restock bait (placeholder for the kettle) and bring
 // clamps home. Returns true when anything changed.
 export function deliverAtBarn() {
   let changed = unloadIntoPens();

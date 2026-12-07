@@ -79,6 +79,9 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .hud__res--fuel { border-radius: 3px; background: linear-gradient(#e8475f 0 25%, #f4dd4a 25% 50%, #6cc24a 50% 75%, #46a8e0 75%); }
 .hud__res--steak { border-radius: 50% 40% 50% 40%; background: #f59ac4; }
 .hud__res--shrap { background: #c9ced6; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hud__full { position: relative; width: 20px; height: 18px; margin-left: -2px; border-radius: 3px; background: #e8475f; border: 2px solid var(--ink); }
+.hud__full::before { content: ""; position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px); }
+.hud__full::after { content: ""; position: absolute; left: 1px; right: 1px; top: 6px; height: 2px; background: var(--ink); }
 .hud__note { margin-left: 8px; padding: 2px 6px; border-radius: 4px; background: var(--accent); font: 700 13px/1.2 system-ui, sans-serif; }
 .pop { bottom: calc(env(safe-area-inset-bottom) + 64px); }
 .pop__bar { position: relative; height: 22px; }
@@ -118,14 +121,14 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div id="revBadge" class="rev is-hidden"></div>
   <div id="faint" class="faint is-hidden"></div>
   <div id="nets" class="hud__row hud__nets"></div>
-  <div class="hud__row"><div id="cart" class="hud__cart"></div><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
-  <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span><span id="penFull" class="hud__note is-hidden"></span></div>
+  <div class="hud__row"><div id="cart" class="hud__cart"></div><span id="penFull" class="hud__full is-hidden"></span><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
+  <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span></div>
   <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><span class="hud__bait"></span><span id="baitCount" class="hud__stash"></span></div>
   <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
   <div id="pop" class="tie pop is-hidden"><div class="tie__bar pop__bar"><i id="popZone" class="pop__zone"></i><i id="popMark" class="pop__mark"></i></div></div>
   <section id="penPanel" class="pen is-hidden" aria-labelledby="penHead">
     <h2 id="penHead" class="pen__head"></h2>
-    <div class="pen__row"><button id="btnModeBreed" class="pen__btn" type="button"></button><button id="btnModeTap" class="pen__btn" type="button"></button><button id="btnModeTrim" class="pen__btn" type="button"></button></div>
+    <div id="penModes" class="pen__row"><button id="btnModeBreed" class="pen__btn" type="button"></button><button id="btnModeTap" class="pen__btn" type="button"></button><button id="btnModeTrim" class="pen__btn" type="button"></button></div>
     <div class="pen__row"><span id="penSwatch0" class="pen__swatch"></span><button id="btnHarv0" class="pen__btn pen__btn--wide" type="button"></button></div>
     <div class="pen__row"><span id="penSwatch1" class="pen__swatch"></span><button id="btnHarv1" class="pen__btn pen__btn--wide" type="button"></button></div>
   </section>

@@ -1,12 +1,14 @@
 // ===== RANCH HUD =====
-// Batch 3a HUD: the three resource counts, the "Pens full" note, the pen panel
-// (mode switch and Harvest per slot) and the pop-tap bar. Built once at boot;
+// Batch 3a HUD: the three resource counts, the pens-full icon on the cart counter
+// (wordless, 3a.1), the panel (a pen: mode switch and Harvest per slot; the intake:
+// Harvest per slot; a post: Fetch or Drop per slot) and the pop-tap bar. Built once at boot;
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0 } from './ranch.js';
 import { harv, IDLE, TAP } from './harvester.js';
 import { hunt } from './hunt.js';
+import { posts, POST_COUNT } from './posts.js';
 import { show, setText } from './ui.js';
 
 const P = CONFIG.pens;
@@ -15,19 +17,24 @@ const MODE_KEYS = ['modeBreed', 'modeTap', 'modeTrim'];
 const STEP_TEXT = CONFIG.rarity.steps.map(String);
 const PCT = [];
 const PEN_HEAD = [];
+const POST_HEAD = [];
 const el = { modes: [], swatches: [], harvest: [] };
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false };
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1 };
 
 export function makeRanchHud(dom) {
   if (P.slots !== 2) throw new Error('pen panel is built for 2 slots per pen');
   for (let i = 0; i <= 100; i++) PCT.push(String(i / 100));
+  if (CONFIG.posts.hold !== 2 || CONFIG.intake.slots !== 2) throw new Error('post and intake panels are built for 2 slots');
   for (let i = 0; i < P.max; i++) PEN_HEAD.push(t('pen') + ' ' + (i + 1));
-  Object.assign(el, { fuel: dom.resFuel, steaks: dom.resSteaks, shrap: dom.resShrap, full: dom.penFull, pop: dom.pop, mark: dom.popMark, panel: dom.penPanel, head: dom.penHead, act: dom.btnAct });
+  PEN_HEAD.push(t('intake'));
+  for (let i = 0; i < POST_COUNT; i++) POST_HEAD.push(t('post') + ' ' + (i + 1));
+  Object.assign(el, { fuel: dom.resFuel, steaks: dom.resSteaks, shrap: dom.resShrap, full: dom.penFull, pop: dom.pop, mark: dom.popMark, panel: dom.penPanel, head: dom.penHead, modeRow: dom.penModes, act: dom.btnAct });
   el.modes.push(dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim);
   el.swatches.push(dom.penSwatch0, dom.penSwatch1);
   el.harvest.push(dom.btnHarv0, dom.btnHarv1);
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
-  setText(el.full, t('pensFull'));
+  el.full.setAttribute('aria-label', t('pensFull'));
+  el.full.setAttribute('role', 'img');
   el.fuel.setAttribute('aria-label', t('fuelLabel'));
   el.steaks.setAttribute('aria-label', t('steaksLabel'));
   el.shrap.setAttribute('aria-label', t('shrapLabel'));
@@ -39,7 +46,7 @@ export function makeRanchHud(dom) {
 
 // HOT
 export function updateRanchHud() {
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts) drawRanchHud();
   drawPop();
 }
 
@@ -49,18 +56,47 @@ function drawRanchHud() {
   shown.cart = hunt.cartVersion;
   shown.phase = harv.phase;
   shown.open = ranch.open;
+  shown.posts = posts.version;
   setText(el.fuel, String(ranch.res[FUEL]));
   setText(el.steaks, String(ranch.res[STEAKS]));
   setText(el.shrap, String(ranch.res[SHRAP]));
   show(el.full, hunt.cartCount > 0 && penFilled() === ranch.pens * P.slots);
   show(el.panel, ranch.open >= 0);
-  if (ranch.open >= 0) drawPanel(ranch.open);
+  if (ranch.open < 0) return;
+  show(el.modeRow, ranch.open < INTAKE);
+  if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
+  else drawPanel(ranch.open);
 }
 
 // HOT
+function drawSwatch(k, c, big) {
+  const sw = el.swatches[k];
+  sw.classList.toggle('is-empty', c < 0);
+  sw.classList.toggle('is-big', c >= 0 && big);
+  if (c >= 0) sw.style.setProperty('--c', CONFIG.rarity.colors[c]);
+  setText(sw, c >= 0 ? STEP_TEXT[c] : '');
+}
+
+// A post: Fetch a held unicorn (when the cart has room) or Drop the newest cart catch.
+// HOT
+function drawPostPanel(p) {
+  setText(el.head, POST_HEAD[p]);
+  const room = hunt.cartCount < hunt.capacity;
+  for (let k = 0; k < CONFIG.posts.hold; k++) {
+    const i = p * CONFIG.posts.hold + k;
+    const c = posts.heldColor[i];
+    drawSwatch(k, c, posts.heldBig[i] === 1);
+    const can = c >= 0 ? room : hunt.cartCount > 0;
+    setText(el.harvest[k], t(c >= 0 ? (room ? 'fetch' : 'cartFull') : hunt.cartCount > 0 ? 'drop' : 'empty'));
+    el.harvest[k].classList.toggle('is-off', !can);
+  }
+}
+
+// A pen or the intake (pen INTAKE): Harvest per slot; pens also show the mode switch.
+// HOT
 function drawPanel(pen) {
   setText(el.head, PEN_HEAD[pen]);
-  for (let m = 0; m < el.modes.length; m++) {
+  for (let m = 0; m < el.modes.length && pen < INTAKE; m++) {
     const b = el.modes[m];
     b.classList.toggle('is-active', ranch.mode[pen] === m);
     b.classList.toggle('is-locked', !P.modesOpen[m]);
@@ -70,11 +106,7 @@ function drawPanel(pen) {
   for (let k = 0; k < P.slots; k++) {
     const i = pen * P.slots + k;
     const c = ranch.slotColor[i];
-    const sw = el.swatches[k];
-    sw.classList.toggle('is-empty', c < 0);
-    sw.classList.toggle('is-big', c >= 0 && ranch.slotBig[i] === 1);
-    if (c >= 0) sw.style.setProperty('--c', CONFIG.rarity.colors[c]);
-    setText(sw, c >= 0 ? STEP_TEXT[c] : '');
+    drawSwatch(k, c, ranch.slotBig[i] === 1);
     setText(el.harvest[k], t(c < 0 ? 'empty' : busy ? 'busy' : 'harvest'));
     el.harvest[k].classList.toggle('is-off', c < 0 || busy);
   }

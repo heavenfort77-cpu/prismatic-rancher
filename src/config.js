@@ -58,8 +58,8 @@ export const CONFIG = Object.freeze({
     ringBlend: 10,
     // Seed for prop placement and ground pattern.
     seed: 7177,
-    // Props kept clear of the barn and yard (pens, harvester, debris) within this radius (3a: was 14).
-    barnClearRadius: 30,
+    // Props kept clear of the barn centre within this radius; props on the yard are skipped too (owner grill 2026-12-07 22:00: back to 14).
+    barnClearRadius: 14,
   }),
 
   props: Object.freeze({
@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 3 are migrated, unknown versions start fresh.
-    version: 4,
+    // Save format version; versions 1 to 4 are migrated, unknown versions start fresh (5: batch 3a.1).
+    version: 5,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -198,8 +198,8 @@ export const CONFIG = Object.freeze({
     spawnMax: 46,
     // Distance at which a free-roaming unicorn is returned to the pool.
     despawnDist: 64,
-    // No spawns within this radius of the barn (3a: covers the yard, was 24).
-    barnClear: 32,
+    // No spawns within this radius of the barn centre; spawns inside the yard are pushed out (owner grill 2026-12-07 22:00: back to 24).
+    barnClear: 24,
     // Body radius for collision and net hits.
     radius: 0.6,
     // Chance a bog unicorn is a big type (needs 2 nets, GDD 5).
@@ -380,10 +380,10 @@ export const CONFIG = Object.freeze({
   }),
 
   pens: Object.freeze({
-    // Pens owned at the start (GDD 7: count is upgradeable; 3a assumption 2026-12-07).
-    start: 2,
-    // Most pens the yard has room for (more are sold at the counter in 3b).
-    max: 4,
+    // Pens owned at the start (owner grill 2026-12-07 22:00: 4; was 2).
+    start: 4,
+    // Most pens the yard has room for; bought pens extend the row east (counter in 3b; 3a.1 assumption: 6).
+    max: 6,
     // Unicorns per pen (GDD 7).
     slots: 2,
     // Centre of the first pen, x: east of the barn, as in the approved ranch scene.
@@ -444,6 +444,23 @@ export const CONFIG = Object.freeze({
     hitMult: 1.5,
     // Seconds from the tap (or the end of the sweep) to the burst.
     popDelay: 0.35,
+  }),
+
+  intake: Object.freeze({
+    // Catches that do not fit the pens wait here and pop only when sent (owner grill 2026-12-07 22:00).
+    // How many can wait at once (3a.1 assumption: 2, one panel like a pen); more stay in the cart.
+    slots: 2,
+    // Waiting spot centre, x (west of the conveyor start).
+    x: 4.6,
+    // Waiting spot centre, z.
+    z: 12,
+    // The intake panel opens within this distance of the waiting spot.
+    radius: 2.2,
+  }),
+
+  yard: Object.freeze({
+    // Margin around the barn, pens (all that can be bought), intake, harvester and spill area that makes the yard, units.
+    margin: 2,
   }),
 
   yield: Object.freeze({
@@ -533,6 +550,12 @@ export const CONFIG = Object.freeze({
     body: 0.6,
     // Props are not placed within this distance of a post.
     clear: 5,
+    // Caught unicorns a post holds (owner grill 2026-12-07 22:00); dropped off and fetched with the cart.
+    hold: 2,
+    // Where held unicorns stand, offset from the post along x (one each side).
+    holdDX: 1.2,
+    // Held unicorns' offset along z.
+    holdDZ: 0.6,
   }),
 
   trail: Object.freeze({
@@ -626,6 +649,10 @@ export const CONFIG = Object.freeze({
     mapPlayer: '#4fa3d9',
     // Minimap clamps (clamp red).
     mapClamp: '#e8475f',
+    // Minimap: pickup post marker and its held-count dots.
+    mapPost: '#c9a46a',
+    // Debris pieces by the resource they carry (match the HUD icons): Rainbow Fuel, Sparkle-Steaks, Horn-Shrapnel.
+    debrisPay: Object.freeze(['#46a8e0', '#f59ac4', '#c9ced6']),
     // Minimap tangled unicorn in a net (go tie it).
     mapTangled: '#6cc24a',
     // Hemisphere light, sky side.
@@ -694,8 +721,18 @@ export const CONFIG = Object.freeze({
     empty: 'Empty',
     // Pen panel: the conveyor already carries a unicorn.
     busy: 'Busy',
-    // HUD note at the barn when a catch does not fit in the pens.
+    // Screen-reader label of the pens-full icon on the cart counter (the icon itself is wordless, GDD 1).
     pensFull: 'Pens full',
+    // Panel heading at the harvester intake.
+    intake: 'Intake',
+    // Panel heading before the post number.
+    post: 'Post',
+    // Post panel: take this unicorn into the cart.
+    fetch: 'Fetch',
+    // Post panel: leave the newest cart catch in this slot.
+    drop: 'Drop',
+    // Post panel: the cart has no room to fetch.
+    cartFull: 'Cart full',
     // Screen-reader label: Liquid Rainbow Fuel count.
     fuelLabel: 'Rainbow Fuel',
     // Screen-reader label: Sparkle-Steaks count.

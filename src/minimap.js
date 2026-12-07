@@ -11,6 +11,7 @@ import { ranch } from './ranch.js';
 import { clampSlots, CLAMP_OFF, CLAMP_HOLD } from './clamps.js';
 import { groundNets } from './nets.js';
 import { pool, TANGLED } from './unicorns.js';
+import { posts, POST_COUNT, heldAt, postX, postZ } from './posts.js';
 
 const M = CONFIG.minimap;
 const C = CONFIG.colors;
@@ -21,6 +22,9 @@ export const MK_CLAMP = 3;
 export const MK_CLAMP_HOLD = 4;
 export const MK_NET = 5;
 export const MK_TANGLED = 6;
+// Pickup post (3a.1), and one dot per unicorn it holds.
+export const MK_POST = 7;
+export const MK_POST_DOT = 8;
 const REC_MAX = 64;
 const rec = new Float32Array(REC_MAX * 4);
 let recN = 0;
@@ -75,10 +79,10 @@ export function updateMinimap(now, pl) {
   drawMap(pl);
 }
 
-// A number that changes when any clamp, landed net, tangled unicorn or pen count changes.
+// A number that changes when any clamp, landed net, tangled unicorn, pen count or post changes.
 // HOT
 function signature() {
-  let s = ranch.pens * 0.37;
+  let s = ranch.pens * 0.37 + posts.version * 0.53;
   const cl = clampSlots();
   for (let i = 0; i < cl.length; i++) if (cl[i].state !== CLAMP_OFF) s += cl[i].x * 1.3 + cl[i].z * 1.7 + cl[i].state * 31 + i;
   const g = groundNets();
@@ -101,6 +105,7 @@ function drawMap(pl) {
   ctx.fill();
   ctx.clip();
   drawRanchShapes(pl);
+  drawPosts(pl);
   // Nets first, so a clamp's arch stays visible over the unicorn it holds.
   drawNets(pl);
   drawClamps(pl);
@@ -173,6 +178,30 @@ function drawHouse(x, y) {
   ctx.lineWidth = dpr;
   ctx.strokeStyle = C.mapBg;
   ctx.stroke();
+}
+
+// Posts as tan squares (on the rim when out of range); a dot beside it per held unicorn.
+// HOT
+function drawPosts(pl) {
+  const s = M.marker * dpr / 2;
+  ctx.fillStyle = C.mapPost;
+  ctx.strokeStyle = C.mapInk;
+  ctx.lineWidth = 1.2 * dpr;
+  for (let p = 0; p < POST_COUNT; p++) {
+    place(pl, postX(p), postZ(p));
+    record(MK_POST, mx, my, onEdge);
+    ctx.fillRect(mx - s, my - s, s * 2, s * 2);
+    ctx.strokeRect(mx - s, my - s, s * 2, s * 2);
+    const n = heldAt(p);
+    for (let k = 0; k < n; k++) {
+      const dx = mx + s + 2.5 * dpr + k * 4 * dpr;
+      record(MK_POST_DOT, dx, my, onEdge);
+      ctx.beginPath();
+      ctx.arc(dx, my, 1.8 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
 }
 
 // Clamps as red arches; a held unicorn adds a dot under the arch.
