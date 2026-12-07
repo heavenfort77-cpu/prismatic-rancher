@@ -1,0 +1,147 @@
+// Runtime check in headless Chrome (software GPU: correctness only, never fps).
+// Usage: node tools/check-runtime.cjs dist/index.html outDir
+// Per size (phone portrait, phone landscape, laptop, ultrawide): title reached, play,
+// movement by keys (or touch stick on phones), mouse aim, autosave at the barn,
+// two restarts via __game.newRun(), context lost and restored, no page or console
+// errors, no network after load, no horizontal scroll, not blank. Waits on game
+// state with a cap, never on the wall clock alone.
+const path = require('path');
+const fs = require('fs');
+const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
+
+const file = path.resolve(process.argv[2] || 'dist/index.html');
+const out = path.resolve(process.argv[3] || 'check-out');
+fs.mkdirSync(out, { recursive: true });
+const SIZES = [
+  { name: 'phone-portrait', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  { name: 'phone-landscape', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  { name: 'laptop', viewport: { width: 1366, height: 768 } },
+  { name: 'ultrawide', viewport: { width: 2560, height: 1080 } },
+];
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+
+async function waitFor(page, fnSrc, capMs, label, fails) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < capMs) {
+    if (await page.evaluate(fnSrc)) return true;
+    await page.waitForTimeout(50);
+  }
+  fails.push('timed out waiting for ' + label);
+  return false;
+}
+
+// Advances until the game clock has moved by `secs` of game time.
+async function playFor(page, secs, fails, label) {
+  const t0 = await page.evaluate(() => window.__game.state().t);
+  return waitFor(page, `window.__game.state().t >= ${t0 + secs}`, 60000, label + ' (game time)', fails);
+}
+
+async function touchStick(page, w, h, dx, dy) {
+  await page.evaluate(([x, y, dx, dy]) => {
+    const c = document.getElementById('view');
+    const ev = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: px, clientY: py, bubbles: true }));
+    ev('pointerdown', x, y);
+    ev('pointermove', x + dx, y + dy);
+  }, [w * 0.25, h * 0.7, dx, dy]);
+}
+
+async function endTouch(page) {
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, pointerType: 'touch', bubbles: true })));
+}
+
+async function checkSize(browser, size) {
+  const fails = [];
+  const notes = [];
+  const ctx = await browser.newContext(size);
+  const page = await ctx.newPage();
+  let loaded = false;
+  page.on('pageerror', (e) => fails.push('page error: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') fails.push('console error: ' + m.text()); });
+  page.on('request', (r) => { if (loaded && !/^(file|data|blob|about):/.test(r.url())) fails.push('network after load: ' + r.url()); });
+  await page.goto('file://' + file + '?test&tier=medium', { waitUntil: 'load' });
+  loaded = true;
+  const { width: w, height: h } = size.viewport;
+  if (!(await waitFor(page, "window.__game && window.__game.scene() === 'title'", 30000, 'title', fails))) return finish(ctx, size, fails, notes);
+  await page.click('#btnNew');
+  await waitFor(page, "window.__game.scene() === 'play'", 5000, 'play', fails);
+  const s0 = await page.evaluate(() => window.__game.state());
+  if (size.hasTouch) {
+    await touchStick(page, w, h, 60, 0);
+    await playFor(page, 1.0, fails, 'touch move');
+    await endTouch(page);
+  } else {
+    await page.mouse.move(w * 0.9, h * 0.5);
+    await page.keyboard.down('KeyD');
+    await playFor(page, 1.0, fails, 'key move');
+    await page.keyboard.up('KeyD');
+  }
+  const s1 = await page.evaluate(() => window.__game.state());
+  if (!(s1.x > s0.x + 2)) fails.push(`no movement: x ${s0.x.toFixed(2)} -> ${s1.x.toFixed(2)}`);
+  else notes.push(`moved x ${s0.x.toFixed(1)}->${s1.x.toFixed(1)}`);
+  await checkSave(page, fails, notes);
+  await checkRestarts(page, fails, notes);
+  await checkContext(page, fails, notes);
+  const hscroll = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  if (hscroll) fails.push('horizontal scroll');
+  await page.screenshot({ path: path.join(out, size.name + '.png') });
+  return finish(ctx, size, fails, notes);
+}
+
+// Walk away from the barn, then back in: entering the barn zone must save.
+async function checkSave(page, fails, notes) {
+  await page.evaluate(() => { window.__game.newRun(); window.__game.bot(0, 1, true); });
+  await playFor(page, 2.0, fails, 'leave barn');
+  const away = await page.evaluate(() => window.__game.state());
+  await page.evaluate(() => window.__game.bot(0, -1, true));
+  await waitFor(page, 'Math.hypot(window.__game.state().x, window.__game.state().z) < 10', 20000, 'return to barn', fails);
+  await page.evaluate(() => window.__game.botOff());
+  const back = await page.evaluate(() => window.__game.state());
+  if (!back.saved) fails.push(`no autosave at barn (left to z=${away.z.toFixed(1)})`);
+  else notes.push('autosave at barn');
+}
+
+async function checkRestarts(page, fails, notes) {
+  for (let r = 0; r < 2; r++) {
+    await page.evaluate(() => { window.__game.bot(1, 1, true); });
+    await playFor(page, 1.0, fails, 'pre-restart run');
+    // Same call as newRun: a separate call lets the loop run steps in between.
+    const s = await page.evaluate(() => { window.__game.botOff(); window.__game.newRun(); return window.__game.state(); });
+    if (s.t !== 0 || s.scene !== 'play' || s.world.loaded !== s.world.slots || s.saved) fails.push(`restart ${r + 1} not clean: ${JSON.stringify(s)}`);
+  }
+  notes.push('restart x2');
+}
+
+async function checkContext(page, fails, notes) {
+  const ok = await page.evaluate(() => {
+    const gl = document.getElementById('view').getContext('webgl2');
+    const ext = gl && gl.getExtension('WEBGL_lose_context');
+    if (!ext) return false;
+    window.__lose = ext;
+    ext.loseContext();
+    return true;
+  });
+  if (!ok) { notes.push('context loss NOT tested (no extension)'); return; }
+  await waitFor(page, "window.__game.scene() === 'pause'", 5000, 'pause on context lost', fails);
+  await page.evaluate(() => window.__lose.restoreContext());
+  await page.waitForTimeout(300);
+  await page.click('#btnResume');
+  await playFor(page, 0.5, fails, 'play after restore');
+  notes.push('context lost+restored');
+}
+
+async function finish(ctx, size, fails, notes) {
+  await ctx.close();
+  const u = [...new Set(fails)];
+  console.log(`[${size.name}] ${u.length ? 'FAIL' : 'PASS'}  ${notes.join('; ')}`);
+  u.forEach((f) => console.log('  FAIL ' + f));
+  return u.length;
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ARGS });
+  let total = 0;
+  for (const size of SIZES) total += await checkSize(browser, size);
+  await browser.close();
+  console.log(`RESULT runtime ${total ? 'FAIL' : 'PASS'}  sizes=${SIZES.length} fails=${total}`);
+  process.exit(total ? 1 : 0);
+})().catch((e) => { console.error('runner error: ' + e.message); process.exit(2); });

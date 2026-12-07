@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Prismatic Rancher: Guts &amp; Glitter</title>
+<style>
+/* ===== CSS: BASE ===== */
+:root { --bg: #2a1d29; --ink: #fff4fa; --accent: #e8475f; --quiet: #6b5368; --gap: 12px; --stick-r: 56px; --tap: 44px; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* ===== CSS: LAYOUT ===== */
+.stage { position: fixed; inset: 0; }
+.stage__canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* ===== CSS: UI ===== */
+.menu { position: fixed; inset: 0; display: grid; place-content: center; gap: var(--gap); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); text-align: center; background: rgb(42 29 41 / 0.72); }
+.menu__title { font-size: 2rem; line-height: 1.1; }
+.menu__sub { margin-bottom: var(--gap); color: #f4bcd2; }
+.menu__button { min-width: 200px; min-height: var(--tap); padding: 10px 24px; font: inherit; color: var(--ink); background: var(--accent); border: 0; border-radius: 6px; }
+.menu__button--quiet { background: var(--quiet); }
+.menu--solid { background: var(--bg); }
+.menu__text { max-width: 80vw; overflow-wrap: anywhere; }
+.hud__pause { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); width: var(--tap); height: var(--tap); border: 0; border-radius: 6px; background: rgb(42 29 41 / 0.55); }
+.hud__pause::before, .hud__pause::after { content: ""; position: absolute; top: 13px; width: 5px; height: 18px; background: var(--ink); }
+.hud__pause::before { left: 15px; }
+.hud__pause::after { right: 15px; }
+.meter { position: fixed; left: calc(env(safe-area-inset-left) + 8px); bottom: calc(env(safe-area-inset-bottom) + 8px); padding: 4px 8px; font: 12px/1.3 ui-monospace, monospace; background: rgb(0 0 0 / 0.6); pointer-events: none; }
+.stick { position: fixed; left: var(--sx, 0); top: var(--sy, 0); width: calc(var(--stick-r) * 2); height: calc(var(--stick-r) * 2); margin: calc(var(--stick-r) * -1) 0 0 calc(var(--stick-r) * -1); border-radius: 50%; border: 2px solid rgb(255 244 250 / 0.5); pointer-events: none; }
+.stick__knob { position: absolute; left: 50%; top: 50%; width: var(--tap); height: var(--tap); margin: -22px 0 0 -22px; border-radius: 50%; background: rgb(255 244 250 / 0.6); transform: translate(var(--kx, 0), var(--ky, 0)); }
+.stick--aim { border-color: rgb(232 71 95 / 0.7); }
+/* ===== CSS: STATES ===== */
+.is-hidden { display: none; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <canvas id="view" class="stage__canvas" aria-label="Game view"></canvas>
+</main>
+<button id="btnPause" class="hud__pause is-hidden" type="button"></button>
+<div id="stickL" class="stick is-hidden"><div class="stick__knob"></div></div>
+<div id="stickR" class="stick stick--aim is-hidden"><div class="stick__knob"></div></div>
+<p id="meter" class="meter is-hidden"></p>
+<section id="title" class="menu is-hidden" aria-labelledby="titleHead">
+  <h1 id="titleHead" class="menu__title"></h1>
+  <p id="titleSub" class="menu__sub"></p>
+  <button id="btnPlay" class="menu__button" type="button"></button>
+  <button id="btnNew" class="menu__button menu__button--quiet" type="button"></button>
+  <button id="btnPerf" class="menu__button menu__button--quiet" type="button" aria-pressed="false"></button>
+  <button id="btnCredits" class="menu__button menu__button--quiet" type="button"></button>
+</section>
+<section id="credits" class="menu menu--solid is-hidden" aria-labelledby="creditsHead">
+  <h2 id="creditsHead" class="menu__title"></h2>
+  <p id="creditsBody" class="menu__text"></p>
+  <button id="btnClose" class="menu__button" type="button"></button>
+</section>
+<section id="pause" class="menu is-hidden" aria-labelledby="pauseHead">
+  <h2 id="pauseHead" class="menu__title"></h2>
+  <button id="btnResume" class="menu__button" type="button"></button>
+  <button id="btnQuit" class="menu__button menu__button--quiet" type="button"></button>
+</section>
+<section id="loading" class="menu menu--solid is-hidden" aria-live="polite">
+  <p id="loadingText" class="menu__title"></p>
+</section>
+<section id="error" class="menu menu--solid is-hidden" role="alert" aria-labelledby="errorHead">
+  <h2 id="errorHead" class="menu__title"></h2>
+  <p id="errorText" class="menu__text"></p>
+</section>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

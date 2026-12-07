@@ -1,0 +1,55 @@
+// ===== PLAYER =====
+// The rancher (box placeholder). Logic in fixed steps; drawing interpolates
+// between the last two steps. The mesh is kept; newRun resets every field.
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { collide } from './world.js';
+
+const PC = CONFIG.player;
+
+export function makePlayer(scene, mats, geos) {
+  const mesh = new THREE.Mesh(geos.player, mats.solid);
+  scene.add(mesh);
+  const p = { mesh, x: 0, z: 0, prevX: 0, prevZ: 0, vx: 0, vz: 0, facing: 0, prevFacing: 0, running: false };
+  resetPlayer(p, PC.spawnX, PC.spawnZ);
+  return p;
+}
+
+// Everything a rebuild would have reset, reset explicitly.
+export function resetPlayer(p, x, z) {
+  p.x = p.prevX = x;
+  p.z = p.prevZ = z;
+  p.vx = p.vz = 0;
+  p.facing = p.prevFacing = 0;
+  p.running = false;
+  drawPlayer(p, 1);
+}
+
+// One fixed logic step. aimX/aimZ is a world direction, or 0,0 for none.
+// HOT
+export function stepPlayer(p, inp, aimX, aimZ, dt) {
+  p.prevX = p.x;
+  p.prevZ = p.z;
+  p.prevFacing = p.facing;
+  const speed = inp.running ? PC.runSpeed : PC.walkSpeed;
+  const k = Math.min(1, PC.accel * dt);
+  p.vx += (inp.moveX * speed - p.vx) * k;
+  p.vz += (inp.moveZ * speed - p.vz) * k;
+  p.x += p.vx * dt;
+  p.z += p.vz * dt;
+  collide(p, PC.radius);
+  p.running = inp.running;
+  if (aimX !== 0 || aimZ !== 0) p.facing = Math.atan2(-aimX, -aimZ);
+  else if (inp.moveX !== 0 || inp.moveZ !== 0) p.facing = Math.atan2(-inp.moveX, -inp.moveZ);
+}
+
+// HOT
+export function drawPlayer(p, alpha) {
+  const m = p.mesh;
+  m.position.set(p.prevX + (p.x - p.prevX) * alpha, 0, p.prevZ + (p.z - p.prevZ) * alpha);
+  let d = p.facing - p.prevFacing;
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  m.rotation.y = p.prevFacing + d * alpha;
+  m.updateMatrixWorld();
+}

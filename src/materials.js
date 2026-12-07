@@ -1,0 +1,60 @@
+// ===== MATERIALS =====
+// The only module allowed to create materials (perf skill section 0).
+// One feature set for every material: Lambert, vertex colours, front side, no map.
+// Plain meshes share one program; instanced props share one more.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CONFIG } from './config.js';
+
+const tmpColor = new THREE.Color();
+
+export function makeMaterials() {
+  return Object.freeze({
+    // Ground, barn and player: colours baked into vertices.
+    solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    // Instanced props: vertex colour times instance colour.
+    prop: new THREE.MeshLambertMaterial({ vertexColors: true }),
+  });
+}
+
+// Paints a whole geometry one colour through its colour attribute.
+export function paint(geo, hex) {
+  tmpColor.set(hex);
+  const n = geo.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    arr[i * 3] = tmpColor.r;
+    arr[i * 3 + 1] = tmpColor.g;
+    arr[i * 3 + 2] = tmpColor.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return geo;
+}
+
+// Moves a geometry and drops attributes the shared feature set does not use.
+function place(geo, x, y, z) {
+  geo.translate(x, y, z);
+  geo.deleteAttribute('uv');
+  return geo;
+}
+
+// Box-and-shape prop and character geometry, built once at load.
+export function makeGeometries() {
+  const C = CONFIG.colors;
+  // Instanced parts are painted white; each instance's colour gives the candy colour.
+  const lollipopStick = paint(place(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 6), 0, 1.2, 0), '#ffffff');
+  const lollipopCandy = paint(place(new THREE.CylinderGeometry(1.0, 1.0, 0.35, 12), 0, 2.6, 0), '#ffffff');
+  const gumdrop = paint(place(new THREE.SphereGeometry(0.95, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0), '#ffffff');
+  const stalk = paint(place(new THREE.CapsuleGeometry(0.45, 1.6, 3, 8), 0, 1.25, 0), '#ffffff');
+  const mud = paint(place(new THREE.CylinderGeometry(2.2, 2.2, 0.04, 14), 0, 0.02, 0), '#ffffff');
+  const player = mergeGeometries([
+    paint(place(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 12), 0, 0.65, 0), C.player),
+    paint(place(new THREE.BoxGeometry(0.3, 0.3, 0.5), 0, 1.0, -0.5), C.playerNose),
+  ]);
+  const B = CONFIG.barn;
+  const barn = mergeGeometries([
+    paint(place(new THREE.BoxGeometry(B.width, B.height, B.depth), 0, B.height / 2, 0), C.barn),
+    paint(place(new THREE.BoxGeometry(B.width + 1, 0.4, B.depth + 1), 0, B.height + 0.2, 0), C.barnRoof),
+  ]);
+  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn };
+}
