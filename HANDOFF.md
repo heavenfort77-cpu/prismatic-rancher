@@ -19,6 +19,7 @@ Updated 2026-12-07. Read this file and `docs/GDD.md` at session start; open code
 - 2026-12-07: everything in GDD v1, incl. sections 12 (prototype = all settled systems, in batches) and 14 (assumptions); rings world layout; this repo; title change to Prismatic Rancher.
 
 ## Next
+- 2026-12-07 owner confirmed the crop list (GDD section 7, incl. Popping Corn) and the cocolito concept.
 - 2026-12-07 owner: upgrades are bought at a counter in the barn run by a cocolito (shopkeeper creature). Some candy crops are not bait (owner: "not all to be use as bait").
 - Batch 1 (foundation), as listed in GDD section 12. Before it: back up nothing (empty repo); set up the perf gates (static check plus bot test) in the same batch.
 
@@ -28,7 +29,7 @@ Updated 2026-12-07. Read this file and `docs/GDD.md` at session start; open code
 - Private repo: Actions need working billing (the skill's aiart run failed on payments). Check before any CI perf gate.
 
 ## Open
-- Waiting on the owner: candy crop names (12 sweets, one per rarity colour, plus spice families) or a draft from us; crop draft sent 2026-12-07 (bait crops plus non-bait crops), waiting for confirmation; cocolito shopkeeper design waiting for confirmation.
+- Waiting on the owner: candy crop names (12 sweets, one per rarity colour, plus spice families) or a draft from us; cocolito shopkeeper sample (SE) waiting for approval; 8 directions after it (`chibi_cocolito.py out --8dir`).
 - Not drawn yet: bounty board, trait book, goblin in the ranch scene, animation (after loop approval).
 - Deferred items: GDD section 13.
 - Not yet checked on a real phone: `art/felt-plush-chibi/plush_lighting_test.html`.

@@ -46,8 +46,13 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 - Candy kettle: mix one sweet and an optional spice into bait. Hand-mixing is the better choice (one timing tap); bait raises the odds but never guarantees.
 - Away progress: breeding, tap fuel, horn regrowth and crop growth continue while the game is closed, up to a cap (about 8 h), gains only (ADR 0002).
 
+### Crop list (owner-confirmed 2026-12-07)
+Sweets, one per rarity colour (lure that colour). Frosting Meadows: Cherry Gumdrop Bush (red), Taffy Vine (orange), Lemon Drop Shrub (yellow), Sour Apple Jelly-Bean Stalk (green), Blue Raspberry Rock-Candy Reed (blue), Bilberry Bonbon Tree (indigo), Violet Cream Bulb (violet). Wild only in deeper rings at first: Bubblegum Blossom (pink, Syrup Bog), Marshmallow Mushroom (bone-white, Syrup Bog; grows in little bone shapes, a rare wrong detail), Black Licorice Root (black, Rock-Candy Caverns), Dragee Pod (silver, Rock-Candy Caverns), Honeycomb Hive-Plant (gold, Cake Volcano).
+Spice families (lure a trait group; one variant per trait once the roster is set): Fizz, Sherbet Root (gas traits); Heat, Cinnamon Fire Pepper (speed); Spike, Clove Thorn (horn); Swirl, Star-Anise Swirl (coat); Puff, Ginger Puffball (size); Hush, Cardamom Hush Pod (temperament); Glow, Saffron Spark (rare traits, Cake Volcano only).
+Not bait (owner: not all crops are bait): Cotton Candy Grass (everyday pen feed), Sprinkle Clover (fertiliser, faster plots), Nougat Pumpkin (pen treat, delays hungry-pen escapes), Soda Bean (tap pens make more fuel), Rock-Candy Carrot (faster horn regrowth), Love-Heart Melon (shorter breeding time; trait fade unchanged), Peppermint Leaf (eaten in the field, refills one knockdown pip; also wild), Gobstopper Gourd (worker snack, faster for a while), Popping Corn (fed before a harvest: bigger pop, more yield, more debris).
+
 ## 8. Economy
-- Upgrade shop (owner 2026-12-07): a counter in the barn run by a cocolito.
+- Upgrade shop (owner 2026-12-07): a counter in the barn run by a cocolito, a chocolate truffle shopkeeper in a pink paper cup who speaks only in the Company notice voice. Design sample waiting for approval (`art/chibi-folk/chibi_cocolito.py`).
 - The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, workers, pens, plots), Horn-Shrapnel (gear, capture tools).
 - One kill, two sustain (ADR 0004): fuel and shrapnel come from live unicorns; steaks only from a harvest.
 - Bounties pay resources for wild-caught unicorns, often with set traits or colours.
