@@ -21,6 +21,7 @@ Updated 2026-12-07. Read this file and `docs/GDD.md` at session start; open code
 
 ## Notes for later batches
 - 2026-12-07: from the turnaround-to-cutaway skill, reuse when animation starts (after loop approval): rigid parts with one pivot per moving part (our sprites already come from parts lists), planted-feet walk with two-bone IK (stride S = v x cycle, cycle time a guess until checked against a Muybridge plate), loopable idle, and the break_apart clip pattern for the harvester's pinata pop (parts fly out, reversed to reassemble). Not used: the teardown film, CI film rendering, GLB LODs and compression (the game ships pixel sprites, not GLBs).
+- 2026-12-07: klad (feature/pixelart branch) is useful later, not now: `klad check` (stray, corner, banding, jagged) as an extra craft gate on final sprites, Aseprite/GIF export of approved sprites for the owner's hand edits, and hand-pixelled small items (rarity pips, icons). Not for the main sprites (no normal or material maps; bones refused on pixel layers). Licence: ship exported PNGs only, credit klad. Build is about 12 min plus 4.5 min for the pixel branch, so it runs only when one of those jobs is due.
 - Private repo: Actions need working billing (the skill's aiart run failed on payments). Check before any CI perf gate.
 
 ## Open
