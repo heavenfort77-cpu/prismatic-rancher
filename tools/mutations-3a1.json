@@ -1,0 +1,193 @@
+[
+ {
+  "name": "debris-pays-nothing",
+  "file": "harvester.js",
+  "to": "",
+  "check": "check-barn.cjs",
+  "args": [
+   "testHarvestPath"
+  ],
+  "from": "    bankResource(dKind[i], dAmt[i]);\n"
+ },
+ {
+  "name": "overflow-lost",
+  "file": "harvester.js",
+  "to": "",
+  "check": "check-barn.cjs",
+  "args": [
+   "testPoolOverflow"
+  ],
+  "from": "        bankResource(k, amount);\n"
+ },
+ {
+  "name": "banked-at-pop",
+  "file": "harvester.js",
+  "to": "  countHarvest();\n  bankResource(0, harv.yields[0]);\n",
+  "check": "check-barn.cjs",
+  "args": [
+   "testHarvestPath"
+  ],
+  "from": "  countHarvest();\n"
+ },
+ {
+  "name": "tap-eats-action-while-riding",
+  "file": "harvester.js",
+  "to": "  harv.inReach = H.enabled && inPopReach(pl.x, pl.z);\n  if (harv.inReach && harv.phase === RIDE) actions = 0;\n",
+  "check": "check-barn.cjs",
+  "args": [
+   "testHarvestPath"
+  ],
+  "from": "  harv.inReach = H.enabled && inPopReach(pl.x, pl.z);\n"
+ },
+ {
+  "name": "two-starting-pens",
+  "file": "config.js",
+  "to": "    start: 2,",
+  "check": "check-barn.cjs",
+  "args": [
+   "testDeliverIntoPens"
+  ],
+  "from": "    start: 4,"
+ },
+ {
+  "name": "no-intake-overflow",
+  "file": "ranch.js",
+  "to": "if (i === ranch.pens * P.slots) break;",
+  "check": "check-barn.cjs",
+  "args": [
+   "testIntake"
+  ],
+  "from": "if (i === ranch.pens * P.slots) i = MAXS;"
+ },
+ {
+  "name": "intake-pops-unsent",
+  "file": "harvester.js",
+  "to": "  stepDebris(dt, pl);\n  if (harv.phase === IDLE) trySend(CONFIG.pens.max * CONFIG.pens.slots);\n  if (harv.phase === RIDE)",
+  "check": "check-barn.cjs",
+  "args": [
+   "testIntake"
+  ],
+  "from": "  stepDebris(dt, pl);\n  if (harv.phase === RIDE)"
+ },
+ {
+  "name": "pens-full-icon-has-words",
+  "file": "ranchhud.js",
+  "to": "  el.full.textContent = t('pensFull');",
+  "check": "check-barn.cjs",
+  "args": [
+   "testIntake"
+  ],
+  "from": "  el.full.setAttribute('aria-label', t('pensFull'));"
+ },
+ {
+  "name": "post-refuses-drop",
+  "file": "hunt.js",
+  "to": "  if (hunt.cartCount >= 0) return;\n  const n = hunt.cartCount - 1;",
+  "check": "check-barn.cjs",
+  "args": [
+   "testPosts"
+  ],
+  "from": "  if (hunt.cartCount === 0) return;\n  const n = hunt.cartCount - 1;"
+ },
+ {
+  "name": "post-held-not-saved",
+  "file": "posts.js",
+  "to": "  return { held: [], big:",
+  "check": "check-barn.cjs",
+  "args": [
+   "testPosts"
+  ],
+  "from": "  return { held: Array.from(posts.heldColor), big:"
+ },
+ {
+  "name": "fetch-ignores-cart-room",
+  "file": "hunt.js",
+  "to": "",
+  "check": "check-barn.cjs",
+  "args": [
+   "testPosts"
+  ],
+  "from": "    if (hunt.cartCount >= hunt.capacity) return;\n"
+ },
+ {
+  "name": "props-30m",
+  "file": "config.js",
+  "to": "    barnClearRadius: 30,",
+  "check": "check-barn.cjs",
+  "args": [
+   "testClearance"
+  ],
+  "from": "    barnClearRadius: 14,"
+ },
+ {
+  "name": "props-on-yard",
+  "file": "world.js",
+  "to": " && ",
+  "check": "check-barn.cjs",
+  "args": [
+   "testClearance"
+  ],
+  "from": " && !inYard(x, z) && "
+ },
+ {
+  "name": "spawn-not-pushed",
+  "file": "yard.js",
+  "to": "  return;\n  const w",
+  "check": "check-barn.cjs",
+  "args": [
+   "testClearance"
+  ],
+  "from": "  if (!inYard(x, z)) return;\n  const w"
+ },
+ {
+  "name": "v4-save-dropped",
+  "file": "save.js",
+  "to": "s.v >= 2 && s.v <= 3",
+  "check": "check-barn.cjs",
+  "args": [
+   "testSaveLoad"
+  ],
+  "from": "s.v >= 2 && s.v <= 4"
+ },
+ {
+  "name": "debris-pay-not-saved",
+  "file": "harvester.js",
+  "to": "debris: harv.debris, pay: [] };",
+  "check": "check-barn.cjs",
+  "args": [
+   "testSaveLoad"
+  ],
+  "from": "debris: harv.debris, pay };"
+ },
+ {
+  "name": "map-no-post-dots",
+  "file": "minimap.js",
+  "to": "    const n = 0;",
+  "check": "check-minimap.cjs",
+  "from": "    const n = heldAt(p);"
+ },
+ {
+  "name": "map-posts-no-redraw",
+  "file": "minimap.js",
+  "to": "",
+  "check": "check-minimap.cjs",
+  "from": " + posts.version * 0.53"
+ },
+ {
+  "name": "map-no-posts",
+  "file": "minimap.js",
+  "to": "",
+  "check": "check-minimap.cjs",
+  "from": "  drawPosts(pl);\n"
+ },
+ {
+  "name": "no-save-when-floor-clean",
+  "file": "harvester.js",
+  "from": "    if (harv.debris === 0) ranch.dirty = true;\n",
+  "to": "",
+  "check": "check-barn.cjs",
+  "args": [
+   "testHarvestPath"
+  ]
+ }
+]

@@ -11,7 +11,7 @@ const phone = process.argv[3] === 'phone';
 const results = [];
 let page = null;
 const RANGE = 60;
-const MK = { player: 1, ranch: 2, clamp: 3, hold: 4, net: 5, tangled: 6 };
+const MK = { player: 1, ranch: 2, clamp: 3, hold: 4, net: 5, tangled: 6, post: 7, postDot: 8 };
 const NET_RANGE = 14;
 
 const ev = (fn, arg) => page.evaluate(fn, arg);
@@ -27,12 +27,12 @@ function check(name, ok, detail) {
   results.push({ name, ok: !!ok });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`);
 }
-async function startAt(x, z) {
-  await ev(([x, z]) => {
-    localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: 4, x, z }));
+async function startAt(x, z, extra) {
+  await ev(([x, z, extra]) => {
+    localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v: 5, x, z }, extra || {})));
     window.__game.continueRun();
     window.__game.fast(1);
-  }, [x, z]);
+  }, [x, z, extra]);
   await page.waitForTimeout(300);
 }
 const map = () => ev(() => window.__game.minimap());
@@ -98,6 +98,28 @@ async function testLooseNet() {
   check('picking the net up removes its marker', gone);
 }
 
+// 3a.1: posts on the map (rim when out of range) with one dot per held unicorn.
+// Posts at (0,-100), (210,60), (-170,-180).
+async function testPosts() {
+  await startAt(0, -80, { posts: { held: [3, -1, 5, 6, -1, -1] } });
+  const m = await map();
+  const ps = m.marks.filter((q) => q.kind === MK.post);
+  const dots = m.marks.filter((q) => q.kind === MK.postDot);
+  const p0 = ps.find((q) => !q.edge);
+  const rim = ps.filter((q) => q.edge);
+  check('3 posts: the near one to scale, the far two on the rim', ps.length === 3 && near(p0, expect(m, 0, -80, 0, -100), 0.5) && rim.length === 2, JSON.stringify(ps));
+  const east = rim.find((q) => q.x > m.size / 2 && q.y > m.size / 2);
+  const west = rim.find((q) => q.x < m.size / 2 && q.y < m.size / 2 + 1 && q !== east);
+  check('rim posts point the right way (south-east and west)', !!east && !!west, JSON.stringify(rim));
+  check('held-count dots: 1 at the near post, 2 at the south-east one, 0 at the third', dots.length === 3 && dots.filter((d) => !d.edge).length === 1 && dots.filter((d) => d.edge).length === 2, JSON.stringify(dots));
+  await startAt(0, -97.5, { cart: [{ color: 4, big: false }] });
+  await page.waitForTimeout(300);
+  const before = (await marks(MK.postDot)).length;
+  await page.keyboard.press('Digit1');
+  await until(() => window.__game.minimap().marks.filter((q) => q.kind === 8).length === 1, null, 1000);
+  check('a drop-off at a post adds its dot (redraw on change while standing still)', before === 0 && (await marks(MK.postDot)).length === 1);
+}
+
 async function testRedrawRate() {
   await startAt(30, 30);
   await page.waitForTimeout(400);
@@ -125,7 +147,7 @@ async function testRedrawRate() {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + file + '?test&tier=medium&nounicorns');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
-  for (const t of [testRanchAndPlayer, testClampsAndTangled, testLooseNet, testRedrawRate]) await t();
+  for (const t of [testRanchAndPlayer, testClampsAndTangled, testLooseNet, testPosts, testRedrawRate]) await t();
   const v = await ev(() => window.__game.violations());
   check('invariants held', v.length === 0, v.slice(0, 3).join(' | '));
   check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
