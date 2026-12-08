@@ -21,8 +21,8 @@ Updated 2026-12-08 (batch 4b built: Toot Tap in the field, all local gates pass;
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 4b pushed to main 2026-12-08 (commits in `## Batch 4b`; backup point 749fbc4 before it). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version in `## Batch 4b`.
+- Code: Batch 4b pushed to main 2026-12-08 (game 3c0b9e3, checks a1a658a, docs 3c6f1f9; backup point 749fbc4 before it). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796724710-2b96 = Batch 4b at 3c0b9e3.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
 - Next: batch 4b.1 (brief under `## Next`), then 4c to 4f and batch 5 (GDD 12). Still open: the owner's cold play of 2b to 4b (rule 19; 5 yes/no questions given 2026-12-08). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
