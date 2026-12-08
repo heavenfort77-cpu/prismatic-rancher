@@ -13,6 +13,7 @@
 // 4 to 6, 6 to 9); a v11 bin held at most 6.
 // Gene: trait bits 0 to 6 (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow).
 const path = require('path');
+const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
@@ -173,7 +174,7 @@ async function testHit() {
   check('one tap trims one horn: the other stays grown, the trimmed one starts regrowing', k.horn[0] === 0 && k.horn[1] === 1 && (await text('penSwatch2')) === '1' && (await has('btnHarv2', 'is-sweep')));
   check('the sweep restarts from the left for the next horn', k.mark < 0.3, String(k.mark));
   const s = await savedNow();
-  check('a trim saves the Shrapnel and the horns', s.v === 12 && s.ranch.res[2] === 12 && s.sustain.horn[0] === 0 && s.sustain.horn[1] === 1);
+  check('a trim saves the Shrapnel and the horns', s.v === SAVE_V && s.ranch.res[2] === 12 && s.sustain.horn[0] === 0 && s.sustain.horn[1] === 1);
   const m2 = await trimAt(0.05, 0.4);
   const k2 = await kept();
   check('a trim tap outside the zone pays the plain amount: blue 2', m2 >= 0 && m2 < 0.6 && k2.trims === 2 && k2.hits === 1 && k2.lastPay === 2 && (await ranch()).res[2] === 14, JSON.stringify({ m2, lastPay: k2.lastPay }));
@@ -248,7 +249,7 @@ async function testSave() {
   check('save v12 restores grown horns; a grown slot clock reads 0', k.horn.slice(0, 6).join() === '1,0,1,0,0,0' && k.clock[0] === 0 && near(k.clock[1], 70, 0.5) && k.clock[2] === 0, JSON.stringify({ horn: k.horn.slice(0, 6), clock: k.clock.slice(0, 3) }));
   check('a horn on an empty slot or in a breed pen is dropped', k.horn[3] === 0 && k.horn[4] === 0);
   const s = await ev(() => { localStorage.removeItem('prismatic-rancher.save'); dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('prismatic-rancher.save')); });
-  check('a save keeps the grown horns', !!s && s.v === 12 && !!s.sustain && Array.isArray(s.sustain.horn) && s.sustain.horn[0] === 1 && s.sustain.horn[2] === 1);
+  check('a save keeps the grown horns', !!s && s.v === SAVE_V && !!s.sustain && Array.isArray(s.sustain.horn) && s.sustain.horn[0] === 1 && s.sustain.horn[2] === 1);
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5, 6]), modes: modes([2, 2]), pens: 4 }, sustain: { horn: [2, 'x', -1, true, 1, 1, 1, 1, 1, 1, 1, 1] } });
   const b = await kept();
   check('bad saved horns read as none; unowned pens hold none', b.horn.every((h, i) => h === 0) && b.store.every((x) => x === 0), JSON.stringify(b.horn));
@@ -261,7 +262,7 @@ async function testMigrate() {
   check('version 11 save: the trim bin (5) is banked as Horn-Shrapnel; the tap tank stays', r.res[2] === 8 && k.store[1] === 0 && k.store[0] === 4 && k.horn.slice(0, 3).join() === '0,0,0', JSON.stringify({ res: r.res, store: k.store.slice(0, 2) }));
   check('version 11 save: clocks kept (999 reads 180, so that horn grows on the first step)', near(k.clock[2], 40, 0.5) && (k.horn[3] === 1 || k.clock[3] === 180), JSON.stringify(k.clock.slice(0, 4)));
   await waitGame(0.5);
-  check('the migration saves as v12 with the banked Shrapnel', (await savedNow()).v === 12 && (await savedNow()).ranch.res[2] === 8);
+  check('the migration saves in the current format with the banked Shrapnel', (await savedNow()).v === SAVE_V && (await savedNow()).ranch.res[2] === 8);
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5, 6]), modes: modes([0, 2]), res: [0, 0, 0] }, sustain: { store: [3, 50] } }, 11);
   check('a bad v11 bin is clamped to 6; a breed pen\'s bad store is dropped', (await ranch()).res[2] === OLD_BIN && (await kept()).store.every((x) => x === 0), JSON.stringify((await ranch()).res));
   await startAt(FAR, { ranch: { slots: slots([2, 5]), modes: modes([0]), res: [1, 2, 3] } }, 10);

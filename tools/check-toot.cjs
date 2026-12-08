@@ -8,6 +8,7 @@
 // 2 s, then wary flee; 3 corks per trip, reach 2.2 m past the body; a cork holds 14 s, the last
 // 3 s shake; a canister holds 3 Fuel (big 6), banked at the barn, lost in a faint.
 const path = require('path');
+const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
@@ -240,7 +241,7 @@ async function testShare() {
 async function testSave() {
   await startAt(60, 0, { corks: 1, canisters: 2, canisterFuel: 9 });
   const s = await ev(() => { localStorage.removeItem('prismatic-rancher.save'); dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('prismatic-rancher.save')); });
-  check('save v12 keeps corks and canisters', s.v === 12 && s.corks === 1 && s.canisters === 2 && s.canisterFuel === 9, JSON.stringify({ corks: s.corks, canisters: s.canisters, canisterFuel: s.canisterFuel }));
+  check('the current save keeps corks and canisters', s.v === SAVE_V && s.corks === 1 && s.canisters === 2 && s.canisterFuel === 9, JSON.stringify({ corks: s.corks, canisters: s.canisters, canisterFuel: s.canisterFuel }));
   await startAt(60, 0, { corks: 1, canisters: 2, canisterFuel: 9 });
   const h = await hunt();
   check('a v11 save restores them', h.corks === 1 && h.canisters === 2 && h.canisterFuel === 9);

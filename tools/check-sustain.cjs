@@ -12,6 +12,7 @@
 // a big type x2. A trim pen holds grown horns, banked plain on a mode switch (4b.1).
 // Gene: trait bits 0 to 6 (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow), generation << 7, bred 4096.
 const path = require('path');
+const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
@@ -196,7 +197,7 @@ async function testSave() {
   const k = await kept();
   check('version 10 save restores clocks and the tank; a trim bin is banked as Shrapnel (4b.1)', near(k.clock[0], 40, 0.5) && near(k.clock[2], 70, 0.5) && k.store[0] === 6 && k.store[1] === 0 && (await ranch()).res[2] === 2, JSON.stringify(k.store));
   const s = await ev(() => { localStorage.removeItem('prismatic-rancher.save'); dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('prismatic-rancher.save')); });
-  check('a save keeps clocks and stores', !!s && s.v === 12 && !!s.sustain && s.sustain.store[0] === 6 && near(s.sustain.clock[2], 70, 0.5));
+  check('a save keeps clocks and stores', !!s && s.v === SAVE_V && !!s.sustain && s.sustain.store[0] === 6 && near(s.sustain.clock[2], 70, 0.5));
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5, -1, 1]), modes: modes([1, 2, 0]) }, sustain: { clock: [-5, 999, 999, 40, 'x'], store: [50, -3, 4, 1] } });
   const b = await kept();
   // Pen 0 (tap): -5 reads 0; 999 reads 120, held there by the full tank (50 reads 10). Pen 1 (trim):

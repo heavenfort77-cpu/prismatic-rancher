@@ -7,6 +7,7 @@
 // (3b.3 tuning by econ bot runs, changed on purpose; 3b.2 had 8, 12 +4, 20),
 // mud 0.25 of speed, 0.75 with waders, notice 4 s.
 const path = require('path');
+const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
@@ -87,7 +88,7 @@ async function testWaders() {
   await fast(1);
   check('the notice card goes after 4 s', await hidden('#notice'));
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('a purchase saves waders and the ledger', !!saved && saved.v === 12 && saved.shop.waders === 1 && saved.ranch.spent.join() === '0,0,20' && saved.ranch.res.join() === '30,30,10');
+  check('a purchase saves waders and the ledger', !!saved && saved.v === SAVE_V && saved.shop.waders === 1 && saved.ranch.spent.join() === '0,0,20' && saved.ranch.res.join() === '30,30,10');
 }
 
 async function testPens() {

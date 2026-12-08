@@ -3,8 +3,10 @@
 // post warning ping and minimap dot flash, save v6 round trip and v5 migration. Laptop size.
 // Usage: node tools/check-feed.cjs dist/index.html [testA,testB]
 // Expected values come from the stated 3b.1 assumptions (HANDOFF), not from CONFIG:
-// fed 240 s, hungry 60 s, rattle 20 s, bin 4 refilling 1 per 30 s, carry 2.
+// fed 240 s, hungry 60 s, rattle 20 s, carry 2. Since 4c.1 the bin holds Cotton Candy Grass (6 to
+// start, no free refill; a save from before 4c.1 keeps its bin portions as grass).
 const path = require('path');
+const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
@@ -64,19 +66,19 @@ const hidden = (sel) => ev((sel) => document.querySelector(sel).classList.contai
 async function testBin() {
   await startAt(BIN.x, BIN.z + 0.8);
   const f0 = await feed();
-  check('a fresh game: full bin of 4, nothing carried, every pen and post fed', f0.bin === 4 && f0.carry === 0 && f0.phase.every((p) => p === PH.fed) && f0.food.every((v) => v === FULL), JSON.stringify({ bin: f0.bin, carry: f0.carry }));
+  check('a fresh game: 6 grass in the bin, nothing carried, every pen and post fed', f0.bin === 6 && f0.carry === 0 && f0.phase.every((p) => p === PH.fed) && f0.food.every((v) => v === FULL), JSON.stringify({ bin: f0.bin, carry: f0.carry }));
   check('at the bin the action button turns into feed', f0.actFeed);
   await act();
   await act();
   const f1 = await feed();
-  check('two presses at the bin carry 2 portions, bin 2 left', f1.carry === 2 && f1.bin === 2 && (await ev(() => document.getElementById('feedCount').textContent)) === '2', JSON.stringify({ carry: f1.carry, bin: f1.bin }));
+  check('two presses at the bin carry 2 portions, 4 grass left', f1.carry === 2 && f1.bin === 4 && (await ev(() => document.getElementById('feedCount').textContent)) === '2', JSON.stringify({ carry: f1.carry, bin: f1.bin }));
   await act();
   const f2 = await feed();
-  check('carrying 2 is the most: a third press takes nothing', f2.carry === 2 && f2.bin === 2 && !f2.actFeed);
+  check('carrying 2 is the most: a third press takes nothing', f2.carry === 2 && f2.bin === 4 && !f2.actFeed);
   await fast(8);
   await waitGame(31);
   await fast(1);
-  check('the bin refills one portion in 30 s', (await feed()).bin === 3);
+  check('no free refill: the bin still holds 4 grass after 31 s (4c.1)', (await feed()).bin === 4);
 }
 
 async function testHungerAndEscape() {
@@ -104,7 +106,7 @@ async function testHungerAndEscape() {
   check('the escapee runs off wary from the pen gate', !!u && u.wary > 0 && Math.hypot(u.x - GATE.x, u.z - (GATE.z + 1)) < 8, JSON.stringify(u));
   check('the empty pen is back to fed', f2.phase[PEN0] === PH.fed && f2.food[PEN0] === FULL);
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('an escape saves', !!saved && saved.v === 12 && saved.ranch.slots[0] === -1);
+  check('an escape saves', !!saved && saved.v === SAVE_V && saved.ranch.slots[0] === -1);
 }
 
 async function testTwoInPen() {
@@ -202,17 +204,17 @@ async function testPlayTimeOnly() {
 async function testSave() {
   await startAt(GATE.x, GATE.z + 6, { ranch: { slots: [3, -1, 4, -1] }, posts: { held: [1, -1] }, feed: { bin: 1, carry: 2, food: [0, 120, 240, 240, 240, 240, 0], hungry: [65, 0, 0, 0, 0, 0, 10] } });
   const f = await feed();
-  check('version 6 save restores bin, carry and every clock', f.bin === 1 && f.carry === 2 && f.phase[PEN0] === PH.rattle && Math.abs(f.food[1] - 120) < 1 && f.phase[POST0_UNIT] === PH.hungry, JSON.stringify({ bin: f.bin, carry: f.carry, phase: f.phase.slice(0, 7) }));
+  check('version 6 save: its bin portion becomes grass; carry and every clock restored', f.bin === 1 && f.carry === 2 && f.phase[PEN0] === PH.rattle && Math.abs(f.food[1] - 120) < 1 && f.phase[POST0_UNIT] === PH.hungry, JSON.stringify({ bin: f.bin, carry: f.carry, phase: f.phase.slice(0, 7) }));
   await ev(() => window.__game.newRun());
   await waitGame(0.1);
   await startAt(GATE.x, GATE.z + 6, { ranch: { slots: [3, 4] }, posts: { held: [1, -1] } }, 5);
   const f5 = await feed();
-  check('version 5 save migrates: full bin, nothing carried, everyone fed', f5.bin === 4 && f5.carry === 0 && f5.phase.every((p) => p === PH.fed) && (await ranch()).slots.slice(0, 2).join() === '3,4');
+  check('version 5 save migrates: 6 grass, nothing carried, everyone fed', f5.bin === 6 && f5.carry === 0 && f5.phase.every((p) => p === PH.fed) && (await ranch()).slots.slice(0, 2).join() === '3,4');
   await setHunger(PEN0, 0, 10);
   await ev(() => window.__game.newRun());
   await waitGame(0.1);
   const fn = await feed();
-  check('new run: full bin, nothing carried, everyone fed', fn.bin === 4 && fn.carry === 0 && fn.phase.every((p) => p === PH.fed));
+  check('new run: 6 grass, nothing carried, everyone fed', fn.bin === 6 && fn.carry === 0 && fn.phase.every((p) => p === PH.fed));
 }
 
 (async () => {

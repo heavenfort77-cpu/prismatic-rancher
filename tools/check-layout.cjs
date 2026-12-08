@@ -1,6 +1,7 @@
 // Panel layout check (Batch 4a; 3b.2 to 3c measured this by hand each batch): at phone
 // landscape 844x390, phone portrait 390x844 and laptop 1366x768, each panel (breed pen with
-// a held foal's bar, tap pen with its Collect row, counter, bounty board) sits inside the
+// a held foal's bar, tap pen with its Collect row, counter, bounty board, a plot with the longest
+// crop name, 4c.1) sits inside the
 // screen and overlaps none of the action button, sticks, tool buttons, minimap or pause. On
 // the touch sizes the fixed buttons (action, clamp, throw, drop, Toot Tap, pause) and the
 // minimap are all in view and overlap none of each other (4b added the Toot Tap button).
@@ -15,6 +16,8 @@ const PANELS = [
   ['tap pen', { x: 9.5, z: 1.9, ranch: { slots: [3, 5], modes: [1] }, sustain: { store: [7] } }],
   ['counter', { x: 3.5, z: 6.6 }],
   ['board', { x: -7.5, z: 6.6 }],
+  // 4c.1: plot 1 with the longest crop name, ripe (bar full).
+  ['plot', { x: -9.5, z: 1.0, crops: { store: [6, 0, 0, 0, 0, 12], found: [1, 0, 0, 0, 0, 1], plot: [5], plotT: [300] } }],
 ];
 const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnPause'];
 const results = [];

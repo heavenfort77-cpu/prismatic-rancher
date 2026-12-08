@@ -1,0 +1,232 @@
+[
+ {
+  "name": "no-grass-sown-at-start",
+  "file": "crops.js",
+  "from": "k < C.startSown ? GRASS : -1",
+  "to": "-1",
+  "check": "check-crops.cjs",
+  "args": [
+   "testNewRun"
+  ]
+ },
+ {
+  "name": "patch-in-mud",
+  "file": "crops.js",
+  "from": "  for (let i = 0; i < mud.length; i += 3) if (Math.hypot(x - mud[i], z - mud[i + 1]) < mud[i + 2] + C.patchClear) return false;\n",
+  "to": "",
+  "check": "check-crops.cjs",
+  "args": [
+   "testNewRun"
+  ]
+ },
+ {
+  "name": "grass-grows-300",
+  "file": "crops.js",
+  "from": "  return c === GRASS ? C.grassGrow : C.grow;",
+  "to": "  return C.grow;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testGrow"
+  ]
+ },
+ {
+  "name": "ripe-plot-banks",
+  "file": "crops.js",
+  "from": "      crops.version++;\n      markEvent('ripe');",
+  "to": "      crops.version++;\n      crops.store[c] += 1;\n      markEvent('ripe');",
+  "check": "check-crops.cjs",
+  "args": [
+   "testGrow"
+  ]
+ },
+ {
+  "name": "growth-not-capped",
+  "file": "crops.js",
+  "from": "    crops.plotT[k] = Math.min(growOf(c), crops.plotT[k] + dt);",
+  "to": "    crops.plotT[k] += dt;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testGrow"
+  ]
+ },
+ {
+  "name": "choice-offers-unfound",
+  "file": "crops.js",
+  "from": "      if (crops.found[c]) break;",
+  "to": "      break;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "no-replant",
+  "file": "crops.js",
+  "from": "  } else if (was === crops.choice[k]) return false;",
+  "to": "  } else if (was >= 0) return false;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "growing-shows-plant",
+  "file": "ranchhud.js",
+  "from": "same ? 'ripening' : 'replant'",
+  "to": "same ? 'plant' : 'replant'",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "harvest-banks-nothing",
+  "file": "crops.js",
+  "from": "    crops.store[was] += yieldOf(was);\n",
+  "to": "",
+  "check": "check-crops.cjs",
+  "args": [
+   "testHarvest"
+  ]
+ },
+ {
+  "name": "grass-yields-2",
+  "file": "crops.js",
+  "from": "  return c === GRASS ? C.grassYield : C.yield;",
+  "to": "  return C.yield;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testHarvest"
+  ]
+ },
+ {
+  "name": "harvest-not-saved",
+  "file": "crops.js",
+  "from": "  crops.sown++;\n  crops.version++;\n  crops.dirty = true;",
+  "to": "  crops.sown++;\n  crops.version++;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testHarvest"
+  ]
+ },
+ {
+  "name": "ripe-bar-not-full",
+  "file": "ranchhud.js",
+  "from": "state = c < 0 ? 0 : ripe(k) ? 2 : 1;",
+  "to": "state = c < 0 ? 0 : 1;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testHarvest"
+  ]
+ },
+ {
+  "name": "pick-not-found",
+  "file": "crops.js",
+  "from": "  crops.found[c] = 1;\n",
+  "to": "",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPick"
+  ]
+ },
+ {
+  "name": "pick-no-regrow",
+  "file": "crops.js",
+  "from": "  crops.patchT[i] = C.patchRegrow;\n",
+  "to": "",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPick"
+  ]
+ },
+ {
+  "name": "pick-reach-wide",
+  "file": "crops.js",
+  "from": "  let bd = C.pickRadius * C.pickRadius;",
+  "to": "  let bd = (C.pickRadius + 0.5) * (C.pickRadius + 0.5);",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPick"
+  ]
+ },
+ {
+  "name": "wild-grass-gives-2",
+  "file": "crops.js",
+  "from": "c === GRASS ? C.patchGrassYield : C.patchYield",
+  "to": "C.patchYield",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPick"
+  ]
+ },
+ {
+  "name": "no-pick-button",
+  "file": "ranchhud.js",
+  "from": "    el.act.classList.toggle('is-pick', pk);\n",
+  "to": "",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPick"
+  ]
+ },
+ {
+  "name": "pick-not-saved",
+  "file": "crops.js",
+  "from": "  crops.picks++;\n  crops.version++;\n  crops.dirty = true;",
+  "to": "  crops.picks++;\n  crops.version++;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testPick"
+  ]
+ },
+ {
+  "name": "bin-ignores-grass",
+  "file": "feed.js",
+  "from": "  if (atBin(pl)) return crops.store[GRASS] > 0 && feed.carry < F.carry;",
+  "to": "  if (atBin(pl)) return feed.carry < F.carry;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testBin"
+  ]
+ },
+ {
+  "name": "bin-takes-no-grass",
+  "file": "feed.js",
+  "from": "    crops.store[GRASS]--;\n",
+  "to": "",
+  "check": "check-crops.cjs",
+  "args": [
+   "testBin"
+  ]
+ },
+ {
+  "name": "v12-bin-ignored",
+  "file": "crops.js",
+  "from": "Number.isInteger(legacyBin) ? Math.max(0, Math.min(CONFIG.feed.binMax, legacyBin)) : C.startGrass",
+  "to": "C.startGrass",
+  "check": "check-crops.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "unfound-plot-kept",
+  "file": "crops.js",
+  "from": "c >= 0 && c < N && crops.found[c] === 1;",
+  "to": "c >= 0 && c < N;",
+  "check": "check-crops.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "crops-not-saved",
+  "file": "main.js",
+  "from": "sustain: sustainSave(), crops: cropsSave() });",
+  "to": "sustain: sustainSave() });",
+  "check": "check-crops.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]
