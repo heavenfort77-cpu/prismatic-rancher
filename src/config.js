@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 5 are migrated, unknown versions start fresh (6: batch 3b.1).
-    version: 6,
+    // Save format version; versions 1 to 6 are migrated, unknown versions start fresh (7: batch 3b.2).
+    version: 7,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -493,6 +493,46 @@ export const CONFIG = Object.freeze({
     shakeHz: 11,
   }),
 
+  shop: Object.freeze({
+    // Feature switch: the upgrade counter (batch 3b.2).
+    enabled: true,
+    // Counter position, x (beside the barn door, across from the feed bin).
+    x: 3.5,
+    // Counter position, z.
+    z: 5.8,
+    // The counter panel opens within this distance.
+    radius: 1.8,
+    // Counter box size: width, height, depth; the cocolito box stands behind it.
+    size: Object.freeze([1.8, 1.0, 0.9]),
+    // Prices (3b.2 assumption; tuned with yields in 3b.3). Resource kind: 0 Fuel, 1 Steaks, 2 Shrapnel.
+    // Waders: gear, Horn-Shrapnel line (GDD 8).
+    wadersKind: 2,
+    wadersPrice: 8,
+    // One more pen: Sparkle-Steaks (GDD 14 item 7); price rises per pen past the starting 4.
+    penKind: 1,
+    penPrice: 12,
+    penStep: 4,
+    // Conveyor capacity (Fuel line, owner grill 2026-12-07 22:00): riders on the belt at once after the upgrade.
+    beltKind: 0,
+    beltPrice: 20,
+    beltMax: 2,
+    // Seconds the Company notice card stays up after a purchase.
+    noticeTime: 4,
+  }),
+
+  mud: Object.freeze({
+    // Feature switch: toffee mud pools in the bog (batch 3b.2).
+    enabled: true,
+    // Speed share in toffee mud without waders (a crawl) and with them (3b.2 assumption).
+    slow: 0.25,
+    wadersSlow: 0.75,
+    // Pools as x, z, radius in units, all in Syrup Bog (160 to 320 from the barn), clear of the posts.
+    list: Object.freeze([0, 200, 10, 140, 150, 8, 200, -60, 12, -180, 90, 9, -120, -200, 11, 60, -260, 8, 250, 140, 10, -260, -60, 12, 100, 280, 9, -60, 250, 8]),
+    // Height above the ground (no z-fighting) and circle segments.
+    y: 0.03,
+    segments: 20,
+  }),
+
   yard: Object.freeze({
     // Margin around the barn, pens (all that can be bought), intake, harvester and spill area that makes the yard, units.
     margin: 2,
@@ -688,6 +728,9 @@ export const CONFIG = Object.freeze({
     mapPost: '#c9a46a',
     // Debris pieces by the resource they carry (match the HUD icons): Rainbow Fuel, Sparkle-Steaks, Horn-Shrapnel.
     debrisPay: Object.freeze(['#46a8e0', '#f59ac4', '#c9ced6']),
+    // The counter and the cocolito box (3b.2).
+    counter: '#d8b07a',
+    cocolito: '#5a3424',
     // Feed bin, hungry marker and rattling marker (3b.1).
     feedBin: '#a7d36b',
     hungry: '#ffd23f',
@@ -764,6 +807,17 @@ export const CONFIG = Object.freeze({
     pensFull: 'Pens full',
     // Screen-reader label: feed portions carried.
     feedLabel: 'Feed carried',
+    // Counter panel heading, item names, and button states.
+    counter: 'Counter',
+    waders: 'Waders',
+    morePen: 'Pen',
+    belt: 'Belt +1',
+    owned: 'Owned',
+    maxed: 'Max',
+    // Company notice cards on purchase (tone brief: bright marketing copy; at most 2 lines of about 60 characters).
+    noticeWaders: 'Toffee-proof to the hip!\nThe best stock hides in the sticky bits.',
+    noticePen: 'More pens, more friends!\nEvery one a future steak.',
+    noticeBelt: 'Twice the riders, half the waiting!\nOur harvester loves a crowd.',
     // Panel heading at the harvester intake.
     intake: 'Intake',
     // Panel heading before the post number.

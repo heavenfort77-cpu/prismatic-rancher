@@ -1,0 +1,136 @@
+// ===== SHOP =====
+// Batch 3b.2 (GDD 8): the upgrade counter beside the barn door, run by a cocolito (box
+// placeholder until the art pass) that speaks only in Company notices. Three items:
+// waders (Horn-Shrapnel), one more pen (Sparkle-Steaks, price rises per pen), conveyor
+// capacity (Rainbow Fuel). Stand at the counter: the panel opens; tap an item or press
+// 1, 2 or 3. A purchase spends from the ledger and shows its Company notice card.
+// Counter and cocolito are one merged static mesh (one draw call), matrices frozen.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CONFIG } from './config.js';
+import { ranch, spendResource } from './ranch.js';
+import { setPenCount } from './yard.js';
+import { markEvent } from './perf.js';
+
+const S = CONFIG.shop;
+const P = CONFIG.pens;
+export const WADERS = 0;
+export const PEN = 1;
+export const BELT = 2;
+export const ITEMS = 3;
+export const shop = { waders: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
+
+export function makeShop(scene, mats) {
+  if (!S.enabled) return;
+  const [w, h, d] = S.size;
+  const counter = new THREE.BoxGeometry(w, h, d).translate(S.x, h / 2, S.z);
+  const keeper = new THREE.BoxGeometry(0.8, 1.6, 0.8).translate(S.x, 0.8, S.z - d / 2 - 0.6);
+  paint(counter, CONFIG.colors.counter);
+  paint(keeper, CONFIG.colors.cocolito);
+  const mesh = new THREE.Mesh(mergeGeometries([counter, keeper]), mats.solid);
+  counter.dispose();
+  keeper.dispose();
+  mesh.matrixAutoUpdate = false;
+  scene.add(mesh);
+}
+
+function paint(g, hex) {
+  const c = new THREE.Color(hex);
+  const n = g.attributes.position.count;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+}
+
+// Fresh shop (no waders, belt of 1), or the saved one.
+export function resetShop(save) {
+  const s = save && typeof save === 'object' ? save : {};
+  shop.waders = s.waders ? 1 : 0;
+  shop.belt = Number.isInteger(s.belt) ? Math.max(1, Math.min(S.beltMax, s.belt)) : 1;
+  shop.notice = -1;
+  shop.noticeT = 0;
+  shop.buys = 0;
+  shop.dirty = false;
+  shop.version++;
+}
+
+export function shopSave() {
+  return { waders: shop.waders, belt: shop.belt };
+}
+
+// True when x,z is at the counter (its panel opens).
+// HOT
+export function atCounter(x, z) {
+  return S.enabled && (x - S.x) * (x - S.x) + (z - S.z) * (z - S.z) <= S.radius * S.radius;
+}
+
+// Resource kind item k costs.
+// HOT
+export function priceKind(k) {
+  return k === WADERS ? S.wadersKind : k === PEN ? S.penKind : S.beltKind;
+}
+
+// Price of item k now (the pen price rises with every pen past the start).
+// HOT
+export function price(k) {
+  if (k === WADERS) return S.wadersPrice;
+  if (k === PEN) return S.penPrice + S.penStep * Math.max(0, ranch.pens - P.start);
+  return S.beltPrice;
+}
+
+// True when item k is already as far as it goes.
+// HOT
+export function maxed(k) {
+  if (k === WADERS) return shop.waders === 1;
+  if (k === PEN) return ranch.pens >= P.max;
+  return shop.belt >= S.beltMax;
+}
+
+// HOT
+export function affordable(k) {
+  return ranch.res[priceKind(k)] >= price(k);
+}
+
+// Buys item k when it is not maxed and affordable. True on a purchase.
+export function buy(k) {
+  if (k < 0 || k >= ITEMS || maxed(k) || !affordable(k)) return false;
+  spendResource(priceKind(k), price(k));
+  if (k === WADERS) shop.waders = 1;
+  else if (k === PEN) {
+    ranch.pens++;
+    setPenCount(ranch.pens);
+    ranch.version++;
+  } else shop.belt++;
+  shop.notice = k;
+  shop.noticeT = S.noticeTime;
+  shop.buys++;
+  shop.dirty = true;
+  shop.version++;
+  markEvent('buy');
+  return true;
+}
+
+// The notice card timer.
+// HOT
+export function stepShop(dt) {
+  if (shop.noticeT <= 0) return;
+  shop.noticeT -= dt;
+  if (shop.noticeT > 0) return;
+  shop.noticeT = 0;
+  shop.notice = -1;
+  shop.version++;
+}
+
+// True once when a purchase wants a save; clears the flag.
+export function takeShopDirty() {
+  const d = shop.dirty;
+  shop.dirty = false;
+  return d;
+}
+
+// Always-true shop rules, checked every step in test runs. Allocates only on a failure.
+export function checkShop(violations) {
+  if (shop.waders !== 0 && shop.waders !== 1) violations.push('waders ' + shop.waders);
+  if (shop.belt < 1 || shop.belt > S.beltMax) violations.push('belt ' + shop.belt);
+  if (ranch.pens < P.start || ranch.pens > P.max) violations.push('pens ' + ranch.pens);
+}

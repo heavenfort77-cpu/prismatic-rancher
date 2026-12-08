@@ -14,7 +14,7 @@ const ACTION_KEYS = { Space: true, KeyE: true, KeyF: true };
 // Tool keys (Batch 2b): Q sets a clamp, R throws bait, G drops bait.
 const TOOL_KEYS = { KeyQ: 'clamp', KeyR: 'throws', KeyG: 'drops' };
 // Pen panel keys (Batch 3a): 1 and 2 send that pen slot's unicorn to the harvester.
-const PICK_KEYS = { Digit1: 1, Digit2: 2, Numpad1: 1, Numpad2: 2 };
+const PICK_KEYS = { Digit1: 1, Digit2: 2, Digit3: 3, Numpad1: 1, Numpad2: 2, Numpad3: 3 };
 
 export const input = {
   up: false, down: false, left: false, right: false, run: false,

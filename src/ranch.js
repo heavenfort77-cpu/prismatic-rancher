@@ -18,6 +18,8 @@ const ALL = MAXS + I.slots;
 // Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p.
 export const INTAKE = P.max;
 export const POST0 = P.max + 1;
+// The counter panel (3b.2), after the posts.
+export const SHOP = POST0 + CONFIG.posts.list.length / 2;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;
@@ -27,6 +29,8 @@ export const ranch = {
   pens: 0, open: -1, version: 0, dirty: false,
   slotColor: new Int8Array(ALL), slotBig: new Uint8Array(ALL), mode: new Uint8Array(P.max),
   res: new Int32Array(3), penned: 0, harvests: 0, lastResSum: 0, escaped: 0,
+  // Spent at the counter since the run began (3b.2 ledger: resources plus spending never go down).
+  spent: new Int32Array(3),
 };
 let bodies = null;
 let drawnVersion = -1;
@@ -85,7 +89,10 @@ export function resetRanch(save, riding) {
   ranch.harvests = Math.max(0, s.harvests | 0);
   ranch.escaped = 0;
   ranch.penned = penFilled() + intakeFilled() + riding + ranch.harvests;
-  ranch.lastResSum = ranch.res[0] + ranch.res[1] + ranch.res[2];
+  ranch.spent.fill(0);
+  const sp = Array.isArray(s.spent) ? s.spent : [];
+  for (let k = 0; k < 3; k++) ranch.spent[k] = Math.max(0, sp[k] | 0);
+  ranch.lastResSum = ranch.res[0] + ranch.res[1] + ranch.res[2] + ranch.spent[0] + ranch.spent[1] + ranch.spent[2];
   ranch.open = -1;
   ranch.dirty = false;
   ranch.version++;
@@ -97,7 +104,7 @@ export function ranchSave() {
   return {
     pens: ranch.pens, slots: Array.from(ranch.slotColor.subarray(0, MAXS)), big: Array.from(ranch.slotBig.subarray(0, MAXS)),
     intake: Array.from(ranch.slotColor.subarray(MAXS)), intakeBig: Array.from(ranch.slotBig.subarray(MAXS)),
-    modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests,
+    modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests, spent: Array.from(ranch.spent),
   };
 }
 
@@ -143,6 +150,14 @@ export function takeFromPen(i) {
   ranch.slotBig[i] = 0;
   ranch.version++;
   return code;
+}
+
+// Pays amount of resource kind at the counter (the caller checked it is affordable).
+export function spendResource(kind, amount) {
+  ranch.res[kind] -= amount;
+  ranch.spent[kind] += amount;
+  ranch.dirty = true;
+  ranch.version++;
 }
 
 // A pen unicorn escaped (3b.1; it was taken out with takeFromPen): kept in the pen count rule.
@@ -211,16 +226,16 @@ export function drawRanch() {
   bodies.instanceColor.needsUpdate = true;
 }
 
-// Always-true ranch rules, checked every step in test runs (riding: 1 when the conveyor carries one).
+// Always-true ranch rules, checked every step in test runs (riding: unicorns on the conveyor).
 // Allocates only on a failure.
 export function checkRanch(violations, riding) {
   for (let i = ranch.pens * P.slots; i < MAXS; i++) if (ranch.slotColor[i] >= 0) violations.push('unicorn in an unowned pen slot ' + i);
   const n = penFilled() + intakeFilled() + riding + ranch.harvests + ranch.escaped;
   if (n !== ranch.penned) violations.push('pen count ' + penFilled() + '+' + intakeFilled() + '+' + riding + '+' + ranch.harvests + '+' + ranch.escaped + ' != ' + ranch.penned);
-  const sum = ranch.res[0] + ranch.res[1] + ranch.res[2];
+  // Ledger (3b.2): resources plus what was spent at the counter never go down.
+  const sum = ranch.res[0] + ranch.res[1] + ranch.res[2] + ranch.spent[0] + ranch.spent[1] + ranch.spent[2];
   if (ranch.res[0] < 0 || ranch.res[1] < 0 || ranch.res[2] < 0) violations.push('negative resource');
-  // Nothing to spend on until the counter (3b): resources never go down.
-  if (sum < ranch.lastResSum) violations.push('resources went down ' + ranch.lastResSum + ' to ' + sum);
+  if (sum < ranch.lastResSum) violations.push('resources plus spending went down ' + ranch.lastResSum + ' to ' + sum);
   ranch.lastResSum = sum;
   for (let i = 0; i < P.max; i++) if (!P.modesOpen[ranch.mode[i]]) violations.push('pen ' + i + ' in a locked mode');
 }

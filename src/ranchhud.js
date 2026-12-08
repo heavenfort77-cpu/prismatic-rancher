@@ -5,8 +5,9 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0 } from './ranch.js';
-import { harv, IDLE, TAP } from './harvester.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP } from './ranch.js';
+import { harv, IDLE, TAP, beltFull } from './harvester.js';
+import { shop, ITEMS, price, priceKind, maxed, affordable } from './shop.js';
 import { hunt } from './hunt.js';
 import { posts, POST_COUNT, postX, postZ } from './posts.js';
 import { feed, postPhase, FED } from './feed.js';
@@ -20,7 +21,9 @@ const PCT = [];
 const PEN_HEAD = [];
 const POST_HEAD = [];
 const el = { modes: [], swatches: [], harvest: [] };
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false };
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1 };
+const ITEM_KEYS = ['waders', 'morePen', 'belt'];
+const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
 const postPings = [];
 const PX = [];
@@ -35,8 +38,9 @@ export function makeRanchHud(dom) {
   for (let i = 0; i < POST_COUNT; i++) POST_HEAD.push(t('post') + ' ' + (i + 1));
   Object.assign(el, { fuel: dom.resFuel, steaks: dom.resSteaks, shrap: dom.resShrap, full: dom.penFull, pop: dom.pop, mark: dom.popMark, panel: dom.penPanel, head: dom.penHead, modeRow: dom.penModes, act: dom.btnAct });
   el.modes.push(dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim);
-  el.swatches.push(dom.penSwatch0, dom.penSwatch1);
-  el.harvest.push(dom.btnHarv0, dom.btnHarv1);
+  el.swatches.push(dom.penSwatch0, dom.penSwatch1, dom.penSwatch2);
+  el.harvest.push(dom.btnHarv0, dom.btnHarv1, dom.btnHarv2);
+  Object.assign(el, { row2: dom.penRow2, notice: dom.notice });
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
   el.full.setAttribute('aria-label', t('pensFull'));
   el.full.setAttribute('role', 'img');
@@ -62,7 +66,7 @@ export function makeRanchHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop) drawRanchHud();
   drawPop();
 }
 
@@ -73,6 +77,10 @@ function drawRanchHud() {
   shown.phase = harv.phase;
   shown.open = ranch.open;
   shown.posts = posts.version;
+  shown.q = harv.qVersion;
+  shown.shop = shop.version;
+  show(el.notice, shop.notice >= 0);
+  if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
   setText(el.fuel, String(ranch.res[FUEL]));
   setText(el.steaks, String(ranch.res[STEAKS]));
   setText(el.shrap, String(ranch.res[SHRAP]));
@@ -80,7 +88,9 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
+  show(el.row2, ranch.open === SHOP);
+  if (ranch.open === SHOP) drawShopPanel();
+  else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
   else drawPanel(ranch.open);
 }
 
@@ -108,6 +118,22 @@ function drawPostPanel(p) {
   }
 }
 
+// The counter: per item a price swatch (resource colour) and the item, Owned or Max.
+// HOT
+function drawShopPanel() {
+  setText(el.head, t('counter'));
+  for (let k = 0; k < ITEMS; k++) {
+    const m = maxed(k);
+    const sw = el.swatches[k];
+    sw.classList.toggle('is-empty', m);
+    sw.classList.remove('is-big');
+    sw.style.setProperty('--c', CONFIG.colors.debrisPay[priceKind(k)]);
+    setText(sw, m ? '' : String(price(k)));
+    setText(el.harvest[k], t(m ? (k === 0 ? 'owned' : 'maxed') : ITEM_KEYS[k]));
+    el.harvest[k].classList.toggle('is-off', m || !affordable(k));
+  }
+}
+
 // A pen or the intake (pen INTAKE): Harvest per slot; pens also show the mode switch.
 // HOT
 function drawPanel(pen) {
@@ -118,7 +144,7 @@ function drawPanel(pen) {
     b.classList.toggle('is-locked', !P.modesOpen[m]);
     b.setAttribute('aria-disabled', P.modesOpen[m] ? 'false' : 'true');
   }
-  const busy = harv.phase !== IDLE;
+  const busy = beltFull();
   for (let k = 0; k < P.slots; k++) {
     const i = pen * P.slots + k;
     const c = ranch.slotColor[i];

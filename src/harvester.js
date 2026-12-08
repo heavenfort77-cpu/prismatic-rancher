@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { ranch, takeFromPen, countHarvest, bankResource } from './ranch.js';
+import { shop } from './shop.js';
 import { inPopReach } from './yard.js';
 import { markEvent } from './perf.js';
 
@@ -33,6 +34,8 @@ export const harv = {
   speed: 1, debris: 0, collected: 0, pops: 0, firstNoTap: 0, inReach: false, yields: new Int32Array(3),
   // Resources riding on floor pieces, and banked at once because the pool was full.
   owed: 0, overflow: 0,
+  // Unicorns waiting on the belt behind the rider (3b.2 conveyor capacity: belt - 1 can wait).
+  queued: 0, qColor: new Int8Array(CONFIG.shop.beltMax), qBig: new Uint8Array(CONFIG.shop.beltMax), qVersion: 0,
 };
 const dState = new Uint8Array(D.pool);
 const dX = new Float32Array(D.pool);
@@ -48,6 +51,7 @@ const dAmt = new Int16Array(D.pool);
 const per = new Int32Array(3);
 const payColors = [];
 let rider = null;
+let drawnQ = -1;
 let pieces = null;
 let debrisDirty = true;
 const rarityColors = [];
@@ -59,7 +63,7 @@ const FACE_EAST = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1
 
 export function makeHarvester(scene, mats, geos) {
   for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));
-  rider = new THREE.InstancedMesh(geos.unicorn, mats.prop, 1);
+  rider = new THREE.InstancedMesh(geos.unicorn, mats.prop, CONFIG.shop.beltMax);
   rider.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rider.matrixAutoUpdate = false;
   rider.setMatrixAt(0, tmpM.makeScale(0, 0, 0));
@@ -91,8 +95,16 @@ export function resetHarvester(save) {
   harv.yields.fill(0);
   dState.fill(FREE);
   harv.debris = harv.owed = harv.overflow = 0;
+  harv.queued = 0;
+  harv.qVersion++;
   const r = s.rider;
   if (r && Number.isInteger(r.color) && r.color >= 0 && r.color < CONFIG.rarity.colors.length) startRide(r.color, r.big ? 1 : 0);
+  const q = Array.isArray(s.queue) ? s.queue : [];
+  for (const e of q) {
+    if (!e || !Number.isInteger(e.color) || e.color < 0 || e.color >= CONFIG.rarity.colors.length) continue;
+    if (harv.phase === IDLE) startRide(e.color, e.big ? 1 : 0);
+    else if (1 + harv.queued < shop.belt) enqueue(e.color, e.big ? 1 : 0);
+  }
   const n = Math.max(0, Math.min(D.pool, s.debris | 0));
   const pay = Array.isArray(s.pay) ? s.pay : [];
   for (let i = 0; i < n; i++) {
@@ -109,7 +121,23 @@ export function resetHarvester(save) {
 export function harvSave() {
   const pay = [];
   for (let i = 0; i < D.pool; i++) if (dState[i] !== FREE) pay.push(dKind[i], dAmt[i]);
-  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1 }, debris: harv.debris, pay };
+  const queue = [];
+  for (let i = 0; i < harv.queued; i++) queue.push({ color: harv.qColor[i], big: harv.qBig[i] === 1 });
+  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1 }, queue, debris: harv.debris, pay };
+}
+
+// A unicorn waits on the belt start behind the rider.
+function enqueue(color, big) {
+  harv.qColor[harv.queued] = color;
+  harv.qBig[harv.queued] = big;
+  harv.queued++;
+  harv.qVersion++;
+}
+
+// True when the belt has no room for another unicorn (rider plus waiting = belt capacity).
+// HOT
+export function beltFull() {
+  return harv.phase !== IDLE && 1 + harv.queued >= shop.belt;
 }
 
 // HOT
@@ -130,12 +158,14 @@ function startRide(color, big) {
   rider.instanceColor.needsUpdate = true;
 }
 
-// Sends the unicorn in pen slot i to the conveyor. False when the conveyor is busy or the slot empty.
+// Sends the unicorn in pen slot i to the conveyor (or to wait on the belt behind the rider,
+// with the capacity upgrade). False when the belt is full or the slot empty.
 export function trySend(i) {
-  if (!H.enabled || harv.phase !== IDLE) return false;
+  if (!H.enabled || beltFull()) return false;
   const code = takeFromPen(i);
   if (code < 0) return false;
-  startRide(code >> 1, code & 1);
+  if (harv.phase === IDLE) startRide(code >> 1, code & 1);
+  else enqueue(code >> 1, code & 1);
   ranch.dirty = true;
   markEvent('send');
   return true;
@@ -219,6 +249,17 @@ function burst() {
   harv.phase = IDLE;
   harv.color = -1;
   markEvent('pop');
+  if (harv.queued === 0) return;
+  // The next one on the belt starts its ride.
+  const c = harv.qColor[0];
+  const b = harv.qBig[0];
+  for (let i = 1; i < harv.queued; i++) {
+    harv.qColor[i - 1] = harv.qColor[i];
+    harv.qBig[i - 1] = harv.qBig[i];
+  }
+  harv.queued--;
+  harv.qVersion++;
+  startRide(c, b);
 }
 
 // Shares n pieces between the three yields (sets per[]): every resource with a yield gets
@@ -350,7 +391,8 @@ function drawRider(alpha) {
     rider.count = 0;
     return;
   }
-  rider.count = 1;
+  rider.count = 1 + harv.queued;
+  if (drawnQ !== harv.qVersion) drawQueue();
   const a = harv.prevAlong + (harv.along - harv.prevAlong) * alpha;
   const base = harv.big ? CONFIG.unicorn.bigScale : 1;
   const s = harv.phase === POP ? base * Math.max(0, 1 - harv.popT / H.popDelay) : base;
@@ -359,8 +401,20 @@ function drawRider(alpha) {
   rider.instanceMatrix.needsUpdate = true;
 }
 
-// Always-true harvester rules, checked every step in test runs. Returns 1 while a unicorn
-// is on the conveyor (for the pen count rule). Allocates only on a failure.
+// Waiting unicorns stand at the belt start, one behind the other (redrawn on a change).
+// HOT
+function drawQueue() {
+  drawnQ = harv.qVersion;
+  for (let i = 0; i < harv.queued; i++) {
+    const s = harv.qBig[i] ? CONFIG.unicorn.bigScale : 1;
+    rider.setMatrixAt(1 + i, tmpM.compose(tmpP.set(H.conveyorX - 1.2 * (i + 1), H.conveyorY0, H.z), FACE_EAST, tmpS.set(s, s, s)));
+    rider.setColorAt(1 + i, rarityColors[harv.qColor[i]]);
+  }
+  rider.instanceColor.needsUpdate = true;
+}
+
+// Always-true harvester rules, checked every step in test runs. Returns the unicorns on
+// the conveyor, rider and waiting (for the pen count rule). Allocates only on a failure.
 export function checkHarvester(violations) {
   let n = 0;
   let owed = 0;
@@ -375,12 +429,14 @@ export function checkHarvester(violations) {
   if (Math.abs(harv.speed - speedFor(harv.debris)) > 1e-6) violations.push('conveyor speed ' + harv.speed + ' with ' + harv.debris + ' debris');
   if (harv.firstNoTap > 0) violations.push('first harvest popped without a tap');
   if (harv.phase !== IDLE && harv.color < 0) violations.push('conveyor phase ' + harv.phase + ' without a rider');
-  return harv.phase === IDLE ? 0 : 1;
+  if (harv.queued > 0 && harv.phase === IDLE) violations.push('unicorns waiting on an idle belt');
+  if (harv.queued < 0 || (harv.phase !== IDLE && 1 + harv.queued > shop.belt)) violations.push('belt over capacity ' + harv.queued + ' waiting, belt ' + shop.belt);
+  return (harv.phase === IDLE ? 0 : 1) + harv.queued;
 }
 
 // Read-only snapshots for tests (allocate; never called by the game).
 export function harvInfo() {
-  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields), owed: harv.owed, overflow: harv.overflow };
+  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields), owed: harv.owed, overflow: harv.overflow, queued: harv.queued, queue: Array.from(harv.qColor.subarray(0, harv.queued)) };
 }
 
 export function debrisSpots() {

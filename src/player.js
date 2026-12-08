@@ -3,6 +3,7 @@
 // between the last two steps. The mesh is kept; newRun resets every field.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { mudShare } from './mud.js';
 import { collide } from './world.js';
 
 const PC = CONFIG.player;
@@ -36,7 +37,8 @@ export function stepPlayer(p, inp, aimX, aimZ, dt) {
     stepDown(p, dt);
     return;
   }
-  const speed = inp.running ? PC.runSpeed : PC.walkSpeed;
+  // Toffee mud slows to a crawl, or a wade with waders (3b.2).
+  const speed = (inp.running ? PC.runSpeed : PC.walkSpeed) * mudShare(p.x, p.z);
   const k = Math.min(1, PC.accel * dt);
   p.vx += (inp.moveX * speed - p.vx) * k;
   p.vz += (inp.moveZ * speed - p.vz) * k;

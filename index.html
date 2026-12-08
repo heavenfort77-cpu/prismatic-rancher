@@ -98,6 +98,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .act.is-pop::before { border-radius: 50%; border-style: dashed; transform: none; }
 .pen { position: fixed; top: calc(env(safe-area-inset-top) + 150px); left: calc(env(safe-area-inset-left) + 8px); display: grid; gap: 6px; padding: 8px; border-radius: 8px; background: rgb(42 29 41 / 0.85); pointer-events: auto; }
 .pen__head { font-size: 1rem; text-align: center; }
+.notice { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); max-width: min(92vw, 30em); padding: 8px 14px; border-radius: 8px; background: #fff6d8; color: #2a1d29; border: 2px solid #2a1d29; font: 700 15px/1.3 system-ui, sans-serif; white-space: pre-line; text-align: center; pointer-events: none; }
 .pen__row { display: flex; gap: 6px; align-items: center; }
 .pen__btn { min-width: 64px; min-height: var(--tap); padding: 6px 10px; font: inherit; color: var(--ink); background: var(--quiet); border: 2px solid transparent; border-radius: 6px; }
 .pen__btn--wide { flex: 1; }
@@ -138,7 +139,9 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
     <div id="penModes" class="pen__row"><button id="btnModeBreed" class="pen__btn" type="button"></button><button id="btnModeTap" class="pen__btn" type="button"></button><button id="btnModeTrim" class="pen__btn" type="button"></button></div>
     <div class="pen__row"><span id="penSwatch0" class="pen__swatch"></span><button id="btnHarv0" class="pen__btn pen__btn--wide" type="button"></button></div>
     <div class="pen__row"><span id="penSwatch1" class="pen__swatch"></span><button id="btnHarv1" class="pen__btn pen__btn--wide" type="button"></button></div>
+    <div id="penRow2" class="pen__row is-hidden"><span id="penSwatch2" class="pen__swatch"></span><button id="btnHarv2" class="pen__btn pen__btn--wide" type="button"></button></div>
   </section>
+  <div id="notice" class="notice is-hidden" role="status"></div>
   <canvas id="minimap" class="minimap" aria-hidden="true"></canvas>
   <div id="pings" class="pings"></div>
   <button id="btnAct" class="act" type="button"></button>

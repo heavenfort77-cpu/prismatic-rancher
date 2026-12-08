@@ -25,6 +25,8 @@
 //              checkHarvester(), harvInfo(), debrisSpots() (conveyor, pop tap, burst, debris pool)
 // feed.js      feed, makeFeed(), resetFeed(), feedSave(), stepFeed() HOT, takeFeedDirty(), drawFeed() HOT, postPhase() HOT,
 //              checkFeed(), setHungerForTest(), feedInfo() (feed bin, hungry pens and posts, escapes; 3b.1)
+// shop.js      shop, makeShop(), resetShop(), shopSave(), atCounter() HOT, buy(), stepShop() HOT, takeShopDirty(), checkShop() (counter, 3b.2)
+// mud.js       makeMud(), inMud() HOT, mudShare() HOT, mudPools() (toffee mud, 3b.2)
 // ranchhud.js  makeRanchHud(), updateRanchHud() HOT (resources, pens full, pen panel, pop-tap bar)
 // minimap.js   makeMinimap(), resizeMinimap(), updateMinimap() HOT, minimapInfo() (ranch, player, clamps, nets)
 // testbot.js  setAutoBot(), stepAutoBot() HOT (in-page bot for perf runs, ?test only)
@@ -34,7 +36,7 @@
 //   netsLanded(), autoBot('off'|'run'|'hunt'), breakInvariant(), longFrames(), judgeRunner(),
 //   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z),
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
-//   feed(), setHunger(unit, food, hungry) }.
+//   feed(), setHunger(unit, food, hungry), shop(), mudPools() }.
 //   spawnAt takes an optional 5th argument: seconds of wariness.
 //   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
@@ -57,9 +59,11 @@ import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPo
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
-import { ranch, INTAKE, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
+import { ranch, INTAKE, SHOP, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud } from './ranchhud.js';
+import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
+import { makeMud, mudPools } from './mud.js';
 import { makeFeed, resetFeed, feedSave, stepFeed, takeFeedDirty, drawFeed, checkFeed, setHungerForTest, feedInfo } from './feed.js';
 import { makeMinimap, resizeMinimap, updateMinimap, minimapInfo } from './minimap.js';
 import { loadSave, writeSave, clearSave, settings, loadSettings, writeSettings } from './save.js';
@@ -115,8 +119,10 @@ function startRun(x, z, save) {
   resetGas();
   clearTrails();
   resetHunt(save);
+  resetShop(save && save.shop);
   resetHarvester(save && save.harv);
-  resetRanch(save && save.ranch, harvSave().rider ? 1 : 0);
+  const hs = harvSave();
+  resetRanch(save && save.ranch, (hs.rider ? 1 : 0) + hs.queue.length);
   resetPosts(save && save.posts);
   resetFeed(save && save.feed);
   primeWorld(x, z);
@@ -205,6 +211,8 @@ function stepPlay(dt) {
   stepPlayer(player, input, ax, az, dt);
   updateStreaming(player.x, player.z);
   stepRanch(player, takeMode());
+  if (ranch.open < 0 && atCounter(player.x, player.z)) ranch.open = SHOP;
+  stepShop(dt);
   panelPick(takePick());
   const actions = stepFeed(dt, player, stepHarvester(dt, player, takeActions()));
   stepHunt(dt, player, actions, takeTools());
@@ -224,6 +232,7 @@ function checkAll() {
   checkRanch(violations, checkHarvester(violations));
   checkPosts(violations);
   checkFeed(violations);
+  checkShop(violations);
 }
 
 // A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
@@ -231,6 +240,12 @@ function checkAll() {
 // HOT
 function panelPick(pick) {
   if (pick <= 0 || ranch.open < 0) return;
+  if (ranch.open === SHOP) {
+    buy(pick - 1);
+    return;
+  }
+  // Pens, the intake and posts have two slots: key 3 means nothing there.
+  if (pick > 2) return;
   if (ranch.open <= INTAKE) trySend(ranch.open * CONFIG.pens.slots + pick - 1);
   else postPick(ranch.open - INTAKE - 1, pick - 1);
 }
@@ -245,12 +260,13 @@ function stepBarn() {
   const ranchChanged = takeRanchDirty();
   const postsChanged = takePostsDirty();
   const feedChanged = takeFeedDirty();
-  if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged) save();
+  const shopChanged = takeShopDirty();
+  if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged) save();
   game.wasAtBarn = here;
 }
 
 function save() {
-  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave() });
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave() });
 }
 
 // HOT
@@ -372,6 +388,8 @@ function buildScene() {
   makeRanch(world3, mats, geos);
   makeHarvester(world3, mats, geos);
   makeFeed(world3, mats, geos);
+  makeShop(world3, mats);
+  makeMud(world3, mats);
   const barn = new THREE.Mesh(geos.barn, mats.solid);
   barn.matrixAutoUpdate = false;
   world3.add(barn);
@@ -526,6 +544,8 @@ function ranchHooks() {
     posts: () => ({ held: Array.from(posts.heldColor), big: Array.from(posts.heldBig) }),
     propHits,
     feed: feedInfo,
+    shop: () => ({ waders: shop.waders, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
+    mudPools,
     setHunger: setHungerForTest,
     yard: () => ({ x0: YARD_X0, x1: YARD_X1, z0: YARD_Z0, z1: YARD_Z1 }),
     yardPush: (x, z) => { const o = { x: 0, z: 0 }; pushOutOfYard(x, z, o); return o; },
@@ -549,7 +569,7 @@ function boot() {
   makeHud(dom);
   makeRanchHud(dom);
   makeMinimap(dom.minimap);
-  bindPenPanel([dom.btnHarv0, dom.btnHarv1], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
+  bindPenPanel([dom.btnHarv0, dom.btnHarv1, dom.btnHarv2], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
   bindButtons();
   bindLifecycle();
   const lock = params.get('tier');
