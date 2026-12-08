@@ -29,7 +29,7 @@
 // bounty.js    bounty, makeBoard(), resetBounty(), bountySave(), atBoard() HOT, handIn(), stepBounty() HOT, takeBountyDirty(), checkBounty(), bountyInfo() (board, 3b.3)
 // genes.js     gene helpers: hasTrait() HOT, traitsOf(), genOf(), isBred(), packGene(), cleanGene(), fadeOdds(), rollWildGene() (3c, leaf module)
 // breed.js     breed, resetBreed(), breedSave(), stepBreed() HOT, breeding() HOT, rollFoal() HOT, takeBreedDirty(), checkBreed(), breedInfo() (3c)
-// sustain.js   sustain, resetSustain(), sustainSave(), stepSustain() HOT, producing() HOT, collect(), takeSustainDirty(), checkSustain(), sustainInfo() (tap and trim pens, 4a)
+// sustain.js   sustain, makeSustain(), resetSustain(), sustainSave(), stepSustain() HOT, producing() HOT, collect(), drawSustain() HOT, takeSustainDirty(), checkSustain(), sustainInfo() (tap pens 4a, horn trim 4b.1)
 // mud.js       makeMud(), inMud() HOT, mudShare() HOT, mudPools() (toffee mud, 3b.2)
 // ranchhud.js  makeRanchHud(), updateRanchHud() HOT (resources, pens full, pen panel, pop-tap bar)
 // minimap.js   makeMinimap(), resizeMinimap(), updateMinimap() HOT, minimapInfo() (ranch, player, clamps, nets)
@@ -41,11 +41,11 @@
 //   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z),
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(),
-//   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain() }.
+//   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn() }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakToot.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakToot.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -71,7 +71,7 @@ import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHa
 import { makeRanchHud, updateRanchHud } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
 import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, breedInfo, rollFoalsForTest } from './breed.js';
-import { resetSustain, sustainSave, stepSustain, collect, takeSustainDirty, checkSustain, sustainInfo, breakSustainForTest } from './sustain.js';
+import { makeSustain, resetSustain, sustainSave, stepSustain, collect, drawSustain, takeSustainDirty, checkSustain, sustainInfo, breakSustainForTest, breakHornForTest } from './sustain.js';
 import { makeBoard, resetBounty, bountySave, atBoard, handIn, stepBounty, takeBountyDirty, checkBounty, bountyInfo, setBountyForTest } from './bounty.js';
 import { makeMud, mudPools } from './mud.js';
 import { makeFeed, resetFeed, feedSave, stepFeed, takeFeedDirty, drawFeed, checkFeed, setHungerForTest, feedInfo } from './feed.js';
@@ -256,7 +256,8 @@ function checkAll() {
 }
 
 // A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
-// harvester; a post fetches or drops off (3a.1); key 3 at a pen collects its tank or bin (4a).
+// harvester; a post fetches or drops off (3a.1); key 3 at a pen collects its tank (4a) or takes
+// the trim tap (4b.1).
 // HOT
 function panelPick(pick) {
   if (pick <= 0 || ranch.open < 0) return;
@@ -268,7 +269,7 @@ function panelPick(pick) {
     handIn(pick - 1);
     return;
   }
-  // Pens, the intake and posts have two slots: key 3 collects a pen's store (4a), else nothing.
+  // Pens, the intake and posts have two slots: key 3 at a pen collects or trims, else nothing.
   if (pick > 2) {
     if (ranch.open < INTAKE) collect(ranch.open);
     return;
@@ -309,6 +310,7 @@ function drawPlay(alpha, rawMs, now) {
   drawBait(alpha);
   drawGas();
   drawRanch(breed.holdColor);
+  drawSustain(alpha);
   drawHarvester(alpha);
   drawPosts();
   drawFeed(game.t);
@@ -416,6 +418,7 @@ function buildScene() {
   makeCart(world3, mats, geos);
   makeYard(world3, mats, geos);
   makeRanch(world3, mats, geos);
+  makeSustain(world3, mats, geos);
   makeHarvester(world3, mats, geos);
   makeFeed(world3, mats, geos);
   makeShop(world3, mats);
@@ -580,6 +583,7 @@ function ranchHooks() {
     breed: breedInfo,
     sustain: sustainInfo,
     breakSustain: breakSustainForTest,
+    breakHorn: breakHornForTest,
     rollFoals: rollFoalsForTest,
     rollWild: (n, x, z) => { const o = []; for (let k = 0; k < n; k++) o.push(wildGeneAt(x, z)); return o; },
     rates: unicornRates,

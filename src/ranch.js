@@ -235,14 +235,15 @@ export function drawRanch(held) {
   drawnVersion = ranch.version;
   for (let i = 0; i < ALL; i++) {
     const pen = (i / P.slots) | 0;
-    const k = i % P.slots;
     const intake = i >= MAXS;
     const on = (intake || pen < ranch.pens) && ranch.slotColor[i] >= 0;
     const s = on ? (ranch.slotBig[i] ? CONFIG.unicorn.bigScale : 1) : 0;
-    tmpQ.setFromAxisAngle(UP, intake ? -Math.PI / 2 : SLOT_HEAD[k]);
-    if (intake) tmpP.set(I.x, 0, I.z + INTAKE_DZ[i - MAXS]);
-    else tmpP.set(penX(pen) + SLOT_DX[k], 0, P.z + SLOT_DZ[k]);
-    bodies.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
+    if (intake) {
+      tmpQ.setFromAxisAngle(UP, -Math.PI / 2);
+      tmpP.set(I.x, 0, I.z + INTAKE_DZ[i - MAXS]);
+      tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s));
+    } else slotMatrix(i, 0, tmpM);
+    bodies.setMatrixAt(i, tmpM);
     if (on) bodies.setColorAt(i, rarityColors[ranch.slotColor[i]]);
   }
   // A foal its pen holds (no free slot, 3c): a small box in the middle of the pen.
@@ -254,6 +255,25 @@ export function drawRanch(held) {
   }
   bodies.instanceMatrix.needsUpdate = true;
   bodies.instanceColor.needsUpdate = true;
+}
+
+// Pen slot i's body matrix lifted by y (scale 0 when the slot is empty or the pen unowned),
+// written into out. Shared by drawRanch, the trim hop and the grown horns (4b.1).
+// HOT
+export function slotMatrix(i, y, out) {
+  const pen = (i / P.slots) | 0;
+  const k = i % P.slots;
+  const s = pen < ranch.pens && ranch.slotColor[i] >= 0 ? (ranch.slotBig[i] ? CONFIG.unicorn.bigScale : 1) : 0;
+  tmpQ.setFromAxisAngle(UP, SLOT_HEAD[k]);
+  tmpP.set(penX(pen) + SLOT_DX[k], y, P.z + SLOT_DZ[k]);
+  return out.compose(tmpP, tmpQ, tmpS.set(s, s, s));
+}
+
+// Lifts pen slot i's body by y (the trim hop, 4b.1); one instance write.
+// HOT
+export function liftSlot(i, y) {
+  bodies.setMatrixAt(i, slotMatrix(i, y, tmpM));
+  bodies.instanceMatrix.needsUpdate = true;
 }
 
 // Always-true ranch rules, checked every step in test runs (riding: unicorns on the conveyor).

@@ -17,7 +17,8 @@ export const settings = { reverse: true };
 // (Batch 3b.1: no upgrades or spending yet) and version 7 saves (Batch 3b.2: no bounty board)
 // and version 8 saves (Batch 3b.3: no genes or breed clocks, so every unicorn is wild with no
 // traits), version 9 saves (Batch 3c: no tap or trim stores) and version 10 saves (Batch 4a: no
-// corks or canisters) are migrated; missing fields take their defaults.
+// corks or canisters) and version 11 saves (Batch 4b: trim pens with a bin, no grown horns; the
+// bin is banked as Horn-Shrapnel by sustain.js) are migrated; missing fields take their defaults.
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SV.key);
@@ -25,7 +26,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
-    if (s.v >= 2 && s.v <= 10) return { ...s, v: SV.version };
+    if (s.v >= 2 && s.v <= 11) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;

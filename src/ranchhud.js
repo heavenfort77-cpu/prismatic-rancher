@@ -15,7 +15,7 @@ import { feed, postPhase, FED } from './feed.js';
 import { show, setText } from './ui.js';
 import { breed, breeding } from './breed.js';
 import { fadeOdds, traitsOf, genOf, isBred, TRAITS } from './genes.js';
-import { sustain, producing, capOf, timeOf, TAP as TAP_MODE, TRIM } from './sustain.js';
+import { sustain, producing, capOf, timeOf, grownIn, allGrown, TAP as TAP_MODE, TRIM } from './sustain.js';
 
 const P = CONFIG.pens;
 const H = CONFIG.harvester;
@@ -29,7 +29,7 @@ const el = { modes: [], swatches: [], harvest: [], pays: [], traits: [], gens: [
 const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1 };
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1 };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -56,7 +56,7 @@ export function makeRanchHud(dom) {
   if (SLOTS !== 3) throw new Error('bounty panel is built for 3 rows');
   Object.assign(el, { row2: dom.penRow2, notice: dom.notice });
   makeBreedHud(dom);
-  for (let n = 0; n <= Math.max(CONFIG.sustain.tapCap, CONFIG.sustain.trimCap); n++) STORE_TEXT.push(String(n));
+  for (let n = 0; n <= Math.max(CONFIG.sustain.tapCap, P.slots); n++) STORE_TEXT.push(String(n));
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
   el.full.setAttribute('aria-label', t('pensFull'));
   el.full.setAttribute('role', 'img');
@@ -76,6 +76,9 @@ export function makeRanchHud(dom) {
   // Sweet zone from CONFIG (allowed style write: custom properties set once at boot).
   dom.popZone.style.setProperty('--zl', H.zoneFrom * 100 + '%');
   dom.popZone.style.setProperty('--zw', (H.zoneTo - H.zoneFrom) * 100 + '%');
+  // Trim tap sweet zone on the third-row button (4b.1), shown only while it sweeps.
+  dom.btnHarv2.style.setProperty('--zl', CONFIG.sustain.zoneFrom * 100 + '%');
+  dom.btnHarv2.style.setProperty('--zw', (CONFIG.sustain.zoneTo - CONFIG.sustain.zoneFrom) * 100 + '%');
 }
 
 // Breed panel parts (3c): trait marks and generation per slot, progress bar and fade odds.
@@ -103,6 +106,7 @@ export function updateRanchHud(cam, w, h) {
   if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept) drawRanchHud();
   drawPop();
   drawBreedBar();
+  drawTrimSweep();
 }
 
 // HOT
@@ -241,17 +245,36 @@ function keeps(p) {
   return CONFIG.sustain.enabled && (m === TAP_MODE || m === TRIM);
 }
 
-// A tap or trim pen's third row: the tank or bin (resource colour, amount) and Collect.
+// A tap pen's third row: the tank (resource colour, amount) and Collect. A trim pen's (4b.1):
+// grown horns (Horn-Shrapnel colour, count) and Trim, or Growing, greyed, while none is grown.
 // HOT
 function drawStore(p) {
-  const n = sustain.store[p];
+  const trim = ranch.mode[p] === TRIM;
+  const n = trim ? grownIn(p) : sustain.store[p];
   const sw = el.swatches[2];
   sw.classList.toggle('is-empty', false);
   sw.classList.remove('is-big', 'is-ending', 'is-bred');
   sw.style.setProperty('--c', CONFIG.colors.debrisPay[STORE_KIND[ranch.mode[p]]]);
   setText(sw, STORE_TEXT[n]);
-  setText(el.harvest[2], t(n > 0 ? 'collect' : 'empty'));
+  setText(el.harvest[2], t(trim ? (n > 0 ? 'trimTap' : 'growing') : n > 0 ? 'collect' : 'empty'));
   el.harvest[2].classList.toggle('is-off', n <= 0);
+}
+
+// The trim tap's sweep on the third-row button while it runs (4b.1); the marker writes only
+// when its percent changes.
+// HOT
+function drawTrimSweep() {
+  const on = sustain.sweepPen >= 0 && sustain.sweepPen === ranch.open;
+  if (on !== shown.sweep) {
+    shown.sweep = on;
+    el.harvest[2].classList.toggle('is-sweep', on);
+    shown.trimMark = -1;
+  }
+  if (!on) return;
+  const m = Math.round(Math.min(1, sustain.mark) * 100);
+  if (m === shown.trimMark) return;
+  shown.trimMark = m;
+  el.harvest[2].style.setProperty('--m', PCT[m]);
 }
 
 // Trait marks, generation (bred only) and the bred dot for panel row k (3c); hidden when empty.
@@ -267,7 +290,8 @@ function drawGene(k, c, g) {
 
 // The bar of an open pen. Breed: progress toward the next foal (full and yellow while the pen
 // holds a foal, grey while it cannot breed). Tap or trim (4a): the slot nearest its next drip
-// or horn (full and yellow while the store is full, grey while it cannot produce). Writes only
+// or horn (full and yellow while the tank is full or every trim unicorn holds a grown horn,
+// 4b.1; grey while it cannot produce). Writes only
 // when the percent or state changes.
 // HOT
 function drawBreedBar() {
@@ -277,7 +301,7 @@ function drawBreedBar() {
   let m = 0;
   if (keeps(p)) {
     const mode = ranch.mode[p];
-    const full = sustain.store[p] >= capOf(mode);
+    const full = mode === TRIM ? allGrown(p) : sustain.store[p] >= capOf(mode);
     state = full ? 2 : producing(p) ? 1 : 0;
     const c = Math.max(sustain.clock[p * P.slots], sustain.clock[p * P.slots + 1]);
     m = full ? 100 : Math.round(Math.min(1, c / timeOf(mode)) * 100);

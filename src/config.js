@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 10 are migrated, unknown versions start fresh (11: batch 4b).
-    version: 11,
+    // Save format version; versions 1 to 11 are migrated, unknown versions start fresh (12: batch 4b.1).
+    version: 12,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -636,8 +636,31 @@ export const CONFIG = Object.freeze({
     tapCap: 10,
     // Play seconds for a horn to regrow, per fed unicorn in a trim pen (GDD 14 item 47).
     trimTime: 180,
-    // Most Horn-Shrapnel a trim pen's bin holds; a full bin stops the pen.
-    trimCap: 6,
+    // Version 11 saves only: the most a 4a trim bin held; a saved bin is banked as Horn-Shrapnel on load (4b.1 removed the bin).
+    oldBinCap: 6,
+    // Trim tap (4b.1, owner grill 2026-12-08): seconds for the marker to sweep the bar once (same as the pop tap).
+    sweep: 1.2,
+    // Trim tap sweet zone start on the bar, 0 to 1 (same as the pop tap).
+    zoneFrom: 0.6,
+    // Trim tap sweet zone end on the bar, 0 to 1 (same as the pop tap).
+    zoneTo: 0.8,
+    // Horn-Shrapnel multiplier for a trim tap inside the sweet zone (a miss pays the plain amount).
+    hitMult: 1.5,
+    // Seconds a trimmed unicorn's box hops (placeholder gag until the art pass).
+    hopTime: 0.35,
+    // Height of the hop in units.
+    hopHeight: 0.6,
+    // Horn chips in the fixed pool (one flies per trim; the oldest is reused when all fly).
+    chips: 4,
+    // Seconds a horn chip flies before it is hidden.
+    chipTime: 0.7,
+    // Horn chip speed forward along the unicorn's heading, and upward, in units per second.
+    chipSpeed: 4,
+    chipUp: 5,
+    // Gravity on a flying horn chip, units per second squared.
+    chipGravity: 14,
+    // Colour of a grown horn and of a flying chip (gold).
+    hornColor: '#e8b83a',
     // One more per drip or horn for every this many rarity steps past red (red to green 1, blue to pink 2, rarer 3).
     perSteps: 4,
     // Fizz: extra Rainbow Fuel per drip.
@@ -933,11 +956,15 @@ export const CONFIG = Object.freeze({
     modeTap: 'Tap',
     // Pen mode button: horn trim (open from batch 4a).
     modeTrim: 'Trim',
-    // Pen panel third row at a tap or trim pen: bank what the tank or bin holds (4a).
+    // Pen panel third row at a tap pen: bank what the tank holds (4a).
     collect: 'Collect',
+    // Pen panel third row at a trim pen with a grown horn: the trim tap (4b.1).
+    trimTap: 'Trim',
+    // Pen panel third row at a trim pen with no grown horn yet (4b.1).
+    growing: 'Growing',
     // Production bar label for screen readers at a tap or trim pen.
     tapLabel: 'Fuel tank',
-    trimLabel: 'Horn bin',
+    trimLabel: 'Horn growth',
     // Pen panel: send this unicorn to the harvester.
     harvest: 'Harvest',
     // Pen panel: an empty pen slot.
