@@ -1,0 +1,152 @@
+[
+ {
+  "name": "handin-not-paid",
+  "file": "bounty.js",
+  "from": "  bankResource(bounty.kind[k], pay);\n",
+  "to": "",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testPen"
+  ]
+ },
+ {
+  "name": "big-not-doubled",
+  "file": "bounty.js",
+  "from": "  const pay = bounty.pay[k] * (big ? B.bigMult : 1);",
+  "to": "  const pay = bounty.pay[k];",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testIntakeBig"
+  ]
+ },
+ {
+  "name": "pays-steaks",
+  "file": "bounty.js",
+  "from": "  bounty.kind[k] = Math.random() < B.fuelShare ? 0 : 2;",
+  "to": "  bounty.kind[k] = Math.random() < B.fuelShare ? 0 : 1;",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "wrong-colour-taken",
+  "file": "bounty.js",
+  "from": "  for (let i = 0; i < ranch.pens * P.slots; i++) if (ranch.slotColor[i] === c) return i;",
+  "to": "  for (let i = 0; i < ranch.pens * P.slots; i++) if (ranch.slotColor[i] >= 0) return i;",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testPen"
+  ]
+ },
+ {
+  "name": "pen-count-not-noted",
+  "file": "bounty.js",
+  "from": "    noteHandIn();\n",
+  "to": "",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testPen"
+  ]
+ },
+ {
+  "name": "row-not-emptied",
+  "file": "bounty.js",
+  "from": "  bounty.color[k] = -1;\n  bounty.wait[k] = B.refill;\n  bounty.notice = true;",
+  "to": "  bounty.wait[k] = B.refill;\n  bounty.notice = true;",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testPen"
+  ]
+ },
+ {
+  "name": "no-save-on-handin",
+  "file": "bounty.js",
+  "from": "  bounty.dirty = true;\n  bounty.version++;\n  ranch.dirty = true;\n  markEvent('bounty');",
+  "to": "  bounty.version++;\n  markEvent('bounty');",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testCart"
+  ]
+ },
+ {
+  "name": "cart-ignored",
+  "file": "bounty.js",
+  "from": "  if (cartHas(c)) return 0;\n",
+  "to": "",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testCart"
+  ]
+ },
+ {
+  "name": "never-expires",
+  "file": "bounty.js",
+  "from": "      bounty.left[k] -= dt;\n",
+  "to": "",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "no-ending-tell",
+  "file": "bounty.js",
+  "from": "  return bounty.color[k] >= 0 && bounty.left[k] <= B.warn;",
+  "to": "  return false;",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "saved-duplicate-kept",
+  "file": "bounty.js",
+  "from": " && r[3] > 0 && !openElsewhere(c, k)) {",
+  "to": " && r[3] > 0) {",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "board-clock-never-runs",
+  "file": "main.js",
+  "from": "  stepBounty(dt);\n",
+  "to": "",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "board-not-saved",
+  "file": "main.js",
+  "from": "shop: shopSave(), bounty: bountySave() });",
+  "to": "shop: shopSave() });",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testPen"
+  ]
+ },
+ {
+  "name": "bad-save-row-kept",
+  "file": "bounty.js",
+  "from": "&& r[2] === payFor(kind, c) &&",
+  "to": "&&",
+  "check": "check-bounty.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "wrong-price-tuning",
+  "file": "config.js",
+  "from": "    wadersPrice: 20,",
+  "to": "    wadersPrice: 8,",
+  "check": "check-shop.cjs",
+  "args": [
+   "testPanel"
+  ]
+ }
+]

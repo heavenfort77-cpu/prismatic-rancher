@@ -3,7 +3,8 @@
 // unicorn, toffee mud speed with and without waders, save v7 round trip and v6 migration.
 // Usage: node tools/check-shop.cjs dist/index.html [testA,testB]
 // Expected values come from the stated 3b.2 assumptions (HANDOFF), not from CONFIG:
-// waders 8 Shrapnel, pen 12 Steaks +4 per pen past 4 (max 6), belt +1 for 20 Fuel (max 2),
+// waders 20 Shrapnel, pen 240 Steaks +60 per pen past 4 (max 6), belt +1 for 90 Fuel (max 2)
+// (3b.3 tuning by econ bot runs, changed on purpose; 3b.2 had 8, 12 +4, 20),
 // mud 0.25 of speed, 0.75 with waders, notice 4 s.
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -64,7 +65,7 @@ async function testPanel() {
   await startAt(COUNTER.x, COUNTER.z, { ranch: { res: [30, 30, 30] } });
   const r = await ranch();
   check('counter panel opens at the counter: 3 items, no mode switch', r.open === OPEN_SHOP && !(await hidden('#penPanel')) && (await text('penHead')) === 'Counter' && (await hidden('#penModes')) && !(await hidden('#penRow2')), 'open ' + r.open);
-  check('items and prices: Waders 8, Pen 12, Belt +1 20', [await text('btnHarv0'), await text('btnHarv1'), await text('btnHarv2')].join() === 'Waders,Pen,Belt +1' && [await text('penSwatch0'), await text('penSwatch1'), await text('penSwatch2')].join() === '8,12,20');
+  check('items and prices: Waders 20, Pen 240, Belt +1 90', [await text('btnHarv0'), await text('btnHarv1'), await text('btnHarv2')].join() === 'Waders,Pen,Belt +1' && [await text('penSwatch0'), await text('penSwatch1'), await text('penSwatch2')].join() === '20,240,90');
   await startAt(GATE.x, GATE.z, { ranch: { slots: [3, -1, 5, -1] } });
   check('pen panel keeps two rows', await hidden('#penRow2'));
   await key(3);
@@ -76,32 +77,32 @@ async function testWaders() {
   await key(1);
   const s = await shop();
   const r = await ranch();
-  check('buying waders: 8 Horn-Shrapnel spent, waders owned', s.waders === 1 && r.res.join() === '30,30,22' && s.spent.join() === '0,0,8', JSON.stringify({ s, res: r.res }));
+  check('buying waders: 20 Horn-Shrapnel spent, waders owned', s.waders === 1 && r.res.join() === '30,30,10' && s.spent.join() === '0,0,20', JSON.stringify({ s, res: r.res }));
   check('its Company notice card shows', !(await hidden('#notice')) && (await text('notice')).startsWith('Toffee-proof to the hip!'));
   check('the item now reads Owned', (await text('btnHarv0')) === 'Owned' && await off('btnHarv0'));
   await key(1);
-  check('owned waders cannot be bought again', (await ranch()).res[2] === 22 && (await shop()).buys === 1);
+  check('owned waders cannot be bought again', (await ranch()).res[2] === 10 && (await shop()).buys === 1);
   await fast(4);
   await waitGame(4.2);
   await fast(1);
   check('the notice card goes after 4 s', await hidden('#notice'));
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('a purchase saves waders and the ledger', !!saved && saved.v === 7 && saved.shop.waders === 1 && saved.ranch.spent.join() === '0,0,8' && saved.ranch.res.join() === '30,30,22');
+  check('a purchase saves waders and the ledger', !!saved && saved.v === 8 && saved.shop.waders === 1 && saved.ranch.spent.join() === '0,0,20' && saved.ranch.res.join() === '30,30,10');
 }
 
 async function testPens() {
-  await startAt(COUNTER.x, COUNTER.z, { ranch: { res: [0, 20, 0] } });
+  await startAt(COUNTER.x, COUNTER.z, { ranch: { res: [0, 250, 0] } });
   await key(2);
   const r1 = await ranch();
-  check('a pen for 12 Sparkle-Steaks: 5 pens, next costs 16', r1.pens === 5 && r1.res[1] === 8 && (await text('penSwatch1')) === '16' && (await text('notice')).startsWith('More pens, more friends!'), JSON.stringify({ pens: r1.pens, res: r1.res }));
+  check('a pen for 240 Sparkle-Steaks: 5 pens, next costs 300', r1.pens === 5 && r1.res[1] === 10 && (await text('penSwatch1')) === '300' && (await text('notice')).startsWith('More pens, more friends!'), JSON.stringify({ pens: r1.pens, res: r1.res }));
   await key(2);
-  check('short of 16: refused, button off', (await ranch()).pens === 5 && (await ranch()).res[1] === 8 && await off('btnHarv1'));
-  await startAt(COUNTER.x, COUNTER.z, { ranch: { pens: 5, res: [0, 40, 0] } });
+  check('short of 300: refused, button off', (await ranch()).pens === 5 && (await ranch()).res[1] === 10 && await off('btnHarv1'));
+  await startAt(COUNTER.x, COUNTER.z, { ranch: { pens: 5, res: [0, 320, 0] } });
   await key(2);
   const r2 = await ranch();
-  check('the sixth pen, then Max', r2.pens === 6 && r2.res[1] === 24 && (await text('btnHarv1')) === 'Max');
+  check('the sixth pen, then Max', r2.pens === 6 && r2.res[1] === 20 && (await text('btnHarv1')) === 'Max');
   await key(2);
-  check('no seventh pen', (await ranch()).pens === 6 && (await ranch()).res[1] === 24);
+  check('no seventh pen', (await ranch()).pens === 6 && (await ranch()).res[1] === 20);
   await startAt(0, 20, { ranch: { pens: 6, slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], res: [0, 0, 0] }, cart: [{ color: 3, big: false }] });
   await ev(() => window.__game.bot(0, -1, false));
   await until(() => window.__game.hunt().cart === 0, null, 8000);
@@ -117,11 +118,11 @@ async function testShort() {
 }
 
 async function testBelt() {
-  await startAt(COUNTER.x, COUNTER.z, { ranch: { res: [25, 0, 0] } });
+  await startAt(COUNTER.x, COUNTER.z, { ranch: { res: [95, 0, 0] } });
   await key(3);
-  check('belt +1 for 20 Rainbow Fuel: 2 on the belt, then Max', (await shop()).belt === 2 && (await ranch()).res[0] === 5 && (await text('btnHarv2')) === 'Max' && (await text('notice')).startsWith('Twice the riders'));
+  check('belt +1 for 90 Rainbow Fuel: 2 on the belt, then Max', (await shop()).belt === 2 && (await ranch()).res[0] === 5 && (await text('btnHarv2')) === 'Max' && (await text('notice')).startsWith('Twice the riders'));
   const savedB = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('the belt purchase is saved', !!savedB && savedB.shop.belt === 2 && savedB.ranch.spent[0] === 20);
+  check('the belt purchase is saved', !!savedB && savedB.shop.belt === 2 && savedB.ranch.spent[0] === 90);
   await startAt(GATE.x, GATE.z, { ranch: { slots: [3, 4, -1, -1], harvests: 1 }, shop: { belt: 2 } });
   await key(1);
   await key(2);

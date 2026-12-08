@@ -104,7 +104,7 @@ async function testHungerAndEscape() {
   check('the escapee runs off wary from the pen gate', !!u && u.wary > 0 && Math.hypot(u.x - GATE.x, u.z - (GATE.z + 1)) < 8, JSON.stringify(u));
   check('the empty pen is back to fed', f2.phase[PEN0] === PH.fed && f2.food[PEN0] === FULL);
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('an escape saves', !!saved && saved.v === 7 && saved.ranch.slots[0] === -1);
+  check('an escape saves', !!saved && saved.v === 8 && saved.ranch.slots[0] === -1);
 }
 
 async function testTwoInPen() {
