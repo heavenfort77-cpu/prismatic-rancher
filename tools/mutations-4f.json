@@ -1,0 +1,132 @@
+[
+ {
+  "name": "away-uncapped",
+  "file": "away.js",
+  "from": "  const total = Math.min(A.cap, secs);",
+  "to": "  const total = secs;",
+  "check": "check-away.cjs",
+  "args": [
+   "testTap"
+  ]
+ },
+ {
+  "name": "away-negative",
+  "file": "away.js",
+  "from": "  return Math.max(0, (toMs - fromMs) / 1000);",
+  "to": "  return Math.abs(toMs - fromMs) / 1000;",
+  "check": "check-away.cjs",
+  "args": [
+   "testEdges"
+  ]
+ },
+ {
+  "name": "no-stamp-counts",
+  "file": "away.js",
+  "from": "  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) return 0;",
+  "to": "  fromMs = fromMs || 0;",
+  "check": "check-away.cjs",
+  "args": [
+   "testEdges"
+  ]
+ },
+ {
+  "name": "load-not-saved",
+  "file": "main.js",
+  "from": "    runAway(awaySeconds(save.savedAt, Date.now()));\n    saveGame();",
+  "to": "    runAway(awaySeconds(save.savedAt, Date.now()));",
+  "check": "check-away.cjs",
+  "args": [
+   "testEdges"
+  ]
+ },
+ {
+  "name": "hidden-not-counted",
+  "file": "main.js",
+  "from": "  runAway(secs);\n  save();\n}",
+  "to": "  save();\n}",
+  "check": "check-away.cjs",
+  "args": [
+   "testHidden"
+  ]
+ },
+ {
+  "name": "hidden-not-saved",
+  "file": "main.js",
+  "from": "  runAway(secs);\n  save();\n}",
+  "to": "  runAway(secs);\n}",
+  "check": "check-away.cjs",
+  "args": [
+   "testHidden"
+  ]
+ },
+ {
+  "name": "card-too-early",
+  "file": "away.js",
+  "from": "if (total >= A.cardAfter && gained) showCard();",
+  "to": "if (gained) showCard();",
+  "check": "check-away.cjs",
+  "args": [
+   "testEdges"
+  ]
+ },
+ {
+  "name": "card-without-gain",
+  "file": "away.js",
+  "from": "if (total >= A.cardAfter && gained) showCard();",
+  "to": "if (total >= A.cardAfter) showCard();",
+  "check": "check-away.cjs",
+  "args": [
+   "testEdges"
+  ]
+ },
+ {
+  "name": "away-no-crops",
+  "file": "away.js",
+  "from": "    growCrops(dt);\n",
+  "to": "",
+  "check": "check-away.cjs",
+  "args": [
+   "testCrops"
+  ]
+ },
+ {
+  "name": "away-no-breed",
+  "file": "away.js",
+  "from": "    stepBreed(dt);\n",
+  "to": "",
+  "check": "check-away.cjs",
+  "args": [
+   "testBreed"
+  ]
+ },
+ {
+  "name": "away-no-sustain",
+  "file": "away.js",
+  "from": "    stepSustain(dt);\n",
+  "to": "",
+  "check": "check-away.cjs",
+  "args": [
+   "testHorn"
+  ]
+ },
+ {
+  "name": "card-never-closes",
+  "file": "away.js",
+  "from": "  away.noticeT -= dt;\n",
+  "to": "",
+  "check": "check-away.cjs",
+  "args": [
+   "testTap"
+  ]
+ },
+ {
+  "name": "away-one-big-step",
+  "file": "away.js",
+  "from": "    const dt = Math.min(A.step, left);",
+  "to": "    const dt = left;",
+  "check": "check-away.cjs",
+  "args": [
+   "testTap"
+  ]
+ }
+]
