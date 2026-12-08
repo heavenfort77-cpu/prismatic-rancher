@@ -69,17 +69,21 @@ const harv = () => ev(() => window.__game.harv());
 const hunt = () => ev(() => window.__game.hunt());
 const hidden = (id) => ev((id) => document.getElementById(id).classList.contains('is-hidden'), id);
 const text = (id) => ev((id) => document.getElementById(id).textContent, id);
-// Walks until within 0.6 m, or until blocked (no progress for 20 polls).
+// Walks until within 0.6 m, or until blocked: no progress over 0.6 s of game time (rule 18:
+// game time, not polls; a stalled page used to end the walk at once, batch 4a final run).
 async function walkTo(x, z) {
   let best = Infinity;
   let still = 0;
-  for (let k = 0; k < 500 && still < 20; k++) {
+  let lastT = -1;
+  const t0 = Date.now();
+  while (still < 0.6 && Date.now() - t0 < 120000) {
     const s = await ev(() => window.__game.state());
     const dx = x - s.x;
     const dz = z - s.z;
     const d = Math.hypot(dx, dz);
     if (d < 0.6) break;
-    still = d < best - 0.01 ? 0 : still + 1;
+    if (lastT >= 0) still = d < best - 0.01 ? 0 : still + (s.t - lastT);
+    lastT = s.t;
     best = Math.min(best, d);
     await ev(([a, b]) => window.__game.bot(a, b, false), [dx / d, dz / d]);
     await page.waitForTimeout(30);
@@ -258,7 +262,7 @@ async function testPosts() {
   const p = await posts();
   check('drop-off: newest cart catch first, cart empties', p.held[0] === 7 && p.big[0] === 1 && p.held[1] === 2 && (await hunt()).cart === 0 && (await text('btnHarv0')) === 'Fetch', JSON.stringify(p.held.slice(0, 2)));
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('a drop-off saves the post', !!saved && !!saved.posts && saved.v === 9 && saved.posts.held[0] === 7 && saved.posts.held[1] === 2 && saved.cart.length === 0);
+  check('a drop-off saves the post', !!saved && !!saved.posts && saved.v === 10 && saved.posts.held[0] === 7 && saved.posts.held[1] === 2 && saved.cart.length === 0);
   await collectViolations();
   await ev(() => window.__game.continueRun());
   await waitGame(0.1);
@@ -281,7 +285,7 @@ async function testSaveLoad() {
   check('version 5 save restores pens, intake, resources, rider, debris pay and posts', r.pens === 5 && r.slots.slice(0, 4).join() === '6,-1,-1,2' && r.big[3] === 1 && r.slots[INTAKE_SLOT] === 3 && r.res.join() === '5,6,7' && r.harvests === 2 && h.phase === RIDE && h.color === 2 && h.big === 1 && h.debris === 3 && h.owed === 15 && (await floorPay()).join() === '4,5,6' && Math.abs(h.speed - 0.82) < 1e-6 && p.held.slice(0, 4).join() === '1,-1,-1,4' && p.big[3] === 1, JSON.stringify({ r, h, p }));
   await walkTo(0, 10);
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('entering the barn writes them all', saved.v === 9 && saved.ranch.res.join() === '5,6,7' && saved.ranch.slots.slice(0, 4).join() === '6,-1,-1,2' && saved.ranch.intake[0] === 3 && saved.harv.rider.color === 2 && saved.harv.debris === 3 && saved.harv.pay.join() === '0,4,1,5,2,6' && saved.posts.held.slice(0, 4).join() === '1,-1,-1,4');
+  check('entering the barn writes them all', saved.v === 10 && saved.ranch.res.join() === '5,6,7' && saved.ranch.slots.slice(0, 4).join() === '6,-1,-1,2' && saved.ranch.intake[0] === 3 && saved.harv.rider.color === 2 && saved.harv.debris === 3 && saved.harv.pay.join() === '0,4,1,5,2,6' && saved.posts.held.slice(0, 4).join() === '1,-1,-1,4');
   await startAt(0, 20, { ranch: { pens: 2, slots: [1, -1, -1, 4], res: [1, 2, 3], harvests: 1 }, harv: { debris: 2 }, nets: 4 }, 4);
   const r4 = await ranch();
   const h4 = await harv();
@@ -294,13 +298,16 @@ async function testSaveLoad() {
 
 async function testModesAndPointer() {
   await startAt(GATE.x, GATE.z + 0.6, { ranch: { slots: [1, -1] } });
-  // force: Playwright refuses aria-disabled buttons, but a player can still tap them.
-  await page.click('#btnModeTap', { force: true });
-  await page.click('#btnModeTrim', { force: true });
+  // Batch 4a opened tap and trim (changed on purpose): a tap picks the mode, Breed goes back.
+  await page.click('#btnModeTap');
+  await page.click('#btnModeTrim');
   await waitGame(0.1);
-  const locked = await ev(() => document.getElementById('btnModeTap').getAttribute('aria-disabled'));
+  const open = await ev(() => document.getElementById('btnModeTap').getAttribute('aria-disabled'));
   const r = await ranch();
-  check('tap and trim are locked; the pen stays in breed', r.modes[0] === 0 && locked === 'true' && await ev(() => document.getElementById('btnModeBreed').classList.contains('is-active')));
+  const trim = r.modes[0] === 2 && await ev(() => document.getElementById('btnModeTrim').classList.contains('is-active'));
+  await page.click('#btnModeBreed');
+  await waitGame(0.1);
+  check('tap and trim are open: tapping them sets the mode; Breed switches back', trim && open === 'false' && (await ranch()).modes[0] === 0);
   await page.click('#btnHarv0');
   await waitGame(0.1);
   check('tapping Harvest on the panel sends that unicorn', (await harv()).phase === RIDE && (await ranch()).slots[0] === -1);

@@ -1,0 +1,212 @@
+[
+ {
+  "name": "taps-hungry",
+  "file": "sustain.js",
+  "from": "  if (CONFIG.feed.enabled && feed.phase[p] !== FED) return false;",
+  "to": "",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testHunger"
+  ]
+ },
+ {
+  "name": "hunger-resets-clock",
+  "file": "sustain.js",
+  "from": "      if (!on || sustain.store[p] >= capOf(m)) continue;",
+  "to": "      if (!on || sustain.store[p] >= capOf(m)) {\n        sustain.clock[i] = 0;\n        continue;\n      }",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testHunger"
+  ]
+ },
+ {
+  "name": "no-cap",
+  "file": "sustain.js",
+  "from": "      const add = Math.min(amountOf(i, m), capOf(m) - sustain.store[p]);",
+  "to": "      const add = amountOf(i, m);",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testCap"
+  ]
+ },
+ {
+  "name": "tap-to-resources",
+  "file": "sustain.js",
+  "from": "      sustain.store[p] += add;",
+  "to": "      sustain.store[p] += 0;\n      bankResource(FUEL, add);",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testTap"
+  ]
+ },
+ {
+  "name": "trim-uses-tap-time",
+  "file": "sustain.js",
+  "from": "  return m === TAP ? S.tapTime : S.trimTime;",
+  "to": "  return S.tapTime;",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testTrim"
+  ]
+ },
+ {
+  "name": "no-rarity",
+  "file": "sustain.js",
+  "from": "  const n = 1 + Math.floor((STEPS[ranch.slotColor[i]] - 1) / S.perSteps) + extra;",
+  "to": "  const n = 1 + extra;",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testAmounts"
+  ]
+ },
+ {
+  "name": "no-big",
+  "file": "sustain.js",
+  "from": "  return ranch.slotBig[i] ? n * S.bigMult : n;",
+  "to": "  return n;",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testAmounts"
+  ]
+ },
+ {
+  "name": "no-fizz",
+  "file": "sustain.js",
+  "from": "(hasTrait(g, FIZZ) ? S.fizzTap : 0)",
+  "to": "0",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testAmounts"
+  ]
+ },
+ {
+  "name": "no-spike",
+  "file": "sustain.js",
+  "from": "hasTrait(g, SPIKE) ? S.spikeTrim : 0;",
+  "to": "0;",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testTrim"
+  ]
+ },
+ {
+  "name": "alone-no-tap",
+  "file": "sustain.js",
+  "from": "  return ranch.slotColor[p * P.slots] >= 0 || ranch.slotColor[p * P.slots + 1] >= 0;",
+  "to": "  return ranch.slotColor[p * P.slots] >= 0 && ranch.slotColor[p * P.slots + 1] >= 0;",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testTap"
+  ]
+ },
+ {
+  "name": "switch-loses-store",
+  "file": "sustain.js",
+  "from": "      bankStore(p, sustain.lastMode[p]);",
+  "to": "      sustain.store[p] = 0;",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testMode"
+  ]
+ },
+ {
+  "name": "switch-keeps-clock",
+  "file": "sustain.js",
+  "from": "      sustain.clock[p * P.slots] = 0;\n      sustain.clock[p * P.slots + 1] = 0;\n    }",
+  "to": "    }",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testMode"
+  ]
+ },
+ {
+  "name": "collect-wrong-kind",
+  "file": "sustain.js",
+  "from": "bankResource(m === TAP ? FUEL : SHRAP, n);",
+  "to": "bankResource(FUEL, n);",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "collect-no-save",
+  "file": "sustain.js",
+  "from": "  sustain.dirty = true;\n  sustain.version++;\n}\n\n// True once",
+  "to": "  sustain.version++;\n}\n\n// True once",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "store-not-saved",
+  "file": "sustain.js",
+  "from": "store: Array.from(sustain.store) };",
+  "to": "store: [] };",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "store-not-clamped",
+  "file": "sustain.js",
+  "from": "Math.max(0, Math.min(capOf(ranch.mode[p]), Math.floor(n)))",
+  "to": "Math.floor(n)",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "empty-slot-clock-kept",
+  "file": "sustain.js",
+  "from": "      if (ranch.slotColor[i] < 0 || p >= ranch.pens || (m !== TAP && m !== TRIM)) {\n        sustain.clock[i] = 0;",
+  "to": "      if (ranch.slotColor[i] < 0 || p >= ranch.pens || (m !== TAP && m !== TRIM)) {",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testSend"
+  ]
+ },
+ {
+  "name": "key3-collects-anywhere",
+  "file": "main.js",
+  "from": "    if (ranch.open < INTAKE) collect(ranch.open);",
+  "to": "    collect(0);",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testElsewhere"
+  ]
+ },
+ {
+  "name": "row-hidden",
+  "file": "ranchhud.js",
+  "from": "  show(el.row2, ranch.open >= SHOP || (ranch.open < INTAKE && keeps(ranch.open)));",
+  "to": "  show(el.row2, ranch.open >= SHOP);",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "bar-ignores-full",
+  "file": "ranchhud.js",
+  "from": "    state = full ? 2 : producing(p) ? 1 : 0;",
+  "to": "    state = producing(p) ? 1 : 0;",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "monitor-blind",
+  "file": "sustain.js",
+  "from": "    if (sustain.store[p] < 0 || sustain.store[p] > capOf(m))",
+  "to": "    if (sustain.store[p] > capOf(m))",
+  "check": "check-sustain.cjs",
+  "args": [
+   "testTap"
+  ]
+ }
+]

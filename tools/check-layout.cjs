@@ -1,0 +1,56 @@
+// Panel layout check (Batch 4a; 3b.2 to 3c measured this by hand each batch): at phone
+// landscape 844x390, phone portrait 390x844 and laptop 1366x768, each panel (breed pen with
+// a held foal's bar, tap pen with its Collect row, counter, bounty board) sits inside the
+// screen and overlaps none of the action button, sticks, tool buttons, minimap or pause.
+// Usage: node tools/check-layout.cjs dist/index.html
+const path = require('path');
+const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
+
+const file = path.resolve(process.argv[2] || 'dist/index.html');
+const SIZES = [[844, 390, true], [390, 844, true], [1366, 768, false]];
+const PANELS = [
+  ['breed pen', { x: 9.5, z: 1.9, ranch: { slots: [3, 5], genes: [0x7f, 0] } }],
+  ['tap pen', { x: 9.5, z: 1.9, ranch: { slots: [3, 5], modes: [1] }, sustain: { store: [7] } }],
+  ['counter', { x: 3.5, z: 6.6 }],
+  ['board', { x: -7.5, z: 6.6 }],
+];
+const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnPause'];
+const results = [];
+function check(name, ok, detail) {
+  results.push(!!ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`);
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (const [w, h, touch] of SIZES) {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+    await page.goto('file://' + file + '?test&tier=medium&nounicorns');
+    await page.waitForFunction(() => window.__game && window.__game.scene() === 'title', null, { timeout: 30000 });
+    for (const [name, save] of PANELS) {
+      await page.evaluate((s) => {
+        localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v: 10 }, s)));
+        window.__game.continueRun();
+      }, save);
+      await page.waitForFunction(() => window.__game.ranch().open >= 0, null, { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      const r = await page.evaluate((others) => {
+        const box = (id) => {
+          const e = document.getElementById(id);
+          if (!e || e.getClientRects().length === 0 || e.closest('.is-hidden')) return null;
+          const b = e.getBoundingClientRect();
+          return { l: b.left, t: b.top, r: b.right, b: b.bottom };
+        };
+        const p = box('penPanel');
+        const hit = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+        return { p, hits: others.filter((id) => hit(p, box(id))), inView: !!p && p.t >= 0 && p.l >= 0 && p.b <= innerHeight && p.r <= innerWidth };
+      }, OTHERS);
+      check(`${name} panel at ${w}x${h}: in view, no overlap`, r.inView && r.hits.length === 0, r.p ? `bottom ${Math.round(r.p.b)}${r.hits.length ? ' hits ' + r.hits.join(',') : ''}` : 'not shown');
+    }
+    await page.close();
+  }
+  await browser.close();
+  const fails = results.filter((ok) => !ok).length;
+  console.log(`RESULT layout ${fails ? 'FAIL' : 'PASS'}  ${results.length - fails} of ${results.length}`);
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error('runner error: ' + e.message); process.exit(2); });
