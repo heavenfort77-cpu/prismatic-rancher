@@ -1,0 +1,212 @@
+[
+ {
+  "name": "clock-runs-hungry",
+  "file": "breed.js",
+  "from": "  return !CONFIG.feed.enabled || feed.phase[p] === FED;",
+  "to": "  return true;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testHunger"
+  ]
+ },
+ {
+  "name": "clock-reset-by-hunger",
+  "file": "breed.js",
+  "from": "    if (!breeding(p)) continue;",
+  "to": "    if (!breeding(p)) {\n      breed.clock[p] = 0;\n      continue;\n    }",
+  "check": "check-breed.cjs",
+  "args": [
+   "testHunger"
+  ]
+ },
+ {
+  "name": "foal-to-intake",
+  "file": "breed.js",
+  "from": "breed.holdGene[p], true)) return;",
+  "to": "breed.holdGene[p], false)) return;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testHeld"
+  ]
+ },
+ {
+  "name": "held-not-saved",
+  "file": "breed.js",
+  "from": "hold.push(breed.holdColor[i] < 0 ? null : [breed.holdColor[i], breed.holdBig[i], breed.holdGene[i]]);",
+  "to": "hold.push(null);",
+  "check": "check-breed.cjs",
+  "args": [
+   "testHeld"
+  ]
+ },
+ {
+  "name": "foal-not-bred",
+  "file": "breed.js",
+  "from": "Math.min(genOf(ga), genOf(gb)) + 1, true);",
+  "to": "Math.min(genOf(ga), genOf(gb)) + 1, false);",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRoll"
+  ]
+ },
+ {
+  "name": "wild-cross-no-reset",
+  "file": "breed.js",
+  "from": "Math.min(genOf(ga), genOf(gb)) + 1, true);",
+  "to": "Math.max(genOf(ga), genOf(gb)) + 1, true);",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRoll"
+  ]
+ },
+ {
+  "name": "colour-never-fades",
+  "file": "breed.js",
+  "from": "  if (color >= B.colorFadeFrom && Math.random() < fade) color = fadedColor(color);\n",
+  "to": "",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRoll"
+  ]
+ },
+ {
+  "name": "traits-never-fade",
+  "file": "breed.js",
+  "from": "    if (pass && Math.random() >= fade) t |= 1 << k;",
+  "to": "    if (pass) t |= 1 << k;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRoll"
+  ]
+ },
+ {
+  "name": "no-trait-cap",
+  "file": "breed.js",
+  "from": "  while (n > B.maxTraits) {",
+  "to": "  while (n > 99) {",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRoll"
+  ]
+ },
+ {
+  "name": "fade-uncapped",
+  "file": "genes.js",
+  "from": "  return Math.min(B.fadeCap, B.fadePerGen * (Math.min(genOf(a), genOf(b)) + 1));",
+  "to": "  return Math.min(1, B.fadePerGen * (Math.min(genOf(a), genOf(b)) + 1));",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRoll"
+  ]
+ },
+ {
+  "name": "glow-in-meadow",
+  "file": "unicorns.js",
+  "from": "  return rollWildGene(ringAt(x, z) === RING_BOG);",
+  "to": "  return rollWildGene(true);",
+  "check": "check-breed.cjs",
+  "args": [
+   "testWild"
+  ]
+ },
+ {
+  "name": "heat-outside-cap",
+  "file": "unicorns.js",
+  "from": "  return Math.min(RAR.maxMult, (1 + RAR.steps[u.color] * RAR.fleePerStep) * heat) * (u.big ? U.bigSpeed : 1);",
+  "to": "  return Math.min(RAR.maxMult, 1 + RAR.steps[u.color] * RAR.fleePerStep) * heat * (u.big ? U.bigSpeed : 1);",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRates"
+  ]
+ },
+ {
+  "name": "hush-ignored",
+  "file": "unicorns.js",
+  "from": "  const hush = hasTrait(u.gene, HUSH) ? CONFIG.breed.hushDrain : 1;",
+  "to": "  const hush = 1;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testRates"
+  ]
+ },
+ {
+  "name": "glow-ignored",
+  "file": "harvester.js",
+  "from": "  return hasTrait(g, GLOW) ? Math.ceil(n * BR.glowMult) : n;",
+  "to": "  return n;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testYield"
+  ]
+ },
+ {
+  "name": "rider-gene-lost",
+  "file": "harvester.js",
+  "from": "  if (harv.phase === IDLE) startRide(code >> 1, code & 1, ranch.takenGene);",
+  "to": "  if (harv.phase === IDLE) startRide(code >> 1, code & 1, 0);",
+  "check": "check-breed.cjs",
+  "args": [
+   "testYield"
+  ]
+ },
+ {
+  "name": "escape-loses-gene",
+  "file": "feed.js",
+  "from": "  if (releaseFromCart(x, z, arr[base + k], big, gene) < 0) return false;",
+  "to": "  if (releaseFromCart(x, z, arr[base + k], big, 0) < 0) return false;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testCarry"
+  ]
+ },
+ {
+  "name": "fetch-loses-gene",
+  "file": "hunt.js",
+  "from": "    pushCart(code >> 1, (code & 1) === 1, posts.takenGene);",
+  "to": "    pushCart(code >> 1, (code & 1) === 1, 0);",
+  "check": "check-breed.cjs",
+  "args": [
+   "testCarry"
+  ]
+ },
+ {
+  "name": "bred-pen-on-board",
+  "file": "bounty.js",
+  "from": "  for (let i = 0; i < ranch.pens * P.slots; i++) if (ranch.slotColor[i] === c && !isBred(ranch.slotGene[i])) return i;",
+  "to": "  for (let i = 0; i < ranch.pens * P.slots; i++) if (ranch.slotColor[i] === c) return i;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testBounty"
+  ]
+ },
+ {
+  "name": "bred-cart-on-board",
+  "file": "hunt.js",
+  "from": "  for (let i = 0; i < hunt.cartCount; i++) if (hunt.cartColor[i] === c && !isBred(hunt.cartGene[i])) return true;",
+  "to": "  for (let i = 0; i < hunt.cartCount; i++) if (hunt.cartColor[i] === c) return true;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testBounty"
+  ]
+ },
+ {
+  "name": "pen-genes-not-saved",
+  "file": "ranch.js",
+  "from": "spent: Array.from(ranch.spent), genes: Array.from(ranch.slotGene),",
+  "to": "spent: Array.from(ranch.spent),",
+  "check": "check-breed.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "bred-intake-on-board",
+  "file": "bounty.js",
+  "from": "  for (let k = 0; k < CONFIG.intake.slots; k++) if (ranch.slotColor[base + k] === c && !isBred(ranch.slotGene[base + k])) return base + k;",
+  "to": "  for (let k = 0; k < CONFIG.intake.slots; k++) if (ranch.slotColor[base + k] === c) return base + k;",
+  "check": "check-breed.cjs",
+  "args": [
+   "testBounty"
+  ]
+ }
+]
