@@ -1,0 +1,30 @@
+[
+ {
+  "name": "grass-back-to-120",
+  "file": "config.js",
+  "from": "    grassGrow: 240,",
+  "to": "    grassGrow: 120,",
+  "check": "check-crops.cjs",
+  "args": [
+   "testGrow"
+  ]
+ },
+ {
+  "name": "grass-yield-3",
+  "file": "config.js",
+  "from": "    grassYield: 2,",
+  "to": "    grassYield: 3,",
+  "check": "check-crops.cjs",
+  "args": [
+   "testHarvest"
+  ]
+ },
+ {
+  "name": "feed-unit-keeps-hunger",
+  "file": "feed.js",
+  "from": "  feed.food[u] = F.full;\n  feed.hungry[u] = 0;\n  setPhase(u, FED);\n  feed.feeds++;",
+  "to": "  feed.food[u] = F.full;\n  setPhase(u, FED);\n  feed.feeds++;",
+  "check": "check-feed.cjs",
+  "args": []
+ }
+]

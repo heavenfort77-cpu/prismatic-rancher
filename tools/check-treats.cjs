@@ -13,7 +13,7 @@
 // horns (cap 6 stated in 4c.2's GDD note); pumpkin resets hunger to 0 (escape 80 s later); corn
 // x1.5 rounded up; clover cuts half the time left; leaf +1 pip; plots 120 Sparkle-Steaks +40 per
 // plot past 4, up to 8, the row running west every 4 units from x -9.5 (front z 1.0).
-// Breed 300 s, horn 180 s, drip 120 s, hungry 60 s + rattle 20 s, grass 120 s (earlier batches).
+// Breed 300 s, horn 180 s, drip 120 s, hungry 60 s + rattle 20 s (earlier batches); grass 240 s (4c.3 tuning).
 const path = require('path');
 const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -208,12 +208,12 @@ async function testClover() {
   check('plot 2 growing: third row shows Sprinkle Clover (count 2) and Fertilise', !(await hidden('penRow2')) && (await text('penSwatch2')) === '2' && (await text('btnHarv2')) === 'Fertilise' && !(await has('btnHarv2', 'is-off')));
   await key(3);
   const c = await crops();
-  check('key 3: half the time left cut (20 + 100 x 0.5 = 70 s), clover used, marked', Math.abs(c.plotT[1] - 70) < 0.6 && c.store[CLOVER] === 1 && c.fert[1] === 1, JSON.stringify({ t: c.plotT[1], fert: c.fert }));
+  check('key 3: half the time left cut (20 + 220 x 0.5 = 130 s), clover used, marked', Math.abs(c.plotT[1] - 130) < 0.6 && c.store[CLOVER] === 1 && c.fert[1] === 1, JSON.stringify({ t: c.plotT[1], fert: c.fert }));
   await key(3);
   const c2 = await crops();
-  check('once per growth: greyed, a second press does nothing', (await has('btnHarv2', 'is-off')) && c2.store[CLOVER] === 1 && c2.plotT[1] < 72);
+  check('once per growth: greyed, a second press does nothing', (await has('btnHarv2', 'is-off')) && c2.store[CLOVER] === 1 && c2.plotT[1] < 132);
   await fast(6);
-  await until(() => window.__game.crops().plotT[1] >= 120, null, 60000);
+  await until(() => window.__game.crops().plotT[1] >= 240, null, 60000);
   await fast(1);
   check('a fertilised plot ripens; Fertilise greyed on a ripe plot', (await has('btnHarv2', 'is-off')));
   await key(2);

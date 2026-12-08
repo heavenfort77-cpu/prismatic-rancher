@@ -1,5 +1,5 @@
 // Crops check (Batch 4c.1): a new run's grass, found crops and sown plots; wild patches placed in
-// their rings, clear of toffee pools and posts; plots ripen in play time (grass 120 s, others
+// their rings, clear of toffee pools and posts; plots ripen in play time (grass 240 s, 4c.3 tuning; others
 // 300 s), harvest banks and sows again; the plot panel (choice cycles found crops only, count,
 // Plant, Replant, Growing, Harvest, bar); picking a ripe patch (action in reach: crop banked,
 // found, regrows in 240 s; the action button shows it; out of reach or picked, the press fires a
@@ -9,7 +9,7 @@
 // Usage: node tools/check-crops.cjs dist/index.html [testA,testB]
 // Expected values come from the stated assumptions (GDD 14 items 67 to 75), not from CONFIG:
 // 6 grass and 2 grass plots to start; 4 plots from x -9.5 every 4 units west, front point 2.5
-// south of z -1.5; grass ripens in 120 s for 3, other crops 300 s for 2; a wild patch gives 2
+// south of z -1.5; grass ripens in 240 s for 2 (4c.3 tuning, was 120 s for 3), other crops 300 s for 2; a wild patch gives 2
 // (grass 3) and regrows in 240 s, picked within 1.6 m; meadow 40 to 160, bog 165 to 310 from
 // the barn; patches 6 units clear of pools and posts; 28 crops, 50 patches.
 const path = require('path');
@@ -24,7 +24,7 @@ const PLOT_X = [-9.5, -13.5, -17.5, -21.5];
 const FRONT_Z = 1.0;
 const BIN = { x: -3.5, z: 6.6 };
 const FAR = { x: 0, z: -30 };
-const GRASS_T = 120;
+const GRASS_T = 240;
 const GROW_T = 300;
 const REGROW = 240;
 const CHERRY = 1;
@@ -104,7 +104,7 @@ async function testGrow() {
   await startAt(FAR, { crops: { store: store([[0, 1]]), found: found([0, CHERRY]), plot: [0, CHERRY, -1, -1], plotT: [GRASS_T - 2, GRASS_T + 10] } });
   await waitGame(3);
   const c = await crops();
-  check('grass ripens in 120 s; cherry is not ripe at 130 s (it takes 300)', c.plotT[0] === GRASS_T && c.plotT[1] > 130 && c.plotT[1] < GROW_T, JSON.stringify(c.plotT));
+  check('grass ripens in 240 s; cherry is not ripe at 250 s (it takes 300)', c.plotT[0] === GRASS_T && c.plotT[1] > GRASS_T + 10 && c.plotT[1] < GROW_T, JSON.stringify(c.plotT));
   check('a ripe plot banks nothing by itself', c.store[0] === 1);
   await startAt(FAR, { crops: { store: store([]), found: found([0, CHERRY]), plot: [CHERRY], plotT: [GROW_T - 1] } });
   await waitGame(2);
@@ -123,11 +123,11 @@ async function testGrow() {
 }
 
 async function testPanel() {
-  await startAt(plotAt(1), { crops: { store: store([[0, 5], [CHERRY, 3]]), found: found([0, CHERRY, SHERBET]), plot: [0, 0, -1, -1], plotT: [0, 60] } });
+  await startAt(plotAt(1), { crops: { store: store([[0, 5], [CHERRY, 3]]), found: found([0, CHERRY, SHERBET]), plot: [0, 0, -1, -1], plotT: [0, 120] } });
   await waitGame(0.3);
   check('at plot 2 the plot panel opens: head, no mode row, Fertilise third row (4c.2)', (await text('penHead')) === 'Plot 2' && (await hidden('penModes')) && !(await hidden('penRow2')) && (await text('btnHarv2')) === 'Fertilise' && !(await hidden('penBreed')));
   check('row 1: the crop to sow (grass), its count (5) and name', (await text('penSwatch0')) === '5' && (await text('btnHarv0')) === 'Cotton Candy Grass');
-  check('row 2: growing the same crop: Growing, greyed; bar 60 of 120 s, label Crop growth', (await text('btnHarv1')) === 'Growing' && (await has('btnHarv1', 'is-off')) && Math.abs(Number(await barM()) - 0.5) < 0.02 && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Crop growth', await barM());
+  check('row 2: growing the same crop: Growing, greyed; bar 120 of 240 s, label Crop growth', (await text('btnHarv1')) === 'Growing' && (await has('btnHarv1', 'is-off')) && Math.abs(Number(await barM()) - 0.5) < 0.02 && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Crop growth', await barM());
   await key(2);
   check('key 2 on a plot growing the chosen crop does nothing', (await crops()).sown === 0);
   await key(1);
@@ -156,8 +156,8 @@ async function testHarvest() {
   check('a ripe plot: Harvest, the bar full and yellow', (await text('btnHarv1')) === 'Harvest' && (await has('penBar', 'is-held')) && (await barM()) === '1');
   await key(2);
   const c = await crops();
-  check('harvesting ripe grass banks 3 and sows grass again from 0', c.store[0] === 5 && c.plot[0] === 0 && c.plotT[0] < 0.5 && c.harvests === 1, JSON.stringify({ store: c.store[0], plotT: c.plotT[0] }));
-  check('a harvest saves', (await savedNow()).crops.store[0] === 5);
+  check('harvesting ripe grass banks 2 and sows grass again from 0', c.store[0] === 4 && c.plot[0] === 0 && c.plotT[0] < 0.5 && c.harvests === 1, JSON.stringify({ store: c.store[0], plotT: c.plotT[0] }));
+  check('a harvest saves', (await savedNow()).crops.store[0] === 4);
   await startAt(plotAt(1), { crops: { store: store([[CHERRY, 1]]), found: found([0, CHERRY]), plot: [0, CHERRY, -1, -1], plotT: [0, GROW_T] } });
   await waitGame(0.2);
   await key(1);

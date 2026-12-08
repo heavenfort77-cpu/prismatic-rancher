@@ -2,6 +2,8 @@
 // harvest, debris, buying) at the fastest game speed on the low tier, until the sixth pen is
 // bought or the game-time cap. Prints one line per purchase and per trip, then a RESULT line
 // with the tuning targets: first waders after about one bog-edge trip, sixth pen late.
+// 4c.3: the bot keeps 3 pens (trim, tap, breed), feeds them grass, tends and buys plots; a keep
+// line per run reports escapes, feeds, grass shortfalls, plot harvests and sustain income.
 // Usage: node tools/econ-run.cjs dist/index.html [capMinutes=90] [speed=16] [runs=1]
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -10,7 +12,7 @@ const file = path.resolve(process.argv[2] || 'dist/index.html');
 const capS = (+process.argv[3] || 90) * 60;
 const speed = +process.argv[4] || 16;
 const runs = +process.argv[5] || 1;
-const ITEMS = ['waders', 'pen', 'belt'];
+const ITEMS = ['waders', 'pen', 'belt', 'plot'];
 
 async function oneRun(page, n) {
   await page.evaluate((sp) => {
@@ -52,6 +54,8 @@ async function oneRun(page, n) {
   const bounties = e.log.filter((l) => l[2] !== undefined && l[1] === 3).length;
   console.log(`run ${n}: game ${Math.round(e.t)} s, trips ${e.trip}, catches ${e.catches}, harvests ${e.harvests}, bounties ${bounties}, res ${e.res.join('/')}, spent ${e.spent.join('/')}, pens ${e.pens}, real ${Math.round((Date.now() - t0) / 1000)} s`);
   for (const l of lines) console.log(l);
+  // 4c.3: kept pens, grass and plots.
+  console.log(`  keep: escapes ${e.escapes}, feeds ${e.feeds}, short of grass ${e.short}x, grass now ${e.grass} (low ${e.grassMin}), plot harvests ${e.reaps}, plots ${e.plots}, tap fuel made ${e.tapMade}, tap+trim banked ${e.sustainBanked}, trims ${e.trims}, births ${e.births}`);
   console.log(`  first bog-edge trip ${firstBog}; waders after trip ${wadersTrip} (t=${wadersT}); 6th pen after trip ${pen6Trip} (t=${pen6T}); violations ${v.length}${v.length ? ': ' + v.slice(0, 2).join(' | ') : ''}`);
   return { firstBog, wadersTrip, wadersT, pen6T, pen6Trip, trips: e.trip, v: v.length };
 }
