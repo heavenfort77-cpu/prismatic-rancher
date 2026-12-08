@@ -31,6 +31,7 @@
 // breed.js     breed, resetBreed(), breedSave(), stepBreed() HOT, breeding() HOT, rollFoal() HOT, takeBreedDirty(), checkBreed(), breedInfo() (3c)
 // crops.js     crops, makeCrops(), resetCrops(), cropsSave(), stepCrops() HOT, plotPick(), drawCrops() HOT, takeCropsDirty(), checkCrops(), cropsInfo() (crops, plots, wild patches, grass feed; 4c.1)
 // kettle.js    kettle, makeKettle(), resetKettle(), kettleSave(), atKettle() HOT, stepKettle() HOT, kettlePick(), checkKettle(), kettleInfo() (candy kettle, 4d)
+// away.js      away, runAway(), awaySeconds(), stepAway() HOT, resetAway(), awayInfo() (away progress, 4f)
 // worker.js    worker, makeWorker(), resetWorker(), workerSave(), atShed() HOT, workerPick(), stepWorker() HOT, drawWorker() HOT, takeWorkerDirty(), checkWorker(), workerInfo() (goblin janitor, 4e)
 // treats.js    treats, resetTreats(), treatsSave(), useCharge() HOT, useCorn() HOT, takeTreatsDirty(), checkTreats(), treatsInfo() (non-bait crop charges, 4c.2)
 // sustain.js   sustain, makeSustain(), resetSustain(), sustainSave(), stepSustain() HOT, producing() HOT, collect(), drawSustain() HOT, takeSustainDirty(), checkSustain(), sustainInfo() (tap pens 4a, horn trim 4b.1)
@@ -46,11 +47,11 @@
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(), crops(), cropNames(), postSpots(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn(),
-//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e) }.
+//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -79,6 +80,7 @@ import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, br
 import { crops, makeCrops, resetCrops, cropsSave, stepCrops, plotPick, drawCrops, takeCropsDirty, checkCrops, cropsInfo, breakCropsForTest } from './crops.js';
 import { rollSpawnsForTest } from './unicorns.js';
 import { makeKettle, resetKettle, kettleSave, atKettle, stepKettle, kettlePick, checkKettle, kettleInfo, breakKettleForTest } from './kettle.js';
+import { runAway, awaySeconds, stepAway, resetAway, awayInfo } from './away.js';
 import { makeWorker, resetWorker, workerSave, atShed, workerPick, stepWorker, drawWorker, takeWorkerDirty, checkWorker, workerInfo, breakWorkerForTest, setWorkerTierForTest } from './worker.js';
 import { readBoost } from './bait.js';
 import { resetTreats, treatsSave, takeTreatsDirty, checkTreats, treatsInfo, breakTreatsForTest } from './treats.js';
@@ -153,8 +155,15 @@ function startRun(x, z, save) {
   resetTreats(save && save.treats);
   resetKettle(save && save.kettle);
   resetWorker(save && save.worker);
+  resetAway();
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
+  // 4f: the time since the save ran the barn on (gains only, capped); saved at once so it is
+  // never counted twice.
+  if (save && awaySeconds(save.savedAt, Date.now()) > 0) {
+    runAway(awaySeconds(save.savedAt, Date.now()));
+    saveGame();
+  }
   setScene('play');
 }
 
@@ -251,6 +260,7 @@ function stepPlay(dt) {
   stepBreed(dt);
   stepSustain(dt);
   stepWorker(dt);
+  stepAway(dt);
   stepHunt(dt, player, actions, takeTools());
   stepGas(dt, player);
   stepNets(dt, player);
@@ -337,6 +347,11 @@ function stepBarn() {
   const workerChanged = takeWorkerDirty();
   if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged || boardChanged || bredChanged || keptChanged || cropsChanged || treatsChanged || workerChanged) save();
   game.wasAtBarn = here;
+}
+
+// save() under another name, for startRun (its save parameter hides the function).
+function saveGame() {
+  save();
 }
 
 function save() {
@@ -552,13 +567,28 @@ function setReverse(on) {
   setReverseButtons(settings.reverse);
 }
 
+// 4f: back in a page that was hidden: the time it was hidden runs the barn on, then a save.
+let hiddenAt = 0;
+function backFromAway() {
+  if (!game || hiddenAt <= 0) return;
+  const secs = awaySeconds(hiddenAt, Date.now());
+  hiddenAt = 0;
+  if (secs <= 0) return;
+  runAway(secs);
+  save();
+}
+
 // Tab or app hidden: save, pause, and drop the frame gap when it comes back.
 function bindLifecycle() {
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => {
     last = 0;
     acc = 0;
-    if (!document.hidden) return;
+    if (!document.hidden) {
+      backFromAway();
+      return;
+    }
+    hiddenAt = game ? Date.now() : 0;
     save();
     if (sceneName === 'play') setScene('pause');
   });
@@ -640,6 +670,8 @@ function ranchHooks() {
     treats: treatsInfo,
     kettle: kettleInfo,
     worker: workerInfo,
+    away: awayInfo,
+    runAway: (secs) => runAway(secs),
     breakWorker: breakWorkerForTest,
     setWorkerTier: setWorkerTierForTest,
     breakKettle: breakKettleForTest,

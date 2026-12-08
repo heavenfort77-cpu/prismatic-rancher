@@ -7,6 +7,7 @@
 import { CONFIG, t } from './config.js';
 import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, PLOT0 } from './ranch.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
+import { away } from './away.js';
 import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
@@ -43,7 +44,7 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -124,7 +125,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -159,12 +160,14 @@ function drawRanchHud() {
   shown.treats = treats.version;
   shown.kettle = kettle.version;
   shown.worker = worker.version;
+  shown.away = away.version;
   shown.feedV = feed.version;
   shown.bar = -1;
-  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0);
+  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || away.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
   else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));
   else if (bounty.notice) setText(el.notice, t('noticeBounty'));
+  else if (away.notice) setText(el.notice, away.text);
   setText(el.fuel, String(ranch.res[FUEL]));
   setText(el.steaks, String(ranch.res[STEAKS]));
   setText(el.shrap, String(ranch.res[SHRAP]));

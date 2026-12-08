@@ -378,6 +378,19 @@ export const CONFIG = Object.freeze({
     gradeTrait: Object.freeze([0, 0.25, 0.5]),
   }),
 
+  away: Object.freeze({
+    // Feature switch: away progress (batch 4f, ADR 0002; GDD 14 items 112 to 118).
+    enabled: true,
+    // Most away seconds applied at once (ADR 0002: about 8 h).
+    cap: 28800,
+    // Away time runs the play rules in steps of this many seconds.
+    step: 1,
+    // The welcome-back card shows after at least this many seconds away (and only if something was gained).
+    cardAfter: 60,
+    // Seconds the welcome-back card stays up.
+    cardTime: 5,
+  }),
+
   worker: Object.freeze({
     // Feature switch: the goblin janitor (batch 4e; owner 2026-12-09 "update and go"; GDD 14 items 100 to 111).
     enabled: true,
@@ -1173,6 +1186,12 @@ export const CONFIG = Object.freeze({
     // Company notice cards (4e, tone brief voice): hire and tier up.
     noticeGoblin: 'A janitor for every ranch!\nHe works for gourds and asks no questions.',
     noticeGoblinTier: 'Bigger brush, longer teeth!\nThe Company rewards loyal staff.',
+    // Welcome-back card (4f, Company notice voice): the line, then each gain ({n} is the count).
+    noticeAway: 'The ranch kept busy while you were out!',
+    awayFoals: '{n} foals',
+    awayFuel: '{n} fuel dripped',
+    awayHorns: '{n} horns grown',
+    awayRipe: '{n} crops ripe',
     // Kettle panel (4d): head, no sweet or spice chosen, mix, swap (tips the bag's other recipe).
     kettle: 'Kettle',
     noSweet: 'No sweet',

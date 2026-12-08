@@ -18,6 +18,8 @@ const P = CONFIG.pens;
 const R = CONFIG.rarity;
 export const breed = {
   version: 0, dirty: false, births: 0, held: 0,
+  // Foals made (4f: counted for the welcome-back card).
+  made: 0,
   clock: new Float32Array(P.max), holdColor: new Int8Array(P.max), holdBig: new Uint8Array(P.max), holdGene: new Int32Array(P.max),
 };
 
@@ -43,6 +45,7 @@ export function resetBreed(save) {
     breed.held++;
   }
   breed.births = 0;
+  breed.made = 0;
   breed.dirty = false;
   breed.version++;
 }
@@ -120,6 +123,7 @@ function makeFoal(p) {
   const i = p * P.slots;
   rollFoal(ranch.slotColor[i], ranch.slotBig[i], ranch.slotGene[i], ranch.slotColor[i + 1], ranch.slotBig[i + 1], ranch.slotGene[i + 1]);
   markEvent('foal');
+  breed.made++;
   breed.holdColor[p] = foal.color;
   breed.holdBig[p] = foal.big;
   breed.holdGene[p] = foal.gene;

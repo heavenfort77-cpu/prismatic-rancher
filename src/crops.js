@@ -31,7 +31,7 @@ for (let i = 0; i < PATCHES; i++) {
   pCrop[i] = spots[i * 3 + 2];
 }
 export const crops = {
-  version: 0, dirty: false, picks: 0, harvests: 0, sown: 0, actPick: false, fertilised: 0,
+  version: 0, dirty: false, picks: 0, harvests: 0, sown: 0, actPick: false, fertilised: 0, ripened: 0,
   // Plots owned (C.plots at the start, more bought at the counter, 4c.2).
   owned: C.plots,
   // Portions held per crop, and 1 once a crop has been found (grass is found from the start).
@@ -202,7 +202,7 @@ export function resetCrops(save, legacyBin) {
     const t = Number(patch[i]);
     crops.patchT[i] = Number.isFinite(t) ? Math.max(0, Math.min(C.patchRegrow, t)) : 0;
   }
-  crops.picks = crops.harvests = crops.sown = crops.fertilised = 0;
+  crops.picks = crops.harvests = crops.sown = crops.fertilised = crops.ripened = 0;
   crops.actPick = false;
   crops.dirty = false;
   crops.version++;
@@ -219,20 +219,7 @@ export function cropsSave() {
 // HOT
 export function stepCrops(dt, pl, actions) {
   if (!C.enabled) return actions;
-  for (let k = 0; k < PL; k++) {
-    const c = crops.plotCrop[k];
-    if (c < 0 || crops.plotT[k] >= growOf(c)) continue;
-    crops.plotT[k] = Math.min(growOf(c), crops.plotT[k] + dt);
-    if (crops.plotT[k] >= growOf(c)) {
-      crops.version++;
-      markEvent('ripe');
-    }
-  }
-  for (let i = 0; i < PATCHES; i++) {
-    if (crops.patchT[i] <= 0) continue;
-    crops.patchT[i] = Math.max(0, crops.patchT[i] - dt);
-    if (crops.patchT[i] === 0) crops.version++;
-  }
+  growCrops(dt);
   const i = nearPatch(pl.x, pl.z);
   crops.actPick = i >= 0;
   if (actions <= 0 || i < 0) return actions;
@@ -245,6 +232,27 @@ export function stepCrops(dt, pl, actions) {
   crops.dirty = true;
   markEvent('pick');
   return actions - 1;
+}
+
+// Plot growth and wild patch regrowth (4f: also run for away time). Counts crops that ripen.
+// HOT
+export function growCrops(dt) {
+  if (!C.enabled) return;
+  for (let k = 0; k < PL; k++) {
+    const c = crops.plotCrop[k];
+    if (c < 0 || crops.plotT[k] >= growOf(c)) continue;
+    crops.plotT[k] = Math.min(growOf(c), crops.plotT[k] + dt);
+    if (crops.plotT[k] >= growOf(c)) {
+      crops.version++;
+      crops.ripened++;
+      markEvent('ripe');
+    }
+  }
+  for (let i = 0; i < PATCHES; i++) {
+    if (crops.patchT[i] <= 0) continue;
+    crops.patchT[i] = Math.max(0, crops.patchT[i] - dt);
+    if (crops.patchT[i] === 0) crops.version++;
+  }
 }
 
 // The nearest ripe patch within pickRadius of x,z, or -1.
