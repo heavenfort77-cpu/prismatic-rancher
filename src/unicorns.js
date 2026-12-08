@@ -1,7 +1,8 @@
 // ===== UNICORNS =====
 // Fixed pool of wild unicorns (box placeholders): spawn around the player,
 // wander, notice by noise and sight, "!" tell, flee, tangle, break free, wary;
-// seek and eat bait (Batch 2b), held by a clamp, released from the cart.
+// seek and eat bait (Batch 2b), held by a clamp, released from the cart; bloated unicorns, the
+// balloon rocket and the Toot Tap cork (Batch 4b, GDD 5, GDD 14 items 53 to 56).
 // Every field is reset on spawn and on free; nothing is created during play.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -17,6 +18,7 @@ const NET = CONFIG.net;
 const RAR = CONFIG.rarity;
 const BT = CONFIG.bait;
 const GAS = CONFIG.gas;
+const TT = CONFIG.toot;
 export const FREE = 0;
 export const WANDER = 1;
 export const IDLE = 2;
@@ -26,6 +28,13 @@ export const SLOWED = 5;
 export const TANGLED = 6;
 export const SEEK = 7;
 export const EAT = 8;
+// Balloon rocket in flight, then standing dazed where it landed (4b).
+export const ROCKET = 9;
+export const DAZED = 10;
+// Gas sack: none, bloated (a net or clamp sets off the rocket), corked (the Toot Tap holds it).
+export const FLAT = 0;
+export const BLOATED = 1;
+export const CORKED = 2;
 // Bait kinds a unicorn can be going for.
 const DROP = 0;
 const BIT = 1;
@@ -37,11 +46,16 @@ let bodies = null;
 let tells = null;
 let rings = null;
 let spawnTimer = 0;
+let tellC = null;
+let corkC = null;
 let lives = 0;
 // Debug flag ?nounicorns: no natural spawns, for the heap control ladder only.
 const spawnsOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nounicorns');
 // Bolts that came without a full tell (fairness rule: at least 0.4 s); must stay 0.
-export const fairness = { badBolts: 0, badJets: 0 };
+export const fairness = { badBolts: 0, badJets: 0, badPops: 0 };
+// The player's last position, for the rocket's direction (set every step).
+let plX = 0;
+let plZ = 0;
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpP = new THREE.Vector3();
@@ -51,7 +65,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function makeUnicorn(i) {
   return { i, state: FREE, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, want: 0, color: 0, big: false, gene: 0, ring: 0,
     timer: 0, wary: 0, window: 0, windowMax: 0, meter: 0, netHits: 0, trailAcc: 0, tellTime: 0,
-    life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0 };
+    life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0, bloat: FLAT, cork: 0, shakeTime: 0, flyX: 0, flyZ: 0 };
 }
 
 // Clears every field a previous life could leave behind.
@@ -71,6 +85,10 @@ function resetFields(u) {
   u.baitKind = 0;
   u.baitLife = 0;
   u.jetIn = 0;
+  u.bloat = FLAT;
+  u.cork = 0;
+  u.shakeTime = 0;
+  u.flyX = u.flyZ = 0;
 }
 
 function instanced(scene, geo, mat) {
@@ -90,7 +108,8 @@ export function makeUnicorns(scene, mats, geos) {
   tells = instanced(scene, geos.tell, mats.prop);
   rings = instanced(scene, geos.netRing, mats.prop);
   const white = new THREE.Color(CONFIG.colors.net);
-  const tellC = new THREE.Color(CONFIG.colors.tell);
+  tellC = new THREE.Color(CONFIG.colors.tell);
+  corkC = new THREE.Color(CONFIG.colors.cork);
   for (let i = 0; i < U.pool; i++) {
     bodies.setColorAt(i, colors[0]);
     tells.setColorAt(i, tellC);
@@ -103,6 +122,7 @@ export function resetUnicorns() {
   spawnTimer = 0;
   fairness.badBolts = 0;
   fairness.badJets = 0;
+  fairness.badPops = 0;
 }
 
 // A dropped portion of coloured bait raises the odds of its colour (GDD 5).
@@ -121,8 +141,9 @@ function pickColor(ring) {
 }
 
 // Brings a pooled unicorn to life. Used by spawning and by the test hook. gene: traits,
-// generation and bred (3c, breed.js); a missing one is 0 (no traits, wild).
-export function spawnAt(x, z, color, big, gene) {
+// generation and bred (3c, breed.js); a missing one is 0 (no traits, wild). bloat (4b): FLAT,
+// BLOATED or CORKED (missing: FLAT); a corked one starts with a full cork.
+export function spawnAt(x, z, color, big, gene, bloat) {
   let u = null;
   for (const c of pool) if (c.state === FREE) { u = c; break; }
   if (!u) return -1;
@@ -135,10 +156,13 @@ export function spawnAt(x, z, color, big, gene) {
   u.big = big;
   u.gene = gene | 0;
   u.life = ++lives;
+  u.bloat = TT.enabled && (bloat === BLOATED || bloat === CORKED) ? bloat : FLAT;
+  u.cork = u.bloat === CORKED ? TT.corkTime : 0;
   u.state = IDLE;
   u.timer = U.idleMin;
   bodies.setColorAt(u.i, colors[color]);
   bodies.instanceColor.needsUpdate = true;
+  paintTell(u);
   return u.i;
 }
 
@@ -167,13 +191,16 @@ function trySpawn(pl) {
     const r = Math.hypot(x, z);
     if (r < U.barnClear || r > CONFIG.world.bogRadius - 6) continue;
     const sr = ringAt(x, z);
-    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog, wildGeneAt(x, z));
+    const bloat = rollBloat();
+    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog, wildGeneAt(x, z), bloat);
     return;
   }
 }
 
 // HOT
 export function stepUnicorns(dt, pl) {
+  plX = pl.x;
+  plZ = pl.z;
   spawnTimer -= dt;
   if (spawnTimer <= 0 && !spawnsOff) {
     spawnTimer = U.spawnEvery;
@@ -191,6 +218,11 @@ function stepOne(u, dt, pl) {
   const dx = pl.x - u.x;
   const dz = pl.z - u.z;
   const d = Math.hypot(dx, dz);
+  if (u.bloat === CORKED) stepCork(u, dt);
+  if (u.state === ROCKET || u.state === DAZED) {
+    stepRocket(u, dt);
+    return;
+  }
   if (u.state === WANDER || u.state === IDLE) {
     if (notices(u, dx, dz, d, pl.running, false)) startAlert(u);
     else if (u.wary > 0 || !lookForBait(u)) wander(u, dt);
@@ -248,7 +280,13 @@ function wander(u, dt) {
   const r = Math.hypot(u.x, u.z);
   if (r > CONFIG.world.bogRadius - 8) u.want = Math.atan2(u.x, u.z);
   turn(u, dt);
-  move(u, dt, U.wanderSpeed * (u.big ? U.bigSpeed : 1), CONFIG.trail.wanderGap);
+  move(u, dt, U.wanderSpeed * (u.big ? U.bigSpeed : 1) * waddle(u), CONFIG.trail.wanderGap);
+}
+
+// A bloated or corked unicorn waddles (4b).
+// HOT
+function waddle(u) {
+  return u.bloat === FLAT ? 1 : TT.bloatSpeed;
 }
 
 // HOT
@@ -272,7 +310,7 @@ function flee(u, dt, dx, dz, d) {
   turn(u, dt);
   const base = u.ring === RING_BOG ? U.fleeBog : U.fleeMeadow;
   const slow = u.state === SLOWED ? NET.bigSlowSpeed : 1;
-  move(u, dt, base * rarityMult(u) * slow, CONFIG.trail.fleeGap);
+  move(u, dt, base * rarityMult(u) * slow * waddle(u), CONFIG.trail.fleeGap);
 }
 
 // HOT
@@ -315,9 +353,14 @@ function move(u, dt, speed, gap) {
   dropTrail(u.x, u.z, colors[u.color]);
 }
 
-// A net reached unicorn i: big types slow on the first net, tangle on the second.
+// A net reached unicorn i: big types slow on the first net, tangle on the second. A bloated
+// one (not corked) rockets away instead (4b).
 export function netHit(i) {
   const u = pool[i];
+  if (u.bloat === BLOATED) {
+    rocket(u);
+    return;
+  }
   u.netHits++;
   if (u.big && u.netHits < 2) {
     u.state = SLOWED;
@@ -327,12 +370,130 @@ export function netHit(i) {
   tangle(u);
 }
 
-// A clamp at x,z sprang on unicorn i: it is held there, whatever its size.
+// A clamp at x,z sprang on unicorn i: it is held there, whatever its size. A bloated one (not
+// corked) rockets away instead and the clamp is left sprung (4b). True when it is held.
 export function clampHit(i, x, z) {
   const u = pool[i];
+  if (u.bloat === BLOATED) {
+    rocket(u);
+    return false;
+  }
   u.x = u.prevX = x;
   u.z = u.prevZ = z;
   tangle(u);
+  return true;
+}
+
+// ===== BALLOON ROCKET AND CORK (4b) =====
+// The gas sack goes off: it flies straight away from the player, lands dazed, then flees
+// wary. It stays bloated (the cork, if any, is gone).
+function rocket(u) {
+  const dx = u.x - plX;
+  const dz = u.z - plZ;
+  const d = Math.hypot(dx, dz);
+  const a = d > 0.01 ? Math.atan2(dx, dz) : Math.random() * Math.PI * 2;
+  u.flyX = Math.sin(a);
+  u.flyZ = Math.cos(a);
+  u.heading = u.want = Math.atan2(-u.flyX, -u.flyZ);
+  u.state = ROCKET;
+  u.timer = TT.rocketTime;
+  u.bloat = BLOATED;
+  u.cork = 0;
+  u.shakeTime = 0;
+  u.bait = -1;
+  u.netHits = 0;
+  u.meter = 0;
+  u.window = 0;
+  rockets++;
+  paintTell(u);
+}
+
+// The tell box is brass while corked (the cork), yellow otherwise (the "!").
+function paintTell(u) {
+  tells.setColorAt(u.i, u.bloat === CORKED ? corkC : tellC);
+  tells.instanceColor.needsUpdate = true;
+}
+let rockets = 0;
+let pops = 0;
+
+// HOT
+function stepRocket(u, dt) {
+  u.timer -= dt;
+  if (u.state === ROCKET) {
+    u.x += u.flyX * TT.rocketSpeed * dt;
+    u.z += u.flyZ * TT.rocketSpeed * dt;
+    const r = Math.hypot(u.x, u.z);
+    const max = CONFIG.world.bogRadius - 2;
+    if (r > max) {
+      u.x *= max / r;
+      u.z *= max / r;
+    }
+    collide(u, U.radius * (u.big ? U.bigScale : 1));
+    if (u.timer > 0) return;
+    u.state = DAZED;
+    u.timer = TT.dazeTime;
+    return;
+  }
+  if (u.timer > 0) return;
+  u.state = FLEE;
+  u.timer = U.fleeTime;
+  u.wary = A.waryTime;
+}
+
+// The cork's clock (play time): the box shakes for its last warnTime seconds (the tell),
+// then it pops: the balloon rocket.
+// HOT
+function stepCork(u, dt) {
+  u.cork -= dt;
+  if (u.cork <= TT.warnTime) u.shakeTime += dt;
+  if (u.cork > 0) return;
+  if (u.shakeTime < Math.min(0.4, TT.warnTime) - 1e-6) fairness.badPops++;
+  pops++;
+  rocket(u);
+}
+
+// Index of the nearest bloated, uncorked unicorn within the Toot Tap's reach of x, z (not in
+// flight), or -1.
+// HOT
+export function corkTarget(x, z) {
+  let best = -1;
+  let bestD = Infinity;
+  for (const u of pool) {
+    if (u.state === FREE || u.state === ROCKET || u.bloat !== BLOATED) continue;
+    const r = TT.reach + U.radius * (u.big ? U.bigScale : 1);
+    const d2 = (u.x - x) ** 2 + (u.z - z) ** 2;
+    if (d2 <= r * r && d2 < bestD) {
+      bestD = d2;
+      best = u.i;
+    }
+  }
+  return best;
+}
+
+// Corks unicorn i (the Toot Tap): its gas is held for corkTime seconds.
+export function corkIt(i) {
+  const u = pool[i];
+  u.bloat = CORKED;
+  u.cork = TT.corkTime;
+  u.shakeTime = 0;
+  paintTell(u);
+}
+
+// A natural wild spawn's gas sack (4b): bloated at bloatChance, else flat. Never for escapees,
+// cart releases or test spawns (they pass their own).
+// HOT
+export function rollBloat() {
+  return TT.enabled && Math.random() < TT.bloatChance ? BLOATED : FLAT;
+}
+
+// Test hook only: puts a cork clock on unicorn i without corking it, so the monitor fires.
+export function breakTootForTest(i) {
+  pool[i].cork = 5;
+}
+
+// Rockets and cork pops so far (test hook and perf events).
+export function rocketCounts() {
+  return { rockets, pops };
 }
 
 // Shared by nets and clamps: the tangle window starts; the gas-jet clock starts (GDD 5).
@@ -441,7 +602,7 @@ function endBait(u) {
 // HOT
 export function hitTest(x, z, pad) {
   for (const u of pool) {
-    if (u.state === FREE || u.state === TANGLED) continue;
+    if (u.state === FREE || u.state === TANGLED || u.state === ROCKET) continue;
     const r = U.radius * (u.big ? U.bigScale : 1) + pad;
     const dx = u.x - x;
     const dz = u.z - z;
@@ -481,9 +642,14 @@ export function drawUnicorns(alpha) {
     let dh = u.heading - u.prevHeading;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     tmpQ.setFromAxisAngle(UP, u.prevHeading + dh * alpha);
-    bodies.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 0, z), tmpQ, tmpS.set(s, s, s)));
-    const ts = u.state === ALERT ? 1 : 0;
-    tells.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 2.6 * Math.max(s, 1), z), tmpQ.identity(), tmpS.set(ts, ts, ts)));
+    // 4b: bloated is wider; the pop tell shakes it; the rocket arcs up.
+    const w = u.bloat === FLAT ? s : s * TT.bloatWidth;
+    const sx = u.bloat === CORKED && u.cork <= TT.warnTime ? Math.sin(u.cork * 40) * TT.shake : 0;
+    const y = u.state === ROCKET ? Math.sin(Math.PI * (1 - u.timer / TT.rocketTime)) * TT.rocketLift : 0;
+    bodies.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, y, z), tmpQ, tmpS.set(w, s, w)));
+    // The tell box shows the "!" while alert, and as a small brass cork while corked.
+    const ts = u.state === ALERT ? 1 : u.bloat === CORKED && u.state !== FREE ? 0.45 : 0;
+    tells.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, (u.state === ALERT ? 2.6 : 1.7) * Math.max(s, 1) + y, z), tmpQ.identity(), tmpS.set(ts, ts, ts)));
     rings.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 1.4 * Math.max(s, 1), z), tmpQ, tmpS.setScalar(ringScale(u, s))));
   }
   bodies.instanceMatrix.needsUpdate = true;
@@ -517,5 +683,5 @@ export function unicornRates(i) {
 }
 
 export function unicornInfo() {
-  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, gene: u.gene, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn }));
+  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, gene: u.gene, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn, bloat: u.bloat, cork: u.cork, shakeTime: u.shakeTime }));
 }

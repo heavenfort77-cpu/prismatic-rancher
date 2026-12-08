@@ -5,7 +5,7 @@
 // player walked away from, is picked back up by walking over it. Fixed pool.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { pool, clampHit, FREE, TANGLED } from './unicorns.js';
+import { pool, clampHit, FREE, TANGLED, ROCKET } from './unicorns.js';
 import { baitedAt } from './bait.js';
 
 const C = CONFIG.clamp;
@@ -99,11 +99,17 @@ function stepSet(i, s, d2) {
   if (s.away && pickUpIfNear(s, d2)) return;
   const baited = baitedAt(s.x, s.z, C.baitRadius);
   for (const u of pool) {
-    if (u.state === FREE || u.state === TANGLED) continue;
+    if (u.state === FREE || u.state === TANGLED || u.state === ROCKET) continue;
     const r = C.radius + CONFIG.unicorn.radius * (u.big ? CONFIG.unicorn.bigScale : 1);
     if ((u.x - s.x) ** 2 + (u.z - s.z) ** 2 > r * r) continue;
     if (!baited && dodges(u)) continue;
-    clampHit(u.i, s.x, s.z);
+    // A bloated unicorn rockets away (4b): the clamp is left sprung, to be picked back up.
+    if (!clampHit(u.i, s.x, s.z)) {
+      s.state = SPRUNG;
+      s.uni = -1;
+      paintSlot(i, sprungColor);
+      return;
+    }
     s.state = HOLD;
     s.uni = u.i;
     s.uniLife = u.life;

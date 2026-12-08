@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 9 are migrated, unknown versions start fresh (10: batch 4a).
-    version: 10,
+    // Save format version; versions 1 to 10 are migrated, unknown versions start fresh (11: batch 4b).
+    version: 11,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -292,6 +292,36 @@ export const CONFIG = Object.freeze({
     follow: 1.5,
     // Cart box size.
     size: 0.9,
+  }),
+
+  toot: Object.freeze({
+    // Feature switch: bloated unicorns, the balloon rocket and the Toot Tap in the field (batch 4b).
+    enabled: true,
+    // Share of natural wild spawns that come bloated, meadow and bog (4b assumption, GDD 14 item 53).
+    bloatChance: 0.12,
+    // A bloated unicorn waddles: its wander and flee speeds times this.
+    bloatSpeed: 0.75,
+    // Its box is this much wider (x and z), the always-visible tell that a net or clamp is the wrong tool.
+    bloatWidth: 1.35,
+    // Corks per trip; refilled at the barn and at pickup posts with the nets (item 55).
+    corks: 3,
+    // Metres from the player to a bloated unicorn's body edge within which the Toot Tap reaches.
+    reach: 2.2,
+    // Seconds a cork holds before it pops (play time; item 56).
+    corkTime: 14,
+    // The cork's last seconds shake the box: the tell before the pop (at least 0.4 s).
+    warnTime: 3,
+    // Balloon rocket: speed (m/s) and flight time straight away from the player (item 54).
+    rocketSpeed: 22,
+    rocketTime: 1.2,
+    // Peak height of the rocket's arc, metres (drawing only).
+    rocketLift: 2.5,
+    // Seconds it stands dazed after landing, before it flees wary.
+    dazeTime: 2,
+    // Rainbow Fuel in one fuel canister (a corked unicorn tied before the pop); a big type x2.
+    canister: 3,
+    // Shake amplitude (metres) of the box during the pop tell (drawing only).
+    shake: 0.12,
   }),
 
   clamp: Object.freeze({
@@ -780,6 +810,8 @@ export const CONFIG = Object.freeze({
     mud: '#5e3518',
     // The "!" tell marker.
     tell: '#fff36b',
+    // Brass cork on a corked unicorn's back (Toot Tap, 4b).
+    cork: '#c9973a',
     // Net in flight, landed and wrapped around a unicorn.
     net: '#ffffff',
     // Haul cart.
@@ -881,6 +913,10 @@ export const CONFIG = Object.freeze({
     actLabel: 'Net or tie',
     // Clamp button label for screen readers.
     clampLabel: 'Set clamp',
+    // Toot Tap tool button (4b), for screen readers.
+    corkLabel: 'Toot Tap',
+    // Fuel canisters riding in the cart (4b), for screen readers.
+    canisterLabel: 'Fuel canisters',
     // Throw bait button label for screen readers.
     throwLabel: 'Throw bait',
     // Drop bait button label for screen readers.

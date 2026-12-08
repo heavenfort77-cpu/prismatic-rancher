@@ -7,7 +7,7 @@
 // save.js      loadSave(), writeSave(), clearSave(), settings, loadSettings(), writeSettings()
 // perf.js      markEvent() HOT, recordFrame() HOT, resetPerf(), judge(), meterText(), gpuBegin()/gpuEnd() HOT, longFrames()
 // ui.js        grabDom(), show(), setText() HOT, setPerfButton(), setReverseButtons()
-// unicorns.js  makeUnicorns(), resetUnicorns(), spawnAt(), stepUnicorns() HOT, netHit(), clampHit(), releaseFromCart(), hitTest() HOT, nearestTangled() HOT, addTaps() HOT, drawUnicorns() HOT;
+// unicorns.js  makeUnicorns(), resetUnicorns(), spawnAt(), stepUnicorns() HOT, netHit(), clampHit(), releaseFromCart(), hitTest() HOT, nearestTangled() HOT, addTaps() HOT, drawUnicorns() HOT, corkTarget() HOT, corkIt() (4b);
 //              bait seeking: lookForBait() HOT, stepBait() HOT (states SEEK, EAT)
 // trails.js    makeTrails(), clearTrails(), dropTrail() HOT
 // nets.js      makeNets(), resetNets(), fireNet() HOT, stepNets() HOT, takePickedUp(), drawNets() HOT
@@ -42,8 +42,10 @@
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain() }.
-//   spawnAt takes an optional 5th argument: seconds of wariness, and a 6th: the gene (3c).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain.
+//   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
+//   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
+//   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakToot.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -53,7 +55,7 @@ import { makeMaterials, makeGeometries } from './materials.js';
 import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount, propHits } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
 import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
-import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt } from './unicorns.js';
+import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt, rocketCounts, rollBloat, breakTootForTest } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
 import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, refillAtPost, postPick, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
@@ -536,8 +538,8 @@ function bindTestHook() {
     },
     action: (n) => { input.actions += n || 1; },
     fast: (n) => { testSpeed = Math.max(1, n | 0); },
-    spawnAt: (x, z, color, big, wary, gene) => {
-      const i = spawnAt(x, z, color, !!big, gene | 0);
+    spawnAt: (x, z, color, big, wary, gene, bloat) => {
+      const i = spawnAt(x, z, color, !!big, gene | 0, bloat | 0);
       if (i >= 0 && wary) setWary(i, wary);
       return i;
     },
@@ -546,7 +548,11 @@ function bindTestHook() {
     },
     unicorns: unicornInfo,
     hunt: () => ({ nets: hunt.nets, cart: hunt.cartCount, capacity: hunt.capacity, tieTarget: hunt.tieTarget, delivered: hunt.deliveredTotal, big: hunt.bigDelivered, facing: player.facing,
-      clamps: hunt.clamps, bait: hunt.bait, pips: hunt.pips, smear: hunt.smear, reverse: hunt.reverse, down: player.down, knocks: hunt.knocks, faints: hunt.faints, dropped: hunt.dropped }),
+      clamps: hunt.clamps, bait: hunt.bait, pips: hunt.pips, smear: hunt.smear, reverse: hunt.reverse, down: player.down, knocks: hunt.knocks, faints: hunt.faints, dropped: hunt.dropped,
+      corks: hunt.corks, canisters: hunt.canisters, canisterFuel: hunt.canisterFuel, corked: hunt.corked, canistersBanked: hunt.canistersBanked }),
+    rockets: rocketCounts,
+    bloatRoll: (n) => { let b = 0; for (let i = 0; i < n; i++) if (rollBloat() === 1) b++; return b; },
+    breakToot: breakTootForTest,
     press: (kind, n) => { input.tools[kind] += n || 1; },
     forceJet,
     gasPick: (n) => { const c = [0, 0, 0]; for (let i = 0; i < n; i++) c[pickEffect(Math.random())]++; return c; },
@@ -601,7 +607,7 @@ function boot() {
   document.documentElement.style.setProperty('--stick-r', CONFIG.input.stickRadius + 'px');
   makeRenderer();
   buildScene();
-  bindInput(dom.view, dom.stickL, dom.stickR, dom.btnAct, { clamp: dom.btnClamp, throws: dom.btnThrow, drops: dom.btnDrop });
+  bindInput(dom.view, dom.stickL, dom.stickR, dom.btnAct, { clamp: dom.btnClamp, throws: dom.btnThrow, drops: dom.btnDrop, cork: dom.btnCork });
   loadSettings();
   setReverseButtons(settings.reverse);
   makeHud(dom);

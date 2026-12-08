@@ -1,7 +1,8 @@
 // ===== HUD =====
 // Wordless hunt HUD: net pips, cart slots, struggle meter, track pings with
 // rarity pips (readable without colour: step number, gem shape for off-rainbow);
-// knockdown pips, clamps, bait count, smear and reverse states, faint card (2b).
+// knockdown pips, clamps, bait count, smear and reverse states, faint card (2b); corks in hand
+// and fuel canisters in the cart (4b).
 // Built once at boot; per frame it writes only what changed, from prebuilt strings.
 import { CONFIG } from './config.js';
 import { hunt } from './hunt.js';
@@ -21,18 +22,21 @@ const pings = [];
 const el = {};
 // Debug flag ?noping: pings off, for the heap control ladder only.
 const pingsOff = new URLSearchParams(location.search).has('noping');
-const shown = { nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, smear: false, reverse: false, faint: false };
+const shown = { nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
 const knockPips = [];
 const clampPips = [];
+const corkPips = [];
 
 export function makeHud(dom) {
   for (let i = 0; i <= 100; i++) PCT.push(String(i / 100));
   for (let i = 0; i <= 4096; i++) PX.push(i + 'px');
   Object.assign(el, { nets: dom.nets, cart: dom.cart, tie: dom.tie, meter: dom.tieMeter, window: dom.tieWindow, act: dom.btnAct, pings: dom.pings, stash: dom.stash,
-    pips: dom.pips, clamps: dom.clamps, bait: dom.baitCount, smear: dom.smear, reverse: dom.revBadge, faint: dom.faint, btnClamp: dom.btnClamp, btnThrow: dom.btnThrow, btnDrop: dom.btnDrop });
+    pips: dom.pips, clamps: dom.clamps, bait: dom.baitCount, smear: dom.smear, reverse: dom.revBadge, faint: dom.faint, btnClamp: dom.btnClamp, btnThrow: dom.btnThrow, btnDrop: dom.btnDrop,
+    corks: dom.corks, btnCork: dom.btnCork, canisters: dom.canisters });
   for (let i = 0; i < CONFIG.net.count; i++) netPips.push(addChild(el.nets, 'hud__net'));
   for (let i = 0; i < CONFIG.pips.count; i++) knockPips.push(addChild(el.pips, 'hud__pip'));
   for (let i = 0; i < CONFIG.clamp.count; i++) clampPips.push(addChild(el.clamps, 'hud__clamp'));
+  for (let i = 0; i < CONFIG.toot.corks; i++) corkPips.push(addChild(el.corks, 'hud__cork'));
   for (let i = 0; i < 8; i++) cartSlots.push(addChild(el.cart, 'hud__slot'));
   for (let i = 0; i < P.max; i++) {
     const p = addChild(el.pings, 'ping is-hidden');
@@ -82,6 +86,11 @@ function drawTools() {
     el.btnThrow.classList.toggle('is-empty', hunt.bait <= 0);
     el.btnDrop.classList.toggle('is-empty', hunt.bait <= 0);
   }
+  if (hunt.corks !== shown.corks) {
+    shown.corks = hunt.corks;
+    for (let i = 0; i < corkPips.length; i++) corkPips[i].classList.toggle('is-empty', i >= hunt.corks);
+    el.btnCork.classList.toggle('is-empty', hunt.corks <= 0);
+  }
 }
 
 // Smear overlay, reverse badge and the faint card: class toggles on change only.
@@ -116,6 +125,9 @@ function drawCartSlots() {
     s.classList.toggle('is-full', i < hunt.cartCount);
     if (i < hunt.cartCount) s.style.setProperty('--c', RAR.colors[hunt.cartColor[i]]);
   }
+  // Fuel canisters riding in the cart (4b): a blue can with the count, hidden at 0.
+  show(el.canisters, hunt.canisters > 0);
+  setText(el.canisters, STEP_TEXT_N[Math.min(hunt.canisters, STEP_TEXT_N.length - 1)]);
 }
 
 // HOT

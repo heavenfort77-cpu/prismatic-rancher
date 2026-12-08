@@ -2,25 +2,31 @@
 // The player's side of the hunt: one action input fires a net, or mashes the
 // tie when a tangled unicorn is in reach; clamps and bait (Batch 2b); the haul
 // cart; gas effects, knockdown pips and the faint; refills at the barn and at
-// pickup posts. Also the always-true invariants checked every step in test runs.
+// pickup posts; the Toot Tap and fuel canisters (Batch 4b). Also the always-true invariants
+// checked every step in test runs.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { fireNet, takePickedUp, takeSpent, netCounts, setSpent } from './nets.js';
-import { pool, nearestTangled, addTaps, releaseFromCart, fairness, FREE, TANGLED } from './unicorns.js';
+import { pool, nearestTangled, addTaps, releaseFromCart, fairness, corkTarget, corkIt, FREE, TANGLED, CORKED } from './unicorns.js';
 import { placeClamp, takeClampsPicked, recallClamps, clampCounts, clampsHolding } from './clamps.js';
 import { dropBait, throwBait } from './bait.js';
 import { resetPlayer } from './player.js';
 import { markEvent } from './perf.js';
-import { placeInPen } from './ranch.js';
+import { placeInPen, bankResource, FUEL } from './ranch.js';
 import { posts, putInPost, takeFromPost } from './posts.js';
 import { cleanGene, isBred } from './genes.js';
 
 const CART_MAX = 8;
+// Most fuel canisters a save may hold (sanity bound for bad saves only).
+const CANISTER_MAX = 99;
 const G = CONFIG.gas;
+const TT = CONFIG.toot;
 export const hunt = {
   nets: 0, cooldown: 0, tieTarget: -1, capacity: 0, cartCount: 0, cartVersion: 0, bigDelivered: 0, deliveredTotal: 0,
   cartColor: new Int8Array(CART_MAX), cartBig: new Uint8Array(CART_MAX), cartGene: new Int32Array(CART_MAX), delivered: new Int32Array(CONFIG.rarity.colors.length),
   clamps: 0, bait: 0, pips: 0, smear: 0, reverse: 0, faintCard: 0, knocks: 0, faints: 0, dropped: 0,
+  // 4b: corks in hand, fuel canisters riding in the cart (Rainbow Fuel they hold), corks used.
+  corks: 0, canisters: 0, canisterFuel: 0, corked: 0, canistersBanked: 0,
 };
 export const violations = [];
 let cartMesh = null;
@@ -45,6 +51,12 @@ export function resetHunt(save) {
   hunt.clamps = CONFIG.clamp.count;
   hunt.bait = Number.isInteger(s.bait) ? Math.max(0, Math.min(CONFIG.bait.stack, s.bait)) : CONFIG.bait.stack;
   hunt.pips = Number.isInteger(s.pips) ? Math.max(1, Math.min(CONFIG.pips.count, s.pips)) : CONFIG.pips.count;
+  hunt.corks = Number.isInteger(s.corks) ? Math.max(0, Math.min(TT.corks, s.corks)) : TT.corks;
+  // Canisters are not tied to cart slots (a catch can be dropped at a post, its canister rides on).
+  hunt.canisters = Number.isInteger(s.canisters) ? Math.max(0, Math.min(CANISTER_MAX, s.canisters)) : 0;
+  const f = Number.isInteger(s.canisterFuel) ? s.canisterFuel : hunt.canisters * TT.canister;
+  hunt.canisterFuel = Math.max(hunt.canisters * TT.canister, Math.min(hunt.canisters * TT.canister * 2, f));
+  hunt.corked = hunt.canistersBanked = 0;
   hunt.smear = hunt.reverse = hunt.faintCard = 0;
   hunt.knocks = hunt.faints = hunt.dropped = 0;
   violations.length = 0;
@@ -54,7 +66,8 @@ export function resetHunt(save) {
 export function huntSave() {
   const cart = [];
   for (let i = 0; i < hunt.cartCount; i++) cart.push({ color: hunt.cartColor[i], big: hunt.cartBig[i] === 1, gene: hunt.cartGene[i] });
-  return { nets: hunt.nets, cart, delivered: Array.from(hunt.delivered), bigDelivered: hunt.bigDelivered, bait: hunt.bait, pips: hunt.pips };
+  return { nets: hunt.nets, cart, delivered: Array.from(hunt.delivered), bigDelivered: hunt.bigDelivered, bait: hunt.bait, pips: hunt.pips,
+    corks: hunt.corks, canisters: hunt.canisters, canisterFuel: hunt.canisterFuel };
 }
 
 function pushCart(color, big, gene) {
@@ -81,6 +94,7 @@ export function stepHunt(dt, pl, actions, tools) {
   if (tools.clamp > 0) useClamp(pl);
   if (tools.throws > 0) useBait(pl, true);
   if (tools.drops > 0) useBait(pl, false);
+  if (tools.cork > 0) useCork(pl);
   if (actions === 0) return;
   if (hunt.tieTarget >= 0) tie(actions);
   else fire(pl);
@@ -92,9 +106,30 @@ function tie(taps) {
   const color = u.color;
   const big = u.big;
   const gene = u.gene;
+  const corked = u.bloat === CORKED;
   if (!addTaps(hunt.tieTarget, taps)) return;
   pushCart(color, big, gene);
+  // 4b: a corked unicorn tied before the pop gives its gas as a fuel canister in the cart.
+  if (corked) {
+    hunt.canisters++;
+    hunt.canisterFuel += TT.canister * (big ? 2 : 1);
+    hunt.cartVersion++;
+    markEvent('canister');
+  }
   hunt.tieTarget = -1;
+}
+
+// The Toot Tap (4b): corks the nearest bloated unicorn in reach; nothing (no cork used) when
+// none is in reach.
+// HOT
+function useCork(pl) {
+  if (!TT.enabled || hunt.corks <= 0) return;
+  const i = corkTarget(pl.x, pl.z);
+  if (i < 0) return;
+  corkIt(i);
+  hunt.corks--;
+  hunt.corked++;
+  markEvent('cork');
 }
 
 // HOT
@@ -165,6 +200,8 @@ function dropNewestCatch(pl) {
 function faint(pl) {
   hunt.faints++;
   hunt.cartCount = 0;
+  hunt.canisters = 0;
+  hunt.canisterFuel = 0;
   hunt.cartVersion++;
   hunt.pips = CONFIG.pips.count;
   hunt.smear = hunt.reverse = 0;
@@ -177,10 +214,11 @@ function faint(pl) {
 function refill() {
   const c = netCounts();
   const full = CONFIG.net.count - c.flying - c.landed - c.pending;
-  const changed = hunt.nets !== full || hunt.pips !== CONFIG.pips.count;
+  const changed = hunt.nets !== full || hunt.pips !== CONFIG.pips.count || hunt.corks !== TT.corks;
   takeSpent();
   hunt.nets = full;
   hunt.pips = CONFIG.pips.count;
+  hunt.corks = TT.corks;
   return changed;
 }
 
@@ -238,6 +276,15 @@ export function takeCartColor(c) {
 // clamps home. Returns true when anything changed.
 export function deliverAtBarn() {
   let changed = unloadIntoPens();
+  // 4b: fuel canisters bank as Rainbow Fuel at the barn (whether or not their unicorns fit).
+  if (hunt.canisters > 0) {
+    bankResource(FUEL, hunt.canisterFuel);
+    hunt.canistersBanked += hunt.canisters;
+    hunt.canisters = 0;
+    hunt.canisterFuel = 0;
+    hunt.cartVersion++;
+    changed = true;
+  }
   if (refill()) changed = true;
   hunt.clamps += recallClamps();
   const clamps = CONFIG.clamp.count - clampsHolding();
@@ -299,6 +346,8 @@ export function checkInvariants(pl) {
   if (!k.holdOk) violations.push('held unicorn not at its clamp');
   if (hunt.pips < 1 || hunt.pips > CONFIG.pips.count) violations.push('pips ' + hunt.pips);
   if (hunt.bait < 0 || hunt.bait > CONFIG.bait.stack) violations.push('bait ' + hunt.bait);
+  if (hunt.corks < 0 || hunt.corks > TT.corks) violations.push('corks ' + hunt.corks);
+  if (hunt.canisters < 0 || hunt.canisterFuel < hunt.canisters * TT.canister || hunt.canisterFuel > hunt.canisters * TT.canister * 2) violations.push('canisters ' + hunt.canisters + ' fuel ' + hunt.canisterFuel);
   for (const u of pool) {
     if (u.state === FREE) continue;
     if (!(u.meter >= 0 && u.meter <= 1)) violations.push('meter ' + u.meter);
@@ -308,6 +357,12 @@ export function checkInvariants(pl) {
   if (Math.hypot(pl.x, pl.z) > CONFIG.world.bogRadius) violations.push('player outside world');
   if (fairness.badBolts > 0) violations.push('bolt without a full tell: ' + fairness.badBolts);
   if (fairness.badJets > 0) violations.push('gas jet without a full tell: ' + fairness.badJets);
+  if (fairness.badPops > 0) violations.push('cork pop without a full tell: ' + fairness.badPops);
+  for (const u of pool) {
+    if (u.state === FREE) continue;
+    if (u.bloat === CORKED && !(u.cork > 0 && u.cork <= TT.corkTime)) violations.push('cork ' + u.cork);
+    if (u.bloat !== CORKED && u.cork !== 0) violations.push('cork clock on an uncorked unicorn');
+  }
 }
 
 // Test hook only: breaks one rule so the monitor itself is proven to fire.
