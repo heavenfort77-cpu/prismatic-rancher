@@ -8,7 +8,7 @@
 // intake never gets hungry. Bin and markers are one instanced mesh (one draw call).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { ranch, takeFromPen, noteEscape, INTAKE, POST0 } from './ranch.js';
+import { ranch, takeFromPen, noteEscape, INTAKE, POST0, SHOP } from './ranch.js';
 import { posts, POST_COUNT, takeFromPost, postX, postZ } from './posts.js';
 import { penX, gateZ, shakeFence } from './yard.js';
 import { releaseFromCart } from './unicorns.js';
@@ -142,7 +142,7 @@ function atBin(pl) {
 // HOT
 function openUnit() {
   const o = ranch.open;
-  if (o < 0 || o === INTAKE) return -1;
+  if (o < 0 || o === INTAKE || o >= SHOP) return -1;
   return o < INTAKE ? o : P.max + o - POST0;
 }
 

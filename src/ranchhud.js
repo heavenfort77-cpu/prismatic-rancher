@@ -5,9 +5,10 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD } from './ranch.js';
 import { harv, IDLE, TAP, beltFull } from './harvester.js';
 import { shop, ITEMS, price, priceKind, maxed, affordable } from './shop.js';
+import { bounty, SLOTS, ending, canHandIn } from './bounty.js';
 import { hunt } from './hunt.js';
 import { posts, POST_COUNT, postX, postZ } from './posts.js';
 import { feed, postPhase, FED } from './feed.js';
@@ -20,8 +21,8 @@ const STEP_TEXT = CONFIG.rarity.steps.map(String);
 const PCT = [];
 const PEN_HEAD = [];
 const POST_HEAD = [];
-const el = { modes: [], swatches: [], harvest: [] };
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1 };
+const el = { modes: [], swatches: [], harvest: [], pays: [] };
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1 };
 const ITEM_KEYS = ['waders', 'morePen', 'belt'];
 const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
@@ -40,6 +41,8 @@ export function makeRanchHud(dom) {
   el.modes.push(dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim);
   el.swatches.push(dom.penSwatch0, dom.penSwatch1, dom.penSwatch2);
   el.harvest.push(dom.btnHarv0, dom.btnHarv1, dom.btnHarv2);
+  el.pays.push(dom.penPay0, dom.penPay1, dom.penPay2);
+  if (SLOTS !== 3) throw new Error('bounty panel is built for 3 rows');
   Object.assign(el, { row2: dom.penRow2, notice: dom.notice });
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
   el.full.setAttribute('aria-label', t('pensFull'));
@@ -66,7 +69,7 @@ export function makeRanchHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty) drawRanchHud();
   drawPop();
 }
 
@@ -79,8 +82,10 @@ function drawRanchHud() {
   shown.posts = posts.version;
   shown.q = harv.qVersion;
   shown.shop = shop.version;
-  show(el.notice, shop.notice >= 0);
+  shown.bounty = bounty.version;
+  show(el.notice, shop.notice >= 0 || bounty.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
+  else if (bounty.notice) setText(el.notice, t('noticeBounty'));
   setText(el.fuel, String(ranch.res[FUEL]));
   setText(el.steaks, String(ranch.res[STEAKS]));
   setText(el.shrap, String(ranch.res[SHRAP]));
@@ -88,8 +93,10 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP);
-  if (ranch.open === SHOP) drawShopPanel();
+  show(el.row2, ranch.open >= SHOP);
+  for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
+  if (ranch.open === BOARD) drawBoardPanel();
+  else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
   else drawPanel(ranch.open);
 }
@@ -99,6 +106,7 @@ function drawSwatch(k, c, big) {
   const sw = el.swatches[k];
   sw.classList.toggle('is-empty', c < 0);
   sw.classList.toggle('is-big', c >= 0 && big);
+  sw.classList.remove('is-ending');
   if (c >= 0) sw.style.setProperty('--c', CONFIG.rarity.colors[c]);
   setText(sw, c >= 0 ? STEP_TEXT[c] : '');
 }
@@ -131,6 +139,25 @@ function drawShopPanel() {
     setText(sw, m ? '' : String(price(k)));
     setText(el.harvest[k], t(m ? (k === 0 ? 'owned' : 'maxed') : ITEM_KEYS[k]));
     el.harvest[k].classList.toggle('is-off', m || !affordable(k));
+  }
+}
+
+// The board: per row the asked colour (swatch, blinking near its end), the pay (resource
+// colour and amount) and Hand in, None here or Soon (an empty row).
+// HOT
+function drawBoardPanel() {
+  setText(el.head, t('board'));
+  for (let k = 0; k < SLOTS; k++) {
+    const c = bounty.color[k];
+    drawSwatch(k, c, false);
+    el.swatches[k].classList.toggle('is-ending', ending(k));
+    const pay = el.pays[k];
+    pay.classList.toggle('is-empty', c < 0);
+    if (c >= 0) pay.style.setProperty('--c', CONFIG.colors.debrisPay[bounty.kind[k]]);
+    setText(pay, c >= 0 ? String(bounty.pay[k]) : '');
+    const can = canHandIn(k);
+    setText(el.harvest[k], t(c < 0 ? 'soon' : can ? 'handIn' : 'noMatch'));
+    el.harvest[k].classList.toggle('is-off', !can);
   }
 }
 

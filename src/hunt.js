@@ -205,6 +205,29 @@ export function postPick(p, k) {
   markEvent('dropoff');
 }
 
+// True when the cart holds a catch of colour c (bounty board, 3b.3).
+// HOT
+export function cartHas(c) {
+  for (let i = 0; i < hunt.cartCount; i++) if (hunt.cartColor[i] === c) return true;
+  return false;
+}
+
+// Takes the first cart catch of colour c out (the rest keep their order). Returns 1 when it
+// was big, 0 when not, -1 when the cart has none.
+export function takeCartColor(c) {
+  let i = 0;
+  while (i < hunt.cartCount && hunt.cartColor[i] !== c) i++;
+  if (i === hunt.cartCount) return -1;
+  const big = hunt.cartBig[i];
+  for (let j = i + 1; j < hunt.cartCount; j++) {
+    hunt.cartColor[j - 1] = hunt.cartColor[j];
+    hunt.cartBig[j - 1] = hunt.cartBig[j];
+  }
+  hunt.cartCount--;
+  hunt.cartVersion++;
+  return big;
+}
+
 // At the barn: unload the cart into free pen slots, then the intake (a catch that does not
 // fit either stays in the cart), refill nets and pips, restock bait (placeholder for the kettle) and bring
 // clamps home. Returns true when anything changed.

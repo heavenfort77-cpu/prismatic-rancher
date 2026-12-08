@@ -14,7 +14,8 @@ export const settings = { reverse: true };
 // or bait), version 3 saves (Batch 2b: no pens or resources) and version 4 saves
 // (Batch 3a: 2 pens, debris without pay, no intake or post-held unicorns) and version 5
 // saves (Batch 3a.1: no feed state, so everything starts fed) and version 6 saves
-// (Batch 3b.1: no upgrades or spending yet) are migrated; missing fields take their defaults.
+// (Batch 3b.1: no upgrades or spending yet) and version 7 saves (Batch 3b.2: no bounty board)
+// are migrated; missing fields take their defaults.
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SV.key);
@@ -22,7 +23,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
-    if (s.v >= 2 && s.v <= 6) return { ...s, v: SV.version };
+    if (s.v >= 2 && s.v <= 7) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;

@@ -20,6 +20,8 @@ export const INTAKE = P.max;
 export const POST0 = P.max + 1;
 // The counter panel (3b.2), after the posts.
 export const SHOP = POST0 + CONFIG.posts.list.length / 2;
+// The bounty board panel (3b.3).
+export const BOARD = SHOP + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;
@@ -28,7 +30,7 @@ export const SHRAP = 2;
 export const ranch = {
   pens: 0, open: -1, version: 0, dirty: false,
   slotColor: new Int8Array(ALL), slotBig: new Uint8Array(ALL), mode: new Uint8Array(P.max),
-  res: new Int32Array(3), penned: 0, harvests: 0, lastResSum: 0, escaped: 0,
+  res: new Int32Array(3), penned: 0, harvests: 0, lastResSum: 0, escaped: 0, handedIn: 0,
   // Spent at the counter since the run began (3b.2 ledger: resources plus spending never go down).
   spent: new Int32Array(3),
 };
@@ -88,6 +90,7 @@ export function resetRanch(save, riding) {
   for (let i = 0; i < 3; i++) ranch.res[i] = Math.max(0, res[i] | 0);
   ranch.harvests = Math.max(0, s.harvests | 0);
   ranch.escaped = 0;
+  ranch.handedIn = 0;
   ranch.penned = penFilled() + intakeFilled() + riding + ranch.harvests;
   ranch.spent.fill(0);
   const sp = Array.isArray(s.spent) ? s.spent : [];
@@ -166,6 +169,12 @@ export function noteEscape() {
   ranch.dirty = true;
 }
 
+// A pen or intake unicorn went to the bounty board (3b.3; taken out with takeFromPen).
+export function noteHandIn() {
+  ranch.handedIn++;
+  ranch.dirty = true;
+}
+
 // A harvest burst: counted, a save wanted (the resources come with the debris).
 export function countHarvest() {
   ranch.harvests++;
@@ -230,8 +239,8 @@ export function drawRanch() {
 // Allocates only on a failure.
 export function checkRanch(violations, riding) {
   for (let i = ranch.pens * P.slots; i < MAXS; i++) if (ranch.slotColor[i] >= 0) violations.push('unicorn in an unowned pen slot ' + i);
-  const n = penFilled() + intakeFilled() + riding + ranch.harvests + ranch.escaped;
-  if (n !== ranch.penned) violations.push('pen count ' + penFilled() + '+' + intakeFilled() + '+' + riding + '+' + ranch.harvests + '+' + ranch.escaped + ' != ' + ranch.penned);
+  const n = penFilled() + intakeFilled() + riding + ranch.harvests + ranch.escaped + ranch.handedIn;
+  if (n !== ranch.penned) violations.push('pen count ' + penFilled() + '+' + intakeFilled() + '+' + riding + '+' + ranch.harvests + '+' + ranch.escaped + '+' + ranch.handedIn + ' != ' + ranch.penned);
   // Ledger (3b.2): resources plus what was spent at the counter never go down.
   const sum = ranch.res[0] + ranch.res[1] + ranch.res[2] + ranch.spent[0] + ranch.spent[1] + ranch.spent[2];
   if (ranch.res[0] < 0 || ranch.res[1] < 0 || ranch.res[2] < 0) violations.push('negative resource');

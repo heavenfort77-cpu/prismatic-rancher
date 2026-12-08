@@ -1,11 +1,21 @@
 // ===== TESTBOT =====
 // In-page bot for perf and soak runs (test hook only, never on without ?test).
 // Steering from outside the page sent new numbers into it ten times a second; it is
-// done here instead, so the harness only reads state. Modes: off, run, hunt, yard.
+// done here instead, so the harness only reads state. Modes: off, run, hunt, yard, econ.
+// econ (3b.3 tuning): plays the loop as an average player would: roams a ring, sneaks up,
+// nets and ties wild unicorns, hauls them home, hands in bounties, harvests everything,
+// taps the pop, collects the debris and buys at the counter as soon as it can. Yard chores
+// (hand-in, send, buy) are called directly at the barn; the few seconds of walking between
+// the board, the gates and the counter are not played (stated in the tuning report).
 import { CONFIG } from './config.js';
 import { input } from './input.js';
 import { ranch, penFilled, placeInPen } from './ranch.js';
-import { harv, trySend, IDLE, TAP } from './harvester.js';
+import { harv, trySend, nearestDebris, IDLE, TAP } from './harvester.js';
+import { hunt } from './hunt.js';
+import { groundNets } from './nets.js';
+import { pool, FREE, TANGLED, FLEE } from './unicorns.js';
+import { buy, maxed, WADERS, PEN, BELT } from './shop.js';
+import { bounty, handIn, canHandIn, SLOTS } from './bounty.js';
 
 const RADIUS = 160;
 let mode = 'off';
@@ -18,8 +28,47 @@ const TOOL_EVERY = 2.5;
 const YARD_PATH = [10, 4, 21, 9, 23, 15, 19, 16, 12, 7];
 let waypoint = 0;
 
+// Economy bot state, read by the harness through econInfo().
+const E = {
+  phase: 0, trip: 0, tripT: 0, angle: 0, ring: 0, mash: 0, fire: 0, target: -1, yardT: 0, leg: 0, pops: -1, tapThis: false, arrived: false, lastX: 0, lastZ: 0, stuckT: 0, dodge: 0, dodgeSide: 1,
+  log: [], t: 0, catches: 0, bog: 0,
+};
+// Economy bot phases.
+const ROAM = 0;
+const HOME = 1;
+const YARD = 2;
+// Trip plan: ring radius per trip, repeating (meadow, meadow, bog edge); bog trips go past 160.
+const TRIP_RINGS = [90, 120, 175];
+// Seconds between mash taps (about 7 a second, an average player).
+const MASH_EVERY = 0.14;
+// Net range the bot fires from, and the distance it starts walking (quiet) at.
+const FIRE_AT = 9;
+const SNEAK_AT = 26;
+// A trip ends after this many seconds even with room in the cart.
+const TRIP_MAX = 300;
+// Barn stand point and debris collection point.
+const HOME_X = 0;
+const HOME_Z = 7;
+const tmpD = { x: 0, z: 0 };
+// Home route: a ring clear of the yard (pens reach x 41) and the south-west angle to come in at.
+const AROUND = 48;
+const GATE_ANGLE = Math.atan2(32, -32);
+// Pop-tap skill: share of pops the bot taps in the sweet zone (an average player; a miss pays normal).
+const TAP_HIT = 0.5;
+
 export function setAutoBot(m) {
-  mode = m === 'run' || m === 'hunt' || m === 'yard' ? m : 'off';
+  mode = m === 'run' || m === 'hunt' || m === 'yard' || m === 'econ' ? m : 'off';
+  E.phase = ROAM;
+  E.trip = 0;
+  E.tripT = 0;
+  E.t = 0;
+  E.log.length = 0;
+  E.catches = 0;
+  E.bog = 0;
+  E.target = -1;
+  E.ring = TRIP_RINGS[0];
+  E.arrived = false;
+  E.angle = 0;
   waypoint = 0;
   input.bot.active = mode !== 'off';
   fireTimer = 0;
@@ -34,6 +83,10 @@ export function stepAutoBot(pl, dt) {
   if (mode === 'off') return;
   if (mode === 'yard') {
     stepYard(pl);
+    return;
+  }
+  if (mode === 'econ') {
+    stepEcon(pl, dt);
     return;
   }
   const r = Math.hypot(pl.x, pl.z) || 1;
@@ -90,9 +143,245 @@ function stepYard(pl) {
   if (harv.phase === TAP && harv.mark > H.zoneFrom + 0.02 && harv.mark < H.zoneTo - 0.02) input.actions++;
 }
 
+// Sends the first penned unicorn (pens, then the intake) when the conveyor takes it.
 // HOT
 function sendFirst() {
   for (let i = 0; i < ranch.pens * CONFIG.pens.slots; i++) {
     if (ranch.slotColor[i] >= 0 && trySend(i)) return;
   }
+  const base = CONFIG.pens.max * CONFIG.pens.slots;
+  for (let k = 0; k < CONFIG.intake.slots; k++) if (ranch.slotColor[base + k] >= 0 && trySend(base + k)) return;
+}
+
+// Economy bot log: [time, code, a, b]; codes: 1 trip end (trip, catches), 2 buy (item, spent),
+// 3 bounty (colour, pay kind). Written on events only.
+function note(code, a, b) {
+  if (E.log.length < 400) E.log.push([Math.round(E.t), code, a, b]);
+}
+
+// HOT
+function steer(pl, tx, tz, run) {
+  const dx = tx - pl.x;
+  const dz = tz - pl.z;
+  const d = Math.hypot(dx, dz) || 1;
+  const b = input.bot;
+  b.active = true;
+  b.x = dx / d;
+  b.z = dz / d;
+  b.run = run;
+  if (E.dodge > 0) {
+    // Side-step round a prop it walked into (perpendicular to the wanted way).
+    b.x = -dz / d * E.dodgeSide;
+    b.z = dx / d * E.dodgeSide;
+  }
+  return d;
+}
+
+// HOT
+function aimAt(tx, tz, pl) {
+  const b = input.bot;
+  const dx = tx - pl.x;
+  const dz = tz - pl.z;
+  const d = Math.hypot(dx, dz) || 1;
+  b.aimX = dx / d;
+  b.aimZ = dz / d;
+}
+
+// HOT
+function stepEcon(pl, dt) {
+  E.t += dt;
+  E.dodge -= dt;
+  E.stuckT += dt;
+  if (E.stuckT >= 1) {
+    const moved = Math.hypot(pl.x - E.lastX, pl.z - E.lastZ);
+    if (moved < 0.8 && hunt.tieTarget < 0 && E.phase !== YARD && pl.down <= 0) {
+      E.dodge = 0.8;
+      E.dodgeSide = -E.dodgeSide;
+    }
+    E.stuckT = 0;
+    E.lastX = pl.x;
+    E.lastZ = pl.z;
+  }
+  if (E.phase === ROAM) roam(pl, dt);
+  else if (E.phase === HOME) goHome(pl);
+  else yard(pl, dt);
+}
+
+// Home without walking into the yard's pens or harvester: out to a ring clear of the yard,
+// round it to the south-west, in past the bounty board to the barn door.
+// HOT
+function goHome(pl) {
+  const r = Math.hypot(pl.x, pl.z);
+  if (E.leg === 0) {
+    if (pl.x < -6 && pl.z > -2) E.leg = 1;
+    else if (r < AROUND - 2) steer(pl, (pl.x / (r || 1)) * AROUND, (pl.z / (r || 1)) * AROUND, true);
+    else {
+      const a = Math.atan2(pl.z, pl.x);
+      let da = GATE_ANGLE - a;
+      if (da > Math.PI) da -= Math.PI * 2;
+      if (da < -Math.PI) da += Math.PI * 2;
+      if (Math.abs(da) < 0.15) E.leg = 1;
+      else {
+        const na = a + Math.sign(da) * Math.min(Math.abs(da), 0.3);
+        steer(pl, Math.cos(na) * AROUND, Math.sin(na) * AROUND, true);
+      }
+    }
+    return;
+  }
+  if (E.leg === 1) {
+    if (steer(pl, -12, 14, true) < 2) E.leg = 2;
+    return;
+  }
+  if (steer(pl, HOME_X, HOME_Z, true) < 2) {
+    E.phase = YARD;
+    E.yardT = 0;
+  }
+}
+
+// Roams the trip's ring; nets the nearest unicorn in sight and ties it; heads home when the
+// cart is full, the nets are out or the trip runs long.
+// HOT
+function roam(pl, dt) {
+  E.tripT += dt;
+  if (pl.down > 0) return;
+  if (hunt.nets <= 0 && hunt.cartCount < hunt.capacity && E.tripT <= TRIP_MAX && pickNet(pl)) return;
+  if (hunt.cartCount >= hunt.capacity || hunt.nets <= 0 || E.tripT > TRIP_MAX) {
+    endTrip();
+    return;
+  }
+  const r = Math.hypot(pl.x, pl.z);
+  if (r > CONFIG.world.meadowRadius) E.bog = 1;
+  // A bog-edge trip hunts only once it is out at its ring (otherwise meadow unicorns fill the cart first).
+  if (r >= Math.min(E.ring - 8, CONFIG.world.meadowRadius + 2)) E.arrived = true;
+  if (hunt.tieTarget >= 0) {
+    const u = pool[hunt.tieTarget];
+    steer(pl, u.x, u.z, false);
+    input.bot.x = 0;
+    input.bot.z = 0;
+    aimAt(u.x, u.z, pl);
+    E.mash -= dt;
+    if (E.mash <= 0) {
+      E.mash = MASH_EVERY;
+      input.actions++;
+    }
+    return;
+  }
+  const i = E.arrived || E.ring <= CONFIG.world.meadowRadius ? pickTarget(pl) : -1;
+  if (i < 0 && pickNet(pl)) return;
+  if (i < 0) {
+    E.angle += (dt * 3) / E.ring;
+    const r = E.ring;
+    steer(pl, Math.cos(E.angle) * r, Math.sin(E.angle) * r, true);
+    aimAt(pl.x + input.bot.x, pl.z + input.bot.z, pl);
+    return;
+  }
+  const u = pool[i];
+  const d = steer(pl, u.x, u.z, false);
+  if (u.state === TANGLED) return;
+  input.bot.run = d > SNEAK_AT || u.state === FLEE;
+  aimAt(u.x, u.z, pl);
+  E.fire -= dt;
+  if (d < FIRE_AT && E.fire <= 0) {
+    E.fire = CONFIG.net.cooldown + 0.05;
+    input.actions++;
+  }
+}
+
+// Nearest live unicorn within 45 m (tangled ones first, so a netted one is tied).
+// HOT
+function pickTarget(pl) {
+  let best = -1;
+  let bd = 45 * 45;
+  for (let i = 0; i < pool.length; i++) {
+    const u = pool[i];
+    if (u.state === FREE) continue;
+    let d = (u.x - pl.x) * (u.x - pl.x) + (u.z - pl.z) * (u.z - pl.z);
+    if (u.state === TANGLED) d *= 0.1;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+// Walks to the nearest missed net within 35 m to pick it up (a player does; nets are limited).
+// HOT
+function pickNet(pl) {
+  const g = groundNets();
+  let best = -1;
+  let bd = 35 * 35;
+  for (let k = 0; k < g.length; k++) {
+    if (!g[k].on) continue;
+    const d = (g[k].x - pl.x) * (g[k].x - pl.x) + (g[k].z - pl.z) * (g[k].z - pl.z);
+    if (d < bd) {
+      bd = d;
+      best = k;
+    }
+  }
+  if (best < 0) return false;
+  steer(pl, g[best].x, g[best].z, true);
+  aimAt(g[best].x, g[best].z, pl);
+  return true;
+}
+
+function endTrip() {
+  E.trip++;
+  E.catches += hunt.cartCount;
+  note(1, E.trip, hunt.cartCount * 10 + E.bog);
+  E.phase = HOME;
+  E.leg = 0;
+}
+
+// At the barn: hand in what the board asks for, send every penned unicorn, tap the pops,
+// collect the debris, buy what is affordable; then the next trip.
+// HOT
+function yard(pl, dt) {
+  E.yardT += dt;
+  for (let k = 0; k < SLOTS; k++) {
+    if (!canHandIn(k)) continue;
+    const c = bounty.color[k];
+    const kind = bounty.kind[k];
+    if (handIn(k)) note(3, c, kind);
+  }
+  if (harv.phase === IDLE) sendFirst();
+  const H = CONFIG.harvester;
+  if (harv.phase === TAP && E.pops !== harv.pops) {
+    E.pops = harv.pops;
+    E.tapThis = Math.random() < TAP_HIT;
+  }
+  // A hit taps inside the sweet zone; a miss taps early (the first harvest waits for a tap).
+  if (harv.phase === TAP && (E.tapThis ? harv.mark > H.zoneFrom + 0.02 && harv.mark < H.zoneTo - 0.02 : harv.mark > 0.1 && harv.mark < H.zoneFrom - 0.1)) input.actions++;
+  if (nearestDebris(pl.x, pl.z, tmpD)) steer(pl, tmpD.x, tmpD.z, true);
+  else steer(pl, 14, 8, false);
+  tryBuy(WADERS);
+  tryBuy(PEN);
+  tryBuy(BELT);
+  const busy = harv.phase !== IDLE || harv.queued > 0 || harv.debris > 0 || penHolds();
+  if (busy && E.yardT < 240) return;
+  E.phase = ROAM;
+  E.tripT = 0;
+  E.bog = 0;
+  E.ring = TRIP_RINGS[E.trip % TRIP_RINGS.length];
+  E.arrived = false;
+  E.angle = Math.random() * Math.PI * 2;
+}
+
+// HOT
+function penHolds() {
+  for (let i = 0; i < ranch.pens * CONFIG.pens.slots; i++) if (ranch.slotColor[i] >= 0) return true;
+  const base = CONFIG.pens.max * CONFIG.pens.slots;
+  for (let k = 0; k < CONFIG.intake.slots; k++) if (ranch.slotColor[base + k] >= 0) return true;
+  return false;
+}
+
+function tryBuy(k) {
+  if (maxed(k)) return;
+  const before = ranch.spent[0] + ranch.spent[1] + ranch.spent[2];
+  if (buy(k)) note(2, k, ranch.spent[0] + ranch.spent[1] + ranch.spent[2] - before);
+}
+
+// Test hook: the economy bot's state and log.
+export function econInfo() {
+  return { phase: E.phase, leg: E.leg, trip: E.trip, t: E.t, catches: E.catches, ring: E.ring, log: E.log.slice(), res: Array.from(ranch.res), spent: Array.from(ranch.spent), pens: ranch.pens, harvests: ranch.harvests, filled: bounty.filled };
 }

@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 6 are migrated, unknown versions start fresh (7: batch 3b.2).
-    version: 7,
+    // Save format version; versions 1 to 7 are migrated, unknown versions start fresh (8: batch 3b.3).
+    version: 8,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -504,20 +504,56 @@ export const CONFIG = Object.freeze({
     radius: 1.8,
     // Counter box size: width, height, depth; the cocolito box stands behind it.
     size: Object.freeze([1.8, 1.0, 0.9]),
-    // Prices (3b.2 assumption; tuned with yields in 3b.3). Resource kind: 0 Fuel, 1 Steaks, 2 Shrapnel.
+    // Prices, tuned in 3b.3 by econ bot runs (tools/econ-run.cjs; 3b.2 had 8, 12 +4, 20). Resource kind: 0 Fuel, 1 Steaks, 2 Shrapnel.
+    // Targets: waders right after the first bog-edge trip; sixth pen late in batch 3 (bot: about 33 min).
     // Waders: gear, Horn-Shrapnel line (GDD 8).
     wadersKind: 2,
-    wadersPrice: 8,
+    wadersPrice: 20,
     // One more pen: Sparkle-Steaks (GDD 14 item 7); price rises per pen past the starting 4.
     penKind: 1,
-    penPrice: 12,
-    penStep: 4,
+    penPrice: 240,
+    penStep: 60,
     // Conveyor capacity (Fuel line, owner grill 2026-12-07 22:00): riders on the belt at once after the upgrade.
     beltKind: 0,
-    beltPrice: 20,
+    beltPrice: 90,
     beltMax: 2,
     // Seconds the Company notice card stays up after a purchase.
     noticeTime: 4,
+  }),
+
+  bounty: Object.freeze({
+    // Feature switch: the bounty board (batch 3b.3).
+    enabled: true,
+    // Board position, x (west of the feed bin, beside the barn's south side).
+    x: -7.5,
+    // Board position, z.
+    z: 5.8,
+    // The board panel opens within this distance.
+    radius: 1.8,
+    // Board box size: width, height, depth.
+    size: Object.freeze([1.6, 2.0, 0.3]),
+    // Bounties open at once (one panel row each).
+    slots: 3,
+    // Play seconds an open bounty stays up (3b.3 assumption).
+    life: 480,
+    // Seconds before it closes that its swatch starts to blink (the tell).
+    warn: 60,
+    // Play seconds an empty row waits before a new bounty opens in it.
+    refill: 90,
+    // Chance a new bounty pays Rainbow Fuel; otherwise Horn-Shrapnel (never steaks, ADR 0004).
+    fuelShare: 0.5,
+    // How often each colour is asked for, commonest first (only meadow and bog colours; tuned in 3b.3).
+    weights: Object.freeze([4, 8, 10, 10, 9, 8, 6, 3, 0, 2, 0, 0]),
+    // Fuel pay: base plus this per rarity step (placeholder, tuned in 3b.3).
+    fuelBase: 4,
+    fuelPerStep: 2,
+    // Shrapnel pay: base plus this per rarity step.
+    shrapBase: 2,
+    shrapPerStep: 1,
+    // Pay multiplier for a big type.
+    bigMult: 2,
+    // Seconds the Company notice card stays up after a hand-in.
+    noticeTime: 3,
   }),
 
   mud: Object.freeze({
@@ -731,6 +767,8 @@ export const CONFIG = Object.freeze({
     // The counter and the cocolito box (3b.2).
     counter: '#d8b07a',
     cocolito: '#5a3424',
+    // The bounty board box (3b.3).
+    board: '#b98a52',
     // Feed bin, hungry marker and rattling marker (3b.1).
     feedBin: '#a7d36b',
     hungry: '#ffd23f',
@@ -818,6 +856,13 @@ export const CONFIG = Object.freeze({
     noticeWaders: 'Toffee-proof to the hip!\nThe best stock hides in the sticky bits.',
     noticePen: 'More pens, more friends!\nEvery one a future steak.',
     noticeBelt: 'Twice the riders, half the waiting!\nOur harvester loves a crowd.',
+    // Bounty board (3b.3): panel head, hand-in button, nothing to hand in, an empty row.
+    board: 'Bounties',
+    handIn: 'Hand in',
+    noMatch: 'None here',
+    soon: 'Soon',
+    // Company notice card on a hand-in (tone brief voice, new line, stated in GDD 14).
+    noticeBounty: 'Bounty filled, payment sent!\nThe Company always pays its partners.',
     // Panel heading at the harvester intake.
     intake: 'Intake',
     // Panel heading before the post number.

@@ -444,3 +444,22 @@ export function debrisSpots() {
   for (let i = 0; i < D.pool; i++) if (dState[i] === FLOOR) out.push({ x: dX[i], z: dZ[i], kind: dKind[i], amount: dAmt[i] });
   return out;
 }
+
+// Nearest debris piece on the floor (test bot, 3b.3): writes its x, z into out; false when none.
+// HOT
+export function nearestDebris(x, z, out) {
+  let best = -1;
+  let bd = Infinity;
+  for (let i = 0; i < D.pool; i++) {
+    if (dState[i] !== FLOOR && dState[i] !== FLYING) continue;
+    const d = (dX[i] - x) * (dX[i] - x) + (dZ[i] - z) * (dZ[i] - z);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  if (best < 0) return false;
+  out.x = dState[best] === FLYING ? dTX[best] : dX[best];
+  out.z = dState[best] === FLYING ? dTZ[best] : dZ[best];
+  return true;
+}
