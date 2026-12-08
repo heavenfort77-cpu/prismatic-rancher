@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-08 09:35 (batch 3b.3 built, all local gates pass; phone perf line still open; next: 3c). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-08 11:40 (batch 3c built, all local gates pass; phone perf line still open; next: batch 4). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -8,7 +8,7 @@ Updated 2026-12-08 09:35 (batch 3b.3 built, all local gates pass; phone perf lin
 3. Gates (Chrome at `/usr/bin/google-chrome`, run one at a time on the small machine; each prints a RESULT line):
    - `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`
    - `node tools/check-runtime.cjs dist/index.html out/runtime` (4 screen sizes)
-   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs` (same argument; an optional second argument runs only the named tests)
+   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs` (same argument; an optional second argument runs only the named tests)
    - `node tools/check-minimap.cjs dist/index.html` and again with `phone`
    - `node tools/bot-perf.cjs dist/index.html` (about 6 min; software GPU: counts and memory only, fps not valid)
    - `node tools/mutate.cjs tools/mutations-<batch>.json [names]` (plants each fault, builds, runs the named check, expects FAIL)
@@ -19,13 +19,31 @@ Updated 2026-12-08 09:35 (batch 3b.3 built, all local gates pass; phone perf lin
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 3b.3 pushed to main 2026-12-08 (game fc9bc09, checks fdab123). 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796693310-caf3 = Batch 3b.3 at fc9bc09.
+- Code: Batch 3c pushed to main 2026-12-08 (game 26a3e37 + meta 03f8f14, checks d346640; backup point 50f2d78 before it). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796700874-d1b4 = Batch 3c at 03f8f14.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: 3c (brief under `## Next`), then batch 4, batch 5 (GDD 12). Still open: the owner's `?perf=1` phone meter line from the yard (owner went on without it four times; it now gates 3a to 3b.3), and the owner's cold play of 2b to 3b.3 (rule 19).
+- Next: batch 4 (brief under `## Next`), then batch 5 (GDD 12). Still open: the owner's `?perf=1` phone meter line from the yard (owner went on without it five times; it now gates 3a to 3c), and the owner's cold play of 2b to 3c (rule 19).
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
+
+## Batch 3c (breeding), 2026-12-08
+Built: breed pens of two fed unicorns make a foal every 300 s of play (hunger and pause stop the clock, no reset; one alone resets to 0). Foal: one parent's colour (pink and rarer fade one step at the fade odds) and size; each parent trait passes at 50%, then fades at the fade odds (8% x generation, cap 60%; generation = lower parent + 1, so a wild parent resets the line); at most 3 traits. Foal into the first free pen slot, else held by its pen (small box in the pen, yellow full bar) until a slot opens. Wild unicorns roll 0/1/2 traits (55/33/12), Glow bog-only. Trait effects: Heat x1.1 speed in the 1.4 cap, Hush x0.85 tie drain, Swirl x0.6 trail gap, Fizz x0.8 jet gaps and +1 Fuel, Puff +2 Steaks, Spike +1 Shrapnel, Glow yields x1.25 up. Genes carried through cart, posts, pens, intake, conveyor, escapes and saves. Bounty board skips bred unicorns everywhere. Pen panel: trait marks, generation badge, bred dot, breed bar, fade odds (intake: trait marks). Modules `src/genes.js` (leaf, no game imports) and `src/breed.js`; switch `CONFIG.breed.enabled`; save v9 (v8 migrates: all wild, no traits). Stated assumptions: GDD 14, items 36 to 45 (design note changes: Swirl is a denser trail; bred dot on the panel only, no world mark).
+Cause found and removed while building (never shipped): `ranch.js` importing `breed.js` made `feed.js` evaluate before `posts.js`, so `UNITS` was NaN and every hunger array empty, with no error / removed by: genes in a leaf module, held foals passed into `drawRanch(held)` by main, and `makeFeed` now throws if its arrays are not built / proof: breed check 53 of 53, feed 34 of 34.
+Economy (`econ-run.cjs 40 16 3`, out/econ-3c.log): waders after trips 4, 6, 3 (first bog-edge trip 3); belt at 5, 7, 10 min; 5th pen 32, 16, 17 min; 6th pen none in 40 min, 36, 40 min (3b.3: 33, 33, 35); catches 44, 63, 73 (3b.3: 59 each); 0 violations. Pens come later than 3b.3; cause not proven (Heat makes about 1 wild unicorn in 10 faster; run-to-run spread is large). Prices left as tuned in 3b.3. The bot harvests everything, so it never breeds.
+
+Gates, final 3c build (game 03f8f14, bundle unchanged from 26a3e37):
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 30 files, 0 fails, 0 warns / PASS, 211 HOT functions |
+| Runtime, 4 sizes | PASS 4 of 4 (re-run after the meta commit: PASS 4 of 4) |
+| Hunt / barn / feed / shop / bounty | PASS 45 of 45 / 48 of 48 / 34 of 34 / 30 of 30 / 26 of 26 (save v9 expected, changed on purpose) |
+| Breed (new, `check-breed.cjs`): clock, one alone, hunger pause, fed again, pause, held foal and save, held pen idle, held foal delivered, colour and size odds, bred gen 1, pink fade 8%, cap 60%, rainbow never fades, generations, trait pass 46/69/20%, cap 3, wild genes 55/33/12 and Glow bog-only, Heat/Hush/Swirl/Fizz rates, yields plain/Fizz-Puff-Spike/Glow/sent from a pen, panel marks, fade 8/24/60%, grey bar when hungry, intake and post panels, gene through escape, post drop and fetch, barn unload, bounty skips bred in cart, intake and pens, v9 round trip, bad genes, v8 migration, new run | PASS 53 of 53 |
+| Minimap | PASS 18 of 18 at laptop and phone landscape |
+| Context map | PASS 15 of 15 |
+| Mutation checks (`tools/mutations-3c.json`) | 21 of 21 caught (first run 17 of 20: wild Glow ring, cart foal on the board, unsaved pen genes not reached; checks fixed, intake case added, full re-run caught all) |
+| Bot perf | PASS: hub calls 42 tris 108,052; yard calls 40 tris 107,224; heavy (bog) calls 29 tris 103,516 (calls unchanged from 3b.3; +216 tris: 6 held-foal instances in the pen mesh); programs 2, 0 new in play; geometries 53; heap -0.02 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated |
+| Layout (pen panel, measured): 844x390, 390x844, 1366x768 | panel bottom 358 px, in view, no overlap with buttons, sticks or minimap (`out/shot-breed-*.png`, local) |
 
 ## Batch 3b.3 (bounty board, price tuning), 2026-12-08
 Built: bounty board west of the feed bin (box, x -7.5 z 5.8): 3 rows, each a different colour, pays Fuel 4+2/step or Shrapnel 2+1/step (big x2, never steaks); hand in from the cart, then the intake, then pens (tap or keys 1 to 3); 480 s per bounty, blinking the last 60 s, empty rows refill after 90 s; Company notice 3 s. Pen-count rule now includes hand-ins. Feed panel lookup no longer indexes past its arrays at the counter (found while wiring the board). Module `src/bounty.js`, switch `CONFIG.bounty.enabled`; save v8 (v7 migrates: a fresh board). Stated assumptions: GDD 14, items 31 to 35.
@@ -99,6 +117,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-08 10:51: "attach ... and clone it" after "continue": build 3c now; phone gate stays open (stated).
 - 2026-12-08 08:27: "done then move" with no meter line: build 3b.3 now, phone gate stays open.
 - 2026-12-08 07:43: "continue then handovers": build 3b.2, then this handover (phone gate still open).
 - 2026-12-08 00:14: "go" with no meter line; read as: start 3b, phone gate stays open; 3b split into 3b.1 to 3b.3 (stated).
@@ -117,8 +136,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used instead, above). Needs the repo, a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
-- Step 0 (owner): open the build with `?perf=1` on the Android, stand in the yard with pens, intake and harvester in view, send the meter line. Real-fps gate for 3a to 3b.3 (rule 23); open, the owner has gone on without it.
-- Batch 3c brief (from GDD 12): breeding with traits, colours and fade odds: 7 placeholder traits, one per spice family (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow), each with a small real effect; breed is the only pen mode in batch 3; hungry pens do not breed. Foals must be marked bred and kept off the bounty board (GDD 14 item 34). Read: this file, GDD 6, 7, 12, 14. Box-and-shape art only. Gates as in 3b.3, plus a breeding check; mutation per change; re-run `econ-run.cjs` if breeding changes yields; save v9.
+- Step 0 (owner): open the build with `?perf=1` on the Android, stand in the yard with pens, intake and harvester in view, send the meter line. Real-fps gate for 3a to 3c (rule 23); open, the owner has gone on without it.
+- Batch 4 brief (from GDD 12): sustain and crops: Toot Tap (pens and field), horn trim (tap and trim pen modes open), candy crops, plots, wild patches, kettle (hand and worker), workers, away progress (ADR 0002; breeding joins it). Read: this file, GDD 7 (crop list), 8, 12, 14, ADR 0002, 0004. Box-and-shape art only. Likely split into 4a/4b/4c (one scope each); state the split before building. Gates as in 3c; mutation per change; `econ-run.cjs` when yields or prices change (Fuel and Shrapnel sinks arrive here). Save v10.
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
@@ -127,11 +146,12 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Open
 - Readability: unicorns are boxes in the same candy colours as round gumdrops; the art pass after loop approval fixes it.
 - Readability: from above, clamps read as small red bars and thrown bits as tan squares (box placeholders); the art pass fixes it.
-- Fresh-player test: owner plays 2b to 3b.3 cold (rule 19). Not yet run on a real phone: 2a to 3b.3 and the minimap (phone perf meter `?perf=1` would show its cost on a real GPU).
+- Fresh-player test: owner plays 2b to 3c cold (rule 19). Not yet run on a real phone: 2a to 3c and the minimap (phone perf meter `?perf=1` would show its cost on a real GPU).
 - Readability: from above, the harvester reads as a pink box under a blue disc (dome), the mouth as a thin dark line, debris as small coloured squares; the art pass fixes it.
 - Phone portrait: the tie bar (2b) sits at the top centre and may touch the HUD rows; not checked by a screenshot this batch.
 - Laptop view shows the player about 27 px wide (`CONFIG.camera.viewHeight` 26); owner tweak if wanted.
 - Side views (E and W columns) of the goblins and cocolito show slightly more back than a true profile; the approved unicorn uses the same camera setup. Fix only if the owner asks (direction offsets in `plush_unicorn.render_dir`).
-- Not drawn yet: bounty board (box), trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.
+- Economy after 3c: 6th pen later than in 3b.3 (36 to 40+ bot minutes); watch at batch 4 tuning.
+- Not drawn yet: bounty board (box), trait marks as real icons, foal-ready mark, trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.
 - Content not yet designed (deferred, GDD 13): other unicorn types (5 per ring), the 25+ trait list (spice variants depend on it), Elder designs, audio details, the bog's toxic fog.
 - Not yet checked on a real phone: `art/felt-plush-chibi/plush_lighting_test.html`.

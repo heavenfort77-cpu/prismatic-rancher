@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.6, 2026-12-08 (batch 3b.3 built; stated assumptions 31 to 35 in section 14, prices in 26 tuned). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.7, 2026-12-08 (batch 3c built: breeding; stated assumptions 36 to 45 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -150,3 +150,13 @@ Art for the other unicorn types, the player and the props (after the loop is app
 33. (3b.3, stated) An open bounty lasts 480 s of play; its swatch blinks in the last 60 s (the tell); a filled or closed row stays empty 90 s, then opens a new colour. Play time only.
 34. (3b.3, stated) Every unicorn counts as wild-caught until breeding (3c), which must mark foals and keep them off the board.
 35. (3b.3, stated) Company notice on a hand-in, 3 s: "Bounty filled, payment sent! / The Company always pays its partners."
+36. (3c, stated) Breed clock, play time only: a breed pen holding two fed unicorns makes one foal every 300 s. Hungry or rattling pauses the clock (no reset); one unicorn alone never breeds (its clock is back to 0). Breeding while the game is closed waits for batch 4 (ADR 0002).
+37. (3c, stated) A foal goes to the first free pen slot (never the intake). With none free, its pen holds it (a small box in the middle of the pen; the bar on the pen panel turns full and yellow) and does not breed again until the foal moves into a slot that opens. Never lost.
+38. (3c, stated) Colour: one parent's, an even chance. Pink and rarer can fade one rarity step at the fade odds (black and bone-white share a step, so both fade to pink).
+39. (3c, stated) Size: one parent's, an even chance.
+40. (3c, stated) Traits: wild unicorns carry 0, 1 or 2 traits (55/33/12%); Glow is wild-only and bog-only in the prototype, a low chance. A foal inherits each parent trait at 50% (a trait both carry: 75%), each inherited trait can then fade (be lost) at the fade odds; at most 3 traits, extras dropped at random.
+41. (3c, stated) Generation: a wild catch is 0; a foal is the lower parent generation + 1, so crossing in a wild catch restores the line. Fade odds = 8% x the foal's generation, capped at 60%.
+42. (3c, stated) Placeholder trait effects (Heat, Hush, Fizz and Puff also carry the race stats later): Heat moves 10% faster, inside the 1.4x rarity cap; Hush makes the tie struggle drain 15% slower; Fizz brings tie gas jets sooner (gaps x0.8) and +1 Rainbow Fuel at harvest; Puff +2 Sparkle-Steaks; Spike +1 Horn-Shrapnel; Swirl drops its trail marks closer together (gap x0.6, a denser trail); Glow multiplies every harvest yield by 1.25, rounded up.
+43. (3c, stated) Pen panel, wordless: per row the colour swatch with its rarity pip, trait marks (one shape per family: Fizz circle, Heat triangle, Spike diamond, Swirl ring, Puff dot, Hush down-triangle, Glow star) and a generation badge on bred ones; a breed bar (grey when the pen cannot breed) and the next foal's fade odds as a percent beside a half-circle mark. The mode row shows Breed lit, Tap and Trim greyed until batch 4. The intake panel shows trait marks too.
+44. (3c, stated) Foals carry a bred mark: a white dot on the panel swatch (pens, intake, posts). No mark above the box in the world (no extra draw call until the art pass). The bounty board skips bred unicorns wherever they are (cart, intake, pens), so a bred match shows None here; an escaped foal recaught stays bred.
+45. (3c, stated) Save v9: every unicorn in the cart, posts, pens, intake and on the conveyor keeps its gene; pens keep breed clocks and held foals. v8 migrates: no traits, generation 0, wild, clocks at 0. A saved gene that does not make sense (stray bits, 4+ traits, bred at generation 0) is read as a plain wild unicorn.
