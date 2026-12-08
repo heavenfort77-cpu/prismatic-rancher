@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.7, 2026-12-08 (batch 3c built: breeding; stated assumptions 36 to 45 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.8, 2026-12-08 (batch 4a built: tap and trim pens; batch 4 split in section 12; stated assumptions 46 to 52 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -95,6 +95,7 @@ Box-and-shape art (the approved sprite only where it proves something), all sett
    - Feed: a free feed bin at the barn that refills slowly (stand-in for Cotton Candy Grass until crops in batch 4); the player carries feed to a pen with the action button.
    - Deep mud and waders now: toffee mud pools in the bog slow the player to a crawl; waders are the first upgrade at the counter.
 4. Sustain and crops: Toot Tap (pens and field), horn trim, candy crops, plots, wild patches, kettle (hand and worker), workers, away progress.
+   - Split (stated 2026-12-08, one scope per batch): 4a tap and trim pen modes; 4b Toot Tap in the field (bloated unicorns, balloon rocket, cork, fuel canister); 4c candy crops, plots and wild patches (Cotton Candy Grass replaces the feed bin); 4d candy kettle; 4e workers (goblin janitor); 4f away progress (ADR 0002, breeding included).
 5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
 
 ## 13. Deferred
@@ -160,3 +161,10 @@ Art for the other unicorn types, the player and the props (after the loop is app
 43. (3c, stated) Pen panel, wordless: per row the colour swatch with its rarity pip, trait marks (one shape per family: Fizz circle, Heat triangle, Spike diamond, Swirl ring, Puff dot, Hush down-triangle, Glow star) and a generation badge on bred ones; a breed bar (grey when the pen cannot breed) and the next foal's fade odds as a percent beside a half-circle mark. The mode row shows Breed lit, Tap and Trim greyed until batch 4. The intake panel shows trait marks too.
 44. (3c, stated) Foals carry a bred mark: a white dot on the panel swatch (pens, intake, posts). No mark above the box in the world (no extra draw call until the art pass). The bounty board skips bred unicorns wherever they are (cart, intake, pens), so a bred match shows None here; an escaped foal recaught stays bred.
 45. (3c, stated) Save v9: every unicorn in the cart, posts, pens, intake and on the conveyor keeps its gene; pens keep breed clocks and held foals. v8 migrates: no traits, generation 0, wild, clocks at 0. A saved gene that does not make sense (stray bits, 4+ traits, bred at generation 0) is read as a plain wild unicorn.
+46. (4a, stated) Tap pen: each fed unicorn fills the pen's tank with Rainbow Fuel, one drip per 120 s of play. A tank holds 10; a full tank stops the pen. One unicorn alone taps (unlike breeding).
+47. (4a, stated) Trim pen: each fed unicorn regrows its horn in 180 s of play; every grown horn drops Horn-Shrapnel in the pen's bin. A bin holds 6; a full bin stops the pen.
+48. (4a, stated) Per drip or horn: 1; 2 from blue to pink; 3 for black, bone-white, silver and gold. Fizz +1 Fuel per drip, Spike +1 Shrapnel per horn, a big type x2; other traits do nothing here. Placeholders, tuned when Fuel and Shrapnel get sinks.
+49. (4a, stated) Hungry or rattling pauses the clocks (no reset); an emptied slot's clock is 0; tap and trim pens never breed. Play time only; away progress comes in 4f.
+50. (4a, stated) Collect: at a tap or trim pen the panel's third row shows the tank or bin (a swatch in the resource colour with the amount) and Collect (tap or key 3). It banks straight into the resources, no debris (debris stays the pop's pay). An empty store shows Empty, greyed. Key 3 still does nothing at the intake and posts.
+51. (4a, stated) The mode switches any time at the pen panel: a switch banks what the store holds and restarts the tap or trim clocks; the breed clock keeps its time; a held foal stays held in any mode. The pen bar shows the slot nearest its next drip or horn (full and yellow while the store is full, grey while it cannot produce). No world mark for the tank or bin until the art pass (no extra draw call).
+52. (4a, stated) Save v10: stores and clocks are saved; v9 migrates with empty stores and clocks at 0. Bad saved values are clamped; a breed pen holds no store.
