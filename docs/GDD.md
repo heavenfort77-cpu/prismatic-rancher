@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.15, 2026-12-09 (worker roster: goblin janitor, machine, troll, orc; batch 4e built: the goblin janitor; stated assumptions 100 to 111 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.16, 2026-12-09 (batch 4f built: away progress; stated assumptions 112 to 118 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -101,6 +101,7 @@ Box-and-shape art (the approved sprite only where it proves something), all sett
    - 4c split (stated 2026-12-08, one scope per batch): 4c.1 crops held as counts, wild patches in the meadow and bog, plots west of the barn, Cotton Candy Grass as the only pen feed (the free bin refill goes); 4c.2 the non-bait crops' effects (Sprinkle Clover, Nougat Pumpkin, Soda Bean, Rock-Candy Carrot, Love-Heart Melon, Peppermint Leaf, Gobstopper Gourd, Popping Corn) and plots bought at the counter; 4c.3 the econ bot keeps pens (breed, tap, trim), feeds them grass and tends plots, then one econ run and tuning. Sweets and spices wait for the kettle (4d). 4c.1 built 2026-12-08; stated assumptions items 67 to 75. 4c.2 built 2026-12-08 (owner "go" on the design note); stated assumptions items 76 to 86. 4c.3 done 2026-12-08 (owner "gi", read as go); items 71 and 87 to 89.
    - 4d candy kettle built 2026-12-09 (owner "go"; design note stated in chat, not waited on); stated assumptions items 90 to 99. The kettle worker (item 9) is the machine (4g).
    - 4e goblin janitor built 2026-12-09 (owner "update and go" on the worker plan); stated assumptions items 100 to 111.
+   - 4f away progress built 2026-12-09 (owner "go on"; design note stated in chat, not waited on); stated assumptions items 112 to 118.
    - 4g, after 4f: the machine (tap pump, kettle stirrer), the troll (plots, posts) and the orc (post feeding, wild patches, escapees); item 100.
 5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
 
@@ -233,3 +234,10 @@ Art for the other unicorn types, the player and the props (after the loop is app
 109. (4e, stated) Save v16: the goblin's tier and snack time; it starts at the shed on load. v15 migrates with no goblin.
 110. (4e, stated) The econ bot does not hire the goblin: prices and tier speeds are untuned.
 111. (4e, stated) Feature switch `CONFIG.worker.enabled`; the goblin's treat giving has its own switch, `CONFIG.worker.treats`.
+112. (4f, stated 2026-12-09) Away time: on a load, the time since the save's timestamp; back in a tab or app that was hidden, the time since it hid. Capped at 8 h; a clock set backward gives 0, never negative (ADR 0002). It is applied once, then the game saves at once, so the same time is never counted twice.
+113. (4f, stated) Away runs gains only, in 1 s steps of the play rules: breed clocks (foals go to free slots, then are held, as in play), tap drips (up to the tank cap), horn growth (one held per unicorn), plot growth (a ripe crop waits) and wild patch regrowth. Treat charges are used as in play (Love-Heart Melon, Soda Bean, Rock-Candy Carrot).
+114. (4f, stated) Frozen while away: hunger (a fed pen keeps its food and works the whole time; a hungry or rattling pen stays so and makes nothing), escapes, bounties, the goblin (no chores; its snack and the 60 s horn wait count play time only), the harvester and the hunt.
+115. (4f, stated) Welcome-back card (Company notice voice, 5 s), shown after at least 60 s away when anything was gained: "The ranch kept busy while you were out!" and a line of what changed: foals, Rainbow Fuel dripped, horns grown, crops ripened (only the non-zero ones). Nothing gained: no card.
+116. (4f, stated) No save format change: every save since batch 1 carries its timestamp (ADR 0002). A save without one gets no away progress.
+117. (4f, stated) Economy with a full cap: away gains are bounded by the stores (a tap tank holds 10 drips, one horn per unicorn, foals up to the free slots and one held per pen, one ripe crop per plot, every wild patch ripe), so 8 h away is worth about one well-timed barn visit; measured: 8 h away on a full 6-pen ranch (2 breed, 2 tap, 2 trim pens, 2 grass plots sown) gave 2 foals (held), 20 Rainbow Fuel in the tanks, 4 grown horns and 2 ripe plots. The econ bot plays without breaks, so `econ-run` does not cover it.
+118. (4f, stated) Feature switch `CONFIG.away.enabled`.

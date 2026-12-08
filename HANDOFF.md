@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-09 (batch 4e built: goblin janitor; worker roster set in GDD 14 item 100; all local gates pass; next: 4f away progress, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-09 (batch 4f built: away progress; all local gates pass; next: 4g machine, troll and orc, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -8,7 +8,7 @@ Updated 2026-12-09 (batch 4e built: goblin janitor; worker roster set in GDD 14 
 3. Gates (Chrome at `/usr/bin/google-chrome`, run one at a time on the small machine; each prints a RESULT line):
    - `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`
    - `node tools/check-runtime.cjs dist/index.html out/runtime` (4 screen sizes)
-   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs`, `check-toot.cjs`, `check-trim.cjs`, `check-crops.cjs`, `check-treats.cjs`, `check-kettle.cjs`, `check-worker.cjs` (same argument; an optional second argument runs only the named tests)
+   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs`, `check-toot.cjs`, `check-trim.cjs`, `check-crops.cjs`, `check-treats.cjs`, `check-kettle.cjs`, `check-worker.cjs`, `check-away.cjs` (same argument; an optional second argument runs only the named tests)
    - Every check reads the current save version from `tools/expect.cjs` (SAVE_V): bump it once per save format change.
    - `node tools/check-layout.cjs dist/index.html` (pen, tap pen, counter, board and plot panels at 3 screen sizes; touch buttons and minimap at 2 phone sizes: in view, no overlap)
    - Timing proof (optional): `PR_THROTTLE=6 node tools/check-barn.cjs dist/index.html` slows the page CPU 6x
@@ -22,13 +22,33 @@ Updated 2026-12-09 (batch 4e built: goblin janitor; worker roster set in GDD 14 
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 4e pushed to main 2026-12-09 (game af7f7b0, checks 9627df1, docs in the commits after; backup point 8634fe9 before it). Batch 4d pushed to main 2026-12-09 (game c1c6c50, checks f7206f9, docs in the commits after; backup point 2288278 before it). Batch 4c.3 pushed to main 2026-12-09 (game e2e7bbb, checks 89d8855, docs in the commit after; backup point 62c02e0 before it). Batch 4c.2 pushed to main 2026-12-08 (game 3914327, checks 64bbf0f, docs in the commits after; backup point 80d971e before it). Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796766682-a2f4 = Batch 4e at af7f7b0.
+- Code: Batch 4f pushed to main 2026-12-09 (game e9c74ec, checks 2dfa2e4, docs in the commit after; backup point 2291b77 before it). Batch 4e pushed to main 2026-12-09 (game af7f7b0, checks 9627df1, docs in the commits after; backup point 8634fe9 before it). Batch 4d pushed to main 2026-12-09 (game c1c6c50, checks f7206f9, docs in the commits after; backup point 2288278 before it). Batch 4c.3 pushed to main 2026-12-09 (game e2e7bbb, checks 89d8855, docs in the commit after; backup point 62c02e0 before it). Batch 4c.2 pushed to main 2026-12-08 (game 3914327, checks 64bbf0f, docs in the commits after; backup point 80d971e before it). Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796770504-b181 = Batch 4f at e9c74ec.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: 4f (brief under `## Next`), 4g and batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
+- Next: 4g (brief under `## Next`), then batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
+
+## Batch 4f (away progress), 2026-12-09
+Owner "go on" 2026-12-09 06:07; design note stated in chat, not waited on (GDD 14 items 112 to 118, ADR 0002). Built: new `src/away.js`. On a load the time since the save's `savedAt`, and back in a page that was hidden the time since it hid (`backFromAway` in main.js on visibilitychange), runs the barn on: `runAway(secs)` caps at 8 h (the one place the cap is applied; `awaySeconds` gives 0 for a backward clock or no timestamp) and steps `stepBreed`, `stepSustain` and the new `growCrops` (plot growth and patch regrowth, split out of `stepCrops`) in 1 s steps. Hunger is not stepped, so fed pens work the whole time and hungry pens make nothing; escapes, bounties, the goblin, the harvester and the hunt are frozen. The game saves at once after an away run (`saveGame()` in startRun, whose save parameter hides `save()`), so time is never counted twice. Welcome-back card in the notice slot (Company line plus the non-zero counts: foals, fuel dripped, horns grown, crops ripe), 5 s, only after 60 s+ away with a gain. New counters `breed.made`, `crops.ripened`. Switch `CONFIG.away.enabled`. No save format change (SAVE_V stays 16). Event 'away' added.
+Cost: `runAway(28800)` on a full 6-pen ranch takes 19.5 to 25.7 ms (92.5 ms at 6x CPU throttle; /tmp probe, local), once per load or return.
+Full cap measured: 8 h away on a full 6-pen ranch (2 breed, 2 tap, 2 trim, 2 grass plots sown) gave 2 foals (held), 20 Rainbow Fuel in the tanks, 4 grown horns, 2 ripe plots: bounded by the stores, about one barn visit's worth (GDD 14 item 117). `econ-run` not run (the econ bot plays without breaks; no price or yield changed).
+Fixed in this batch (found by the first full run, out/4f-run1.log): mutations 11 of 13. away-uncapped missed because the cap was applied twice (awaySeconds and runAway): now only in runAway. load-not-saved missed because a gain also sets dirty flags that save on the first tick: a test now checks that an away run with nothing gained still saves a fresh timestamp.
+
+Gates, final 4f build (one full run on the final bundle, out/4f-final.log, local):
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 36 files, 0 fails, 0 warns / PASS, 286 HOT functions |
+| Runtime, 4 sizes | PASS 4 of 4 |
+| Hunt / barn / feed / shop / bounty / breed / sustain / toot / trim / crops / treats / kettle / worker | PASS 45 of 45 / 48 of 48 / 34 of 34 / 30 of 30 / 26 of 26 / 53 of 53 / 31 of 31 / 33 of 33 / 46 of 46 / 47 of 47 / 60 of 60 / 38 of 38 / 46 of 46 |
+| Away (new, `check-away.cjs`): 10 min tap pen 5 drips, card text, saved at once, card closes after 5 s; 20 h capped at 8 h, tank 10; 2 foals into free slots, melon foal in 150 s and charge used, one held foal per full pen; one horn each; 2 grass plots ripe, patch regrown, card text; hungry pen frozen, fed pen keeps food and works, goblin frozen, bounty frozen; backward clock, no timestamp, 30 s (drip, no card), nothing to gain (no card, still saved); hidden 15 min then back (900 s, 7 drips), saved, reload adds nothing; monitor | PASS 27 of 27 |
+| Layout | PASS 26 of 26 |
+| Minimap | PASS 18 of 18 at laptop and phone landscape |
+| Context map | PASS 15 of 15 |
+| Mutation checks (`tools/mutations-4f.json`) | 13 of 13 caught |
+| Bot perf | PASS: hub calls 46 tris 108,704; yard calls 44 tris 107,876; heavy (bog) calls 30 tris 104,096 (unchanged: no new mesh); programs 2, 0 new in play; geometries 57; heap -0.04 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated |
+Bundle md5 82f0abbada38574dfc2cc790596bf2b8.
 
 ## Batch 4e (goblin janitor), 2026-12-09
 Owner "update and go" 2026-12-09 05:09 on the worker plan (chat 00:55): roster set (GDD 7, 8, 12, 14 item 100): goblin janitor (pens), machine (tap pump, kettle stirrer; Fuel), troll (plots, posts; Steaks), orc (hungry posts, wild patches, escapees; Shrapnel); machine, troll and orc are batch 4g after 4f. Debris sweeping given to no worker (GDD 7: never the harvester) until the owner says. Design note stated in chat, not waited on (GDD 14 items 101 to 111).
@@ -224,6 +244,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-09 06:07: "go on" after 4e: 4f built with its design note stated, not waited on (GDD 14 items 112 to 118).
 - 2026-12-09 05:09: "update and go" on the worker plan (chat 00:55): roster goblin (pens), machine (Fuel; tap pump, kettle stirrer), troll (Steaks; plots, posts), orc (Shrapnel; hungry posts, wild patches, escapees); machine priced in Fuel and orc in Shrapnel accepted (gives the piling resources a sink); 4e built with its design note stated, not waited on; machine, troll and orc as batch 4g after 4f (stated).
 - 2026-12-09 00:21: "go" after 4c.3: 4d built with its design note stated, not waited on (GDD 14 items 90 to 99).
 - 2026-12-08 23:17: "gi" after 4c.2, read as "go": 4c.3 (stated).
@@ -254,8 +275,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used for batch 1). Needs a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
 - First: fixes from the owner's play report, when it comes.
-- Batch 4f brief (GDD 12, ADR 0002): away progress. Breeding, tap fuel, horn regrowth and crop growth continue while the game is closed, up to about 8 h, gains only; whether hunger, escapes and goblin chores run while away is for its design note (ADR 0002: gains only). Read: this file, GDD 7 (away progress), 12, 14 items 36, 46, 60, 71, 109, `src/save.js`, `src/breed.js`, `src/sustain.js`, `src/crops.js`.
-- Then 4g: the machine (tap pump, kettle stirrer; Fuel), the troll (plots, fetch from posts; Steaks) and the orc (hungry posts, wild patches, escapees; Shrapnel), GDD 14 item 100. Design note first.
+- Batch 4g brief (GDD 7 workers, 14 items 4, 9, 100 to 111): the machine (tap pump banks tap tanks, kettle stirrer mixes average bait; bought and run on Rainbow Fuel), the troll (tends plots, fetches from pickup posts with a cart, not slowed by toffee mud; Sparkle-Steaks) and the orc (feeds hungry posts, picks ripe wild patches in unlocked rings, recatches escapees; Horn-Shrapnel); they unlock after the bog (item 4). Design note first (stated); likely a split 4g.1 machine, 4g.2 troll, 4g.3 orc, one scope each. Read: this file, GDD 7, 14 items 100 to 118, `src/worker.js` (goblin pattern), `src/kettle.js`, `src/sustain.js`, `src/crops.js`, `src/posts.js`.
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
@@ -272,6 +292,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 - Economy after 3c: 6th pen later than in 3b.3 (36 to 40+ bot minutes); watch at batch 4 tuning. Tap and trim rates (4a) untuned until Fuel and Shrapnel sinks exist.
 - Long frame in the 4a bot perf run (333 ms, no event before it): none in 4b or 4b.1. Event names now complete, so a future one names its cause.
 - Readability (4b.1): a grown horn on a gold unicorn reads only by its size (same gold); the trim hop barely shows from the top-down camera (`out/shot-trim-pair.png`, local). Colour is `CONFIG.sustain.hornColor`; the art pass makes the real gag.
+- 4f: away runs only on a load or a return to a hidden page; the cap and the 60 s card threshold are untuned. The ADR's economy test with a full cap is a measurement (GDD 14 item 117), not an econ-run.
 - 4e: the goblin has no world job marker and walks through the player and props (placeholder box); its prices, tier speeds and the 60 s trim wait are untuned (the econ bot does not hire). Debris sweeping is no worker's job unless the owner says otherwise.
 - Plots are not on the minimap; wild patches neither (4c.1).
 - 4d: bait grades and boosts untuned (no baiting bot); the bag's spice and grade show only on the kettle panel; no kettle on the minimap.
