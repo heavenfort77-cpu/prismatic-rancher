@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.5, 2026-12-08 (batch 3b.2 built; stated assumptions 25 to 30 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.6, 2026-12-08 (batch 3b.3 built; stated assumptions 31 to 35 in section 14, prices in 26 tuned). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
