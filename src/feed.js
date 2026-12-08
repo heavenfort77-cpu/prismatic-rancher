@@ -156,7 +156,12 @@ function atBin(pl) {
 // The hunger unit of the open panel, or -1 (the intake never gets hungry).
 // HOT
 function openUnit() {
-  const o = ranch.open;
+  return unitOf(ranch.open);
+}
+
+// The hunger unit of panel code o (a pen or a post), or -1. 4e: the goblin gives treats by pen.
+// HOT
+function unitOf(o) {
   if (o < 0 || o === INTAKE || o >= SHOP) return -1;
   return o < INTAKE ? o : P.max + o - POST0;
 }
@@ -178,7 +183,7 @@ function canAct(pl) {
 export function treatFor(o) {
   if (!TR.enabled || o < 0) return -1;
   if (o === INTAKE) return TR.corn;
-  const u = o < INTAKE || (o > INTAKE && o < SHOP) ? openUnit() : -1;
+  const u = o < INTAKE || (o > INTAKE && o < SHOP) ? unitOf(o) : -1;
   if (u < 0) return -1;
   if (F.enabled && feed.phase[u] !== FED) return TR.pumpkin;
   if (o > INTAKE) return -1;
@@ -193,13 +198,13 @@ export function canGive(o) {
   const c = treatFor(o);
   if (c < 0 || crops.store[c] <= 0) return false;
   if (c === TR.corn) return treats.corn === 0;
-  if (c === TR.pumpkin) return feed.hungry[openUnit()] > 0;
+  if (c === TR.pumpkin) return feed.hungry[unitOf(o)] > 0;
   if (c === TR.melon) return treats.melon[o] + TR.melonFoals <= TR.melonMax;
   if (c === TR.soda) return treats.soda[o] + TR.sodaDrips <= TR.sodaMax;
   return treats.carrot[o] + TR.carrotHorns <= TR.carrotMax;
 }
 
-// Gives the open panel's treat (key 4 or its button). A pumpkin sends a hungry or rattling pen
+// Gives panel o's treat (key 4 or its button; 4e: the goblin passes a pen index). A pumpkin sends a hungry or rattling pen
 // or post back to the start of its hungry time (not feed: it still produces nothing).
 export function giveTreat(o) {
   if (!canGive(o)) return false;
@@ -209,7 +214,7 @@ export function giveTreat(o) {
   crops.dirty = true;
   if (c === TR.corn) treats.corn = 1;
   else if (c === TR.pumpkin) {
-    const u = openUnit();
+    const u = unitOf(o);
     feed.hungry[u] = 0;
     setPhase(u, HUNGRY);
     feed.version++;

@@ -5,7 +5,8 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, PLOT0 } from './ranch.js';
+import { worker, TIERS, nextPrice, canSnack } from './worker.js';
 import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
@@ -29,6 +30,10 @@ const PEN_HEAD = [];
 const POST_HEAD = [];
 // Plot panel heads and crop counts (4c.1), built once at boot (counts past COUNT_MAX show as COUNT_MAX+).
 const PLOT_HEAD = [];
+// Goblin shed panel heads (4e): unhired, then per tier.
+const GOBLIN_HEAD = [];
+const GOBLIN_NOTICE = ['noticeGoblin', 'noticeGoblinTier'];
+const GOURD = CONFIG.treats.gourd;
 const COUNT_TEXT = [];
 const COUNT_MAX = 999;
 const CROP_NAMES = CONFIG.text.cropNames;
@@ -38,7 +43,7 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -58,6 +63,8 @@ export function makeRanchHud(dom) {
   PEN_HEAD.push(t('intake'));
   for (let i = 0; i < POST_COUNT; i++) POST_HEAD.push(t('post') + ' ' + (i + 1));
   for (let i = 0; i < CONFIG.crops.plotsMax; i++) PLOT_HEAD.push(t('plot') + ' ' + (i + 1));
+  GOBLIN_HEAD.push(t('goblin'));
+  for (let i = 1; i <= TIERS; i++) GOBLIN_HEAD.push(t('goblin') + ' T' + i);
   for (let n = 0; n <= COUNT_MAX; n++) COUNT_TEXT.push(String(n));
   COUNT_TEXT.push(COUNT_MAX + '+');
   if (CROP_NAMES.length !== CONFIG.crops.kind.length) throw new Error('cropNames needs one name per crop');
@@ -117,7 +124,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -151,10 +158,12 @@ function drawRanchHud() {
   shown.crops = crops.version;
   shown.treats = treats.version;
   shown.kettle = kettle.version;
+  shown.worker = worker.version;
   shown.feedV = feed.version;
   shown.bar = -1;
-  show(el.notice, shop.notice >= 0 || bounty.notice);
+  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
+  else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));
   else if (bounty.notice) setText(el.notice, t('noticeBounty'));
   setText(el.fuel, String(ranch.res[FUEL]));
   setText(el.steaks, String(ranch.res[STEAKS]));
@@ -169,13 +178,14 @@ function drawRanchHud() {
   show(el.charge, false);
   if (treat >= 0) drawTreat(ranch.open, treat);
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
-  show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0);
+  show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0 || (ranch.open === WORKER && worker.snack > 0));
   if (ranch.open > INTAKE) for (let k = 0; k < 2; k++) {
     show(el.traits[k], false);
     show(el.gens[k], false);
   }
   if (ranch.open >= PLOT0) drawPlotPanel(ranch.open - PLOT0);
   else if (ranch.open === KETTLE) drawKettlePanel();
+  else if (ranch.open === WORKER) drawWorkerPanel();
   else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -239,6 +249,29 @@ function drawKettlePanel() {
   setText(sw, STORE_TEXT[hunt.bait]);
   setText(el.harvest[2], t(hunt.bait > 0 && !sameRecipe() && kettle.sweet >= 0 ? 'swap' : 'mix'));
   el.harvest[2].classList.toggle('is-off', !canMix());
+  setText(el.fade, '');
+}
+
+// The goblin shed (4e): row 1 the next hire or tier-up price (Sparkle-Steaks swatch) and Hire,
+// Tier up or Max (key 1); row 2 the Gobstopper Gourd count and Snack (key 2), greyed when it
+// cannot be given; the bar row (shown while a snack works) the snack time left.
+// HOT
+function drawWorkerPanel() {
+  setText(el.head, GOBLIN_HEAD[worker.tier]);
+  const cost = nextPrice();
+  const sw = el.swatches[0];
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.classList.toggle('is-empty', cost < 0);
+  sw.style.setProperty('--c', CONFIG.colors.debrisPay[CONFIG.worker.priceKind]);
+  setText(sw, cost < 0 ? '' : String(cost));
+  setText(el.harvest[0], t(cost < 0 ? 'maxed' : worker.tier === 0 ? 'hire' : 'tierUp'));
+  el.harvest[0].classList.toggle('is-off', cost < 0 || ranch.res[CONFIG.worker.priceKind] < cost);
+  const g = el.swatches[1];
+  g.classList.remove('is-empty', 'is-big', 'is-ending', 'is-bred');
+  g.style.setProperty('--c', CONFIG.crops.color[GOURD]);
+  setText(g, COUNT_TEXT[Math.min(COUNT_MAX + 1, crops.store[GOURD])]);
+  setText(el.harvest[1], t('snack'));
+  el.harvest[1].classList.toggle('is-off', !canSnack());
   setText(el.fade, '');
 }
 
@@ -413,10 +446,13 @@ function drawGene(k, c, g) {
 // HOT
 function drawBreedBar() {
   const p = ranch.open;
-  if (p < 0 || (p >= INTAKE && p < PLOT0)) return;
+  if (p < 0 || (p >= INTAKE && p < PLOT0 && p !== WORKER)) return;
   let state = 0;
   let m = 0;
-  if (p >= PLOT0) {
+  if (p === WORKER) {
+    state = worker.snack > 0 ? 1 : 0;
+    m = Math.round(Math.min(1, worker.snack / CONFIG.worker.snackTime) * 100);
+  } else if (p >= PLOT0) {
     const k = p - PLOT0;
     const c = crops.plotCrop[k];
     state = c < 0 ? 0 : ripe(k) ? 2 : 1;

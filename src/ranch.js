@@ -17,7 +17,7 @@ const P = CONFIG.pens;
 const I = CONFIG.intake;
 const MAXS = P.max * P.slots;
 const ALL = MAXS + I.slots;
-// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, PLOT0 + k = plot k (4c.1).
+// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, KETTLE, WORKER (4e), PLOT0 + k = plot k (4c.1).
 export const INTAKE = P.max;
 export const POST0 = P.max + 1;
 // The counter panel (3b.2), after the posts.
@@ -26,8 +26,10 @@ export const SHOP = POST0 + CONFIG.posts.list.length / 2;
 export const BOARD = SHOP + 1;
 // The candy kettle panel (4d), between the board and the plots.
 export const KETTLE = BOARD + 1;
+// The goblin shed panel (4e), between the kettle and the plots.
+export const WORKER = KETTLE + 1;
 // Plot panels (4c.1): PLOT0 + k = plot k.
-export const PLOT0 = KETTLE + 1;
+export const PLOT0 = WORKER + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;

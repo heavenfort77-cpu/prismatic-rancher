@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 14 are migrated, unknown versions start fresh (15: batch 4d).
-    version: 15,
+    // Save format version; versions 1 to 15 are migrated, unknown versions start fresh (16: batch 4e).
+    version: 16,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -376,6 +376,51 @@ export const CONFIG = Object.freeze({
     gradeBoost: Object.freeze([1, 2, 4]),
     // Chance a new wild unicorn gets the dropped portion's spice trait, by grade (never past 3 traits). Placeholders (4d).
     gradeTrait: Object.freeze([0, 0.25, 0.5]),
+  }),
+
+  worker: Object.freeze({
+    // Feature switch: the goblin janitor (batch 4e; owner 2026-12-09 "update and go"; GDD 14 items 100 to 111).
+    enabled: true,
+    // Switch: the goblin gives treats (Nougat Pumpkin to a rattling pen with an empty bin, a fed pen's mode treat at 0 charges).
+    treats: true,
+    // Goblin shed position, x (east of the kettle; placeholder box until the art pass).
+    x: 12.5,
+    // Goblin shed position, z.
+    z: 6,
+    // The shed panel opens within this distance.
+    radius: 1.8,
+    // Shed box size: width, height, depth.
+    size: Object.freeze([1.6, 1.6, 1.2]),
+    // Where the goblin waits, south of the shed.
+    homeX: 12.5,
+    homeZ: 7.4,
+    // Lane the goblin walks between far spots (clear of the counter, kettle and barn), z.
+    laneZ: 8,
+    // Spots more than this far apart in x are reached by the lane.
+    laneFar: 2.5,
+    // Distance at which a spot counts as reached.
+    reach: 0.25,
+    // Where the goblin stands at the feed bin: this far south of the bin.
+    binOut: 1.2,
+    // Hire and tier-up prices, Sparkle-Steaks (resource kind 1); placeholders, untuned (the econ bot does not hire).
+    priceKind: 1,
+    prices: Object.freeze([150, 150, 250, 400]),
+    // Per tier T1 to T4: walk speed in m/s.
+    speed: Object.freeze([2.6, 3.2, 3.8, 4.5]),
+    // Per tier: seconds a job takes on the spot.
+    work: Object.freeze([1.6, 1.3, 1.0, 0.7]),
+    // Per tier: box height in m (box width is boxWidth).
+    height: Object.freeze([0.9, 1.05, 1.2, 1.4]),
+    boxWidth: 0.7,
+    // Per tier: box colour, darker each tier (the menace is for the art pass).
+    colors: Object.freeze(['#7fbf4d', '#5f9e3a', '#457a2c', '#2f5a20']),
+    // Seconds a grown horn waits before the goblin trims it (the x1.5 hand trim stays the player's first).
+    trimWait: 60,
+    // Gobstopper Gourd snack: speed multiplier (walk and work) and play seconds it lasts.
+    snackMult: 1.5,
+    snackTime: 90,
+    // Seconds the Company notice card stays up after a hire or tier-up.
+    noticeTime: 4,
   }),
 
   kettle: Object.freeze({
@@ -910,6 +955,8 @@ export const CONFIG = Object.freeze({
     cocolito: '#5a3424',
     // Candy kettle box (4d placeholder until the art pass).
     kettle: '#b07cc6',
+    // Goblin shed box (4e placeholder until the art pass).
+    shed: '#8a6a4a',
     // The bounty board box (3b.3).
     board: '#b98a52',
     // Feed bin, hungry marker and rattling marker (3b.1).
@@ -1118,6 +1165,14 @@ export const CONFIG = Object.freeze({
     noticePen: 'More pens, more friends!\nEvery one a future steak.',
     noticeBelt: 'Twice the riders, half the waiting!\nOur harvester loves a crowd.',
     noticePlot: 'More soil, more sugar!\nA well-fed herd pops bigger.',
+    // Goblin shed panel (4e): head with the tier added, hire, tier up, snack (a Gobstopper Gourd).
+    goblin: 'Goblin',
+    hire: 'Hire',
+    tierUp: 'Tier up',
+    snack: 'Snack',
+    // Company notice cards (4e, tone brief voice): hire and tier up.
+    noticeGoblin: 'A janitor for every ranch!\nHe works for gourds and asks no questions.',
+    noticeGoblinTier: 'Bigger brush, longer teeth!\nThe Company rewards loyal staff.',
     // Kettle panel (4d): head, no sweet or spice chosen, mix, swap (tips the bag's other recipe).
     kettle: 'Kettle',
     noSweet: 'No sweet',

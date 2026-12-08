@@ -40,6 +40,8 @@ export const sustain = {
   sweepPen: -1, sweepT: 0, mark: 0,
   // Horns grown, hand trims, trims in the sweet zone, the last trim's pay and slot (test hook).
   grown: 0, trims: 0, hits: 0, lastPay: 0, lastSlot: -1,
+  // 4e: horns the goblin trimmed (plain pay).
+  workerTrims: 0,
   // Seconds left of each slot's hop (the placeholder trim gag).
   hop: new Float32Array(PS),
   // Bumped when the grown horns change (the horn mesh redraws only then or while hopping).
@@ -117,7 +119,7 @@ export function resetSustain(save) {
     if (ok && ranch.mode[p] === TRIM) oldBin += Math.max(0, Math.min(S.oldBinCap, Math.floor(n)));
     sustain.lastMode[p] = ranch.mode[p];
   }
-  sustain.made = sustain.collected = sustain.grown = sustain.trims = sustain.hits = sustain.lastPay = 0;
+  sustain.made = sustain.collected = sustain.grown = sustain.trims = sustain.workerTrims = sustain.hits = sustain.lastPay = 0;
   sustain.lastSlot = sustain.sweepPen = -1;
   sustain.sweepT = sustain.mark = 0;
   sustain.dirty = false;
@@ -295,23 +297,39 @@ function trimTap(p) {
   for (let k = P.slots - 1; k >= 0; k--) if (sustain.horn[p * P.slots + k]) i = p * P.slots + k;
   if (i < 0) return false;
   const hit = sustain.mark >= S.zoneFrom && sustain.mark <= S.zoneTo;
-  const n = Math.round(amountOf(i, TRIM) * (hit ? S.hitMult : 1));
+  trimSlot(i, hit ? S.hitMult : 1);
+  sustain.trims++;
+  if (hit) sustain.hits++;
+  sustain.sweepT = sustain.mark = 0;
+  return true;
+}
+
+// 4e: the goblin janitor trims slot i's grown horn at the plain amount (GDD 14 item 104); the
+// player's sweep is left alone. False when the slot holds no horn in an owned trim pen.
+export function workerTrim(i) {
+  const p = (i / P.slots) | 0;
+  if (!S.enabled || p >= ranch.pens || ranch.mode[p] !== TRIM || !sustain.horn[i]) return false;
+  trimSlot(i, 1);
+  sustain.workerTrims++;
+  return true;
+}
+
+// Trims slot i's grown horn: pays amountOf x mult (rounded half up), banked straight into
+// Horn-Shrapnel; the box hops and a chip flies.
+function trimSlot(i, mult) {
+  const n = Math.round(amountOf(i, TRIM) * mult);
   sustain.horn[i] = 0;
   sustain.clock[i] = 0;
   bankResource(SHRAP, n);
-  sustain.trims++;
-  if (hit) sustain.hits++;
   sustain.lastPay = n;
   sustain.lastSlot = i;
   sustain.collected += n;
-  sustain.sweepT = sustain.mark = 0;
   sustain.hop[i] = S.hopTime;
   launchChip(i);
   sustain.dirty = true;
   sustain.version++;
   sustain.hornVersion++;
   markEvent('trim');
-  return true;
 }
 
 // A chip from the pool (the oldest when all fly) leaves slot i's horn tip, forward and up.
@@ -482,7 +500,7 @@ export function sustainInfo() {
   for (let i = 0; i < PS; i++) if (sustain.hop[i] > 0) hops++;
   return {
     clock: Array.from(sustain.clock), store: Array.from(sustain.store), horn: Array.from(sustain.horn), made: sustain.made, collected: sustain.collected,
-    grown: sustain.grown, trims: sustain.trims, hits: sustain.hits, lastPay: sustain.lastPay, lastSlot: sustain.lastSlot,
+    grown: sustain.grown, trims: sustain.trims, workerTrims: sustain.workerTrims, hits: sustain.hits, lastPay: sustain.lastPay, lastSlot: sustain.lastSlot,
     sweepPen: sustain.sweepPen, mark: sustain.mark, chips, hops, meshVisible: !!(horns && horns.visible),
   };
 }
