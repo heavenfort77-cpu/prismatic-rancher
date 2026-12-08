@@ -30,6 +30,8 @@ export const hunt = {
   corks: 0, canisters: 0, canisterFuel: 0, corked: 0, canistersBanked: 0,
   // 4c.2: Peppermint Leaves eaten in the field (each refills one knockdown pip).
   leaves: 0,
+  // 4d: the bait bag's recipe: lured colour and spice trait (-1 none) and grade (0 plain, 1 average, 2 strong).
+  baitColor: -1, baitTrait: -1, baitGrade: 0,
 };
 export const violations = [];
 let cartMesh = null;
@@ -53,6 +55,14 @@ export function resetHunt(save) {
   // Placed clamps are not saved: every clamp is back in hand after a load (2b assumption).
   hunt.clamps = CONFIG.clamp.count;
   hunt.bait = Number.isInteger(s.bait) ? Math.max(0, Math.min(CONFIG.bait.stack, s.bait)) : CONFIG.bait.stack;
+  // 4d: the bag's recipe (a save from before 4d holds plain bait). Bad values: plain.
+  const g = s.baitGrade;
+  const c = s.baitColor;
+  const t = s.baitTrait;
+  const ok = (g === 1 || g === 2) && Number.isInteger(c) && c >= 0 && c < CONFIG.rarity.colors.length && Number.isInteger(t) && t >= -1 && t < CONFIG.kettle.spiceTrait.length;
+  hunt.baitGrade = ok ? g : 0;
+  hunt.baitColor = ok ? c : -1;
+  hunt.baitTrait = ok ? t : -1;
   hunt.pips = Number.isInteger(s.pips) ? Math.max(1, Math.min(CONFIG.pips.count, s.pips)) : CONFIG.pips.count;
   hunt.corks = Number.isInteger(s.corks) ? Math.max(0, Math.min(TT.corks, s.corks)) : TT.corks;
   // Canisters are not tied to cart slots (a catch can be dropped at a post, its canister rides on).
@@ -70,7 +80,7 @@ export function huntSave() {
   const cart = [];
   for (let i = 0; i < hunt.cartCount; i++) cart.push({ color: hunt.cartColor[i], big: hunt.cartBig[i] === 1, gene: hunt.cartGene[i] });
   return { nets: hunt.nets, cart, delivered: Array.from(hunt.delivered), bigDelivered: hunt.bigDelivered, bait: hunt.bait, pips: hunt.pips,
-    corks: hunt.corks, canisters: hunt.canisters, canisterFuel: hunt.canisterFuel };
+    baitColor: hunt.baitColor, baitTrait: hunt.baitTrait, baitGrade: hunt.baitGrade, corks: hunt.corks, canisters: hunt.canisters, canisterFuel: hunt.canisterFuel };
 }
 
 function pushCart(color, big, gene) {
@@ -178,7 +188,7 @@ function useBait(pl, thrown) {
   if (hunt.bait <= 0) return;
   const dx = -Math.sin(pl.facing);
   const dz = -Math.cos(pl.facing);
-  const ok = thrown ? throwBait(pl.x, pl.z, dx, dz) : dropBait(pl.x, pl.z, CONFIG.bait.stackColor);
+  const ok = thrown ? throwBait(pl.x, pl.z, dx, dz) : dropBait(pl.x, pl.z, hunt.baitColor, hunt.baitTrait, hunt.baitGrade);
   if (ok) hunt.bait--;
 }
 
@@ -295,8 +305,8 @@ export function takeCartColor(c) {
 }
 
 // At the barn: unload the cart into free pen slots, then the intake (a catch that does not
-// fit either stays in the cart), refill nets and pips, restock bait (placeholder for the kettle) and bring
-// clamps home. Returns true when anything changed.
+// fit either stays in the cart), refill nets and pips and bring clamps home (4d: bait is no
+// longer restocked here; it comes from the kettle). Returns true when anything changed.
 export function deliverAtBarn() {
   let changed = unloadIntoPens();
   // 4b: fuel canisters bank as Rainbow Fuel at the barn (whether or not their unicorns fit).
@@ -311,8 +321,7 @@ export function deliverAtBarn() {
   if (refill()) changed = true;
   hunt.clamps += recallClamps();
   const clamps = CONFIG.clamp.count - clampsHolding();
-  if (hunt.bait !== CONFIG.bait.stack || hunt.clamps !== clamps) changed = true;
-  hunt.bait = CONFIG.bait.stack;
+  if (hunt.clamps !== clamps) changed = true;
   return changed;
 }
 
@@ -369,6 +378,7 @@ export function checkInvariants(pl) {
   if (!k.holdOk) violations.push('held unicorn not at its clamp');
   if (hunt.pips < 1 || hunt.pips > CONFIG.pips.count) violations.push('pips ' + hunt.pips);
   if (hunt.bait < 0 || hunt.bait > CONFIG.bait.stack) violations.push('bait ' + hunt.bait);
+  if (hunt.baitGrade === 0 ? hunt.baitColor !== -1 || hunt.baitTrait !== -1 : hunt.baitColor < 0) violations.push('bait recipe ' + hunt.baitColor + '/' + hunt.baitTrait + '/' + hunt.baitGrade);
   if (hunt.corks < 0 || hunt.corks > TT.corks) violations.push('corks ' + hunt.corks);
   if (hunt.canisters < 0 || hunt.canisterFuel < hunt.canisters * TT.canister || hunt.canisterFuel > hunt.canisters * TT.canister * 2) violations.push('canisters ' + hunt.canisters + ' fuel ' + hunt.canisterFuel);
   for (const u of pool) {

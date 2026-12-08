@@ -5,7 +5,8 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, PLOT0 } from './ranch.js';
+import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
 import { harv, IDLE, TAP, beltFull } from './harvester.js';
@@ -37,7 +38,7 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -116,7 +117,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -149,6 +150,7 @@ function drawRanchHud() {
   shown.kept = sustain.version;
   shown.crops = crops.version;
   shown.treats = treats.version;
+  shown.kettle = kettle.version;
   shown.feedV = feed.version;
   shown.bar = -1;
   show(el.notice, shop.notice >= 0 || bounty.notice);
@@ -161,7 +163,7 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
   show(el.row3, ranch.open === SHOP || treat >= 0);
   show(el.charge, false);
@@ -173,6 +175,7 @@ function drawRanchHud() {
     show(el.gens[k], false);
   }
   if (ranch.open >= PLOT0) drawPlotPanel(ranch.open - PLOT0);
+  else if (ranch.open === KETTLE) drawKettlePanel();
   else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -220,6 +223,35 @@ function drawTreat(o, c) {
   setText(el.harvest[3], t(c === TR.corn ? (treats.corn ? 'loaded' : 'load') : 'give'));
   shown.give = canGive(o);
   el.harvest[3].classList.toggle('is-off', !shown.give);
+}
+
+// The kettle (4d): row 1 the sweet (colour, count held, name; key 1 cycles), row 2 the spice
+// (or No spice; key 2), row 3 the bait bag (recipe colour, portions) and Mix or Swap (key 3,
+// the sweep), greyed when no mix can be made.
+// HOT
+function drawKettlePanel() {
+  setText(el.head, t('kettle'));
+  drawChoice(0, kettle.sweet, 'noSweet');
+  drawChoice(1, kettle.spice, 'noSpice');
+  const sw = el.swatches[2];
+  sw.classList.remove('is-empty', 'is-big', 'is-ending', 'is-bred');
+  sw.style.setProperty('--c', hunt.baitColor >= 0 ? CONFIG.rarity.colors[hunt.baitColor] : CONFIG.colors.bait);
+  setText(sw, STORE_TEXT[hunt.bait]);
+  setText(el.harvest[2], t(hunt.bait > 0 && !sameRecipe() && kettle.sweet >= 0 ? 'swap' : 'mix'));
+  el.harvest[2].classList.toggle('is-off', !canMix());
+  setText(el.fade, '');
+}
+
+// A kettle choice row: the crop's colour and count, and its name (or the none label).
+// HOT
+function drawChoice(k, c, none) {
+  const sw = el.swatches[k];
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.classList.toggle('is-empty', c < 0);
+  if (c >= 0) sw.style.setProperty('--c', CONFIG.crops.color[c]);
+  setText(sw, c >= 0 ? COUNT_TEXT[Math.min(COUNT_MAX + 1, crops.store[c])] : '');
+  setText(el.harvest[k], c >= 0 ? CROP_NAMES[c] : t(none));
+  el.harvest[k].classList.toggle('is-off', false);
 }
 
 // The counter: per item a price swatch (resource colour) and the item, Owned or Max.
@@ -348,14 +380,15 @@ function drawStore(p) {
 // when its percent changes.
 // HOT
 function drawTrimSweep() {
-  const on = sustain.sweepPen >= 0 && sustain.sweepPen === ranch.open;
+  const kOn = ranch.open === KETTLE && kettle.sweeping;
+  const on = kOn || (sustain.sweepPen >= 0 && sustain.sweepPen === ranch.open);
   if (on !== shown.sweep) {
     shown.sweep = on;
     el.harvest[2].classList.toggle('is-sweep', on);
     shown.trimMark = -1;
   }
   if (!on) return;
-  const m = Math.round(Math.min(1, sustain.mark) * 100);
+  const m = Math.round(Math.min(1, kOn ? kettle.mark : sustain.mark) * 100);
   if (m === shown.trimMark) return;
   shown.trimMark = m;
   el.harvest[2].style.setProperty('--m', PCT[m]);

@@ -22,7 +22,7 @@ const pings = [];
 const el = {};
 // Debug flag ?noping: pings off, for the heap control ladder only.
 const pingsOff = new URLSearchParams(location.search).has('noping');
-const shown = { leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
+const shown = { baitColor: -2, leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
 const knockPips = [];
 const clampPips = [];
 const corkPips = [];
@@ -32,7 +32,7 @@ export function makeHud(dom) {
   for (let i = 0; i <= 4096; i++) PX.push(i + 'px');
   Object.assign(el, { nets: dom.nets, cart: dom.cart, tie: dom.tie, meter: dom.tieMeter, window: dom.tieWindow, act: dom.btnAct, pings: dom.pings, stash: dom.stash,
     pips: dom.pips, clamps: dom.clamps, bait: dom.baitCount, smear: dom.smear, reverse: dom.revBadge, faint: dom.faint, btnClamp: dom.btnClamp, btnThrow: dom.btnThrow, btnDrop: dom.btnDrop,
-    corks: dom.corks, btnCork: dom.btnCork, canisters: dom.canisters, btnLeaf: dom.btnLeaf });
+    corks: dom.corks, btnCork: dom.btnCork, canisters: dom.canisters, btnLeaf: dom.btnLeaf, baitIcon: dom.baitIcon });
   for (let i = 0; i < CONFIG.net.count; i++) netPips.push(addChild(el.nets, 'hud__net'));
   for (let i = 0; i < CONFIG.pips.count; i++) knockPips.push(addChild(el.pips, 'hud__pip'));
   for (let i = 0; i < CONFIG.clamp.count; i++) clampPips.push(addChild(el.clamps, 'hud__clamp'));
@@ -85,6 +85,11 @@ function drawTools() {
     setText(el.bait, STEP_TEXT_N[Math.min(hunt.bait, STEP_TEXT_N.length - 1)]);
     el.btnThrow.classList.toggle('is-empty', hunt.bait <= 0);
     el.btnDrop.classList.toggle('is-empty', hunt.bait <= 0);
+  }
+  // The bait icon takes the bag's lured colour (4d; plain bait keeps the default).
+  if (hunt.baitColor !== shown.baitColor) {
+    shown.baitColor = hunt.baitColor;
+    el.baitIcon.style.setProperty('--c', hunt.baitColor >= 0 ? CONFIG.rarity.colors[hunt.baitColor] : CONFIG.colors.bait);
   }
   if (hunt.corks !== shown.corks) {
     shown.corks = hunt.corks;

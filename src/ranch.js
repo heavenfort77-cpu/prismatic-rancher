@@ -24,8 +24,10 @@ export const POST0 = P.max + 1;
 export const SHOP = POST0 + CONFIG.posts.list.length / 2;
 // The bounty board panel (3b.3).
 export const BOARD = SHOP + 1;
+// The candy kettle panel (4d), between the board and the plots.
+export const KETTLE = BOARD + 1;
 // Plot panels (4c.1): PLOT0 + k = plot k.
-export const PLOT0 = BOARD + 1;
+export const PLOT0 = KETTLE + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;

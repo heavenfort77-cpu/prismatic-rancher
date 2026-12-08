@@ -8,9 +8,9 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { collide, ringAt, RING_MEADOW, RING_BOG } from './world.js';
 import { dropTrail } from './trails.js';
-import { drops, bits, eatBit, boostColor } from './bait.js';
+import { drops, bits, eatBit, readBoost } from './bait.js';
 import { pushOutOfYard } from './yard.js';
-import { hasTrait, rollWildGene, HEAT, HUSH, SWIRL, FIZZ } from './genes.js';
+import { hasTrait, rollWildGene, traitsOf, countBits, HEAT, HUSH, SWIRL, FIZZ } from './genes.js';
 
 const U = CONFIG.unicorn;
 const A = CONFIG.aware;
@@ -125,19 +125,29 @@ export function resetUnicorns() {
   fairness.badPops = 0;
 }
 
-// A dropped portion of coloured bait raises the odds of its colour (GDD 5).
+// A dropped portion of kettle bait raises the odds of its colour (GDD 5; 4d: by its grade).
 // HOT
 function pickColor(ring) {
   const w = ring === RING_BOG ? RAR.bogWeights : RAR.meadowWeights;
-  const boost = boostColor();
+  const b = readBoost();
+  const m = BT.gradeBoost[b.grade];
   let total = 0;
-  for (let i = 0; i < w.length; i++) total += w[i] * (i === boost ? BT.matchBoost : 1);
+  for (let i = 0; i < w.length; i++) total += w[i] * (i === b.color ? m : 1);
   let r = Math.random() * total;
   for (let i = 0; i < w.length; i++) {
-    r -= w[i] * (i === boost ? BT.matchBoost : 1);
+    r -= w[i] * (i === b.color ? m : 1);
     if (r < 0) return i;
   }
   return 0;
+}
+
+// A dropped portion with a spice may give a new wild unicorn its trait (4d), by its grade, only
+// while the gene holds fewer than 3 traits.
+// HOT
+function baitGene(g) {
+  const b = readBoost();
+  if (b.trait < 0 || hasTrait(g, b.trait) || countBits(traitsOf(g)) >= 3) return g;
+  return Math.random() < BT.gradeTrait[b.grade] ? g | (1 << b.trait) : g;
 }
 
 // Brings a pooled unicorn to life. Used by spawning and by the test hook. gene: traits,
@@ -192,7 +202,7 @@ function trySpawn(pl) {
     if (r < U.barnClear || r > CONFIG.world.bogRadius - 6) continue;
     const sr = ringAt(x, z);
     const bloat = rollBloat();
-    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog, wildGeneAt(x, z), bloat);
+    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog, baitGene(wildGeneAt(x, z)), bloat);
     return;
   }
 }
@@ -673,6 +683,20 @@ export function setWary(i, secs) {
 // The traits of a wild unicorn spawning at x, z (3c: Glow only in the bog).
 export function wildGeneAt(x, z) {
   return rollWildGene(ringAt(x, z) === RING_BOG);
+}
+
+// Test hook only (4d): n natural spawn rolls at x,z under the current bait boost: colour counts
+// and trait counts (allocates).
+export function rollSpawnsForTest(n, x, z) {
+  const colors = new Array(CONFIG.rarity.colors.length).fill(0);
+  const traits = new Array(7).fill(0);
+  const ring = ringAt(x, z);
+  for (let k = 0; k < n; k++) {
+    colors[pickColor(ring)]++;
+    const g = baitGene(wildGeneAt(x, z));
+    for (let b = 0; b < 7; b++) if (hasTrait(g, b)) traits[b]++;
+  }
+  return { colors, traits };
 }
 
 // Test hook (read-only, 3c): unicorn i's speed multiplier, tie drain, trail gap and jet gap

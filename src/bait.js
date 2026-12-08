@@ -3,6 +3,8 @@
 // maxEaters unicorns stand and eat it) or throw a handful that splits into a few
 // bits (one unicorn eats each for about 3 s). Fixed pools; the unicorn side of
 // seeking and eating lives in unicorns.js, which reads drops and bits.
+// 4d: a dropped portion carries its kettle recipe (colour, spice trait, grade); while it lies
+// there it raises the odds of its colour and trait in new wild spawns (readBoost).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
@@ -15,7 +17,7 @@ let bitMesh = null;
 const tmpM = new THREE.Matrix4();
 
 export function makeBait(scene, mats, geos) {
-  for (let i = 0; i < B.dropPool; i++) drops.push({ on: false, x: 0, z: 0, time: 0, color: -1, life: 0 });
+  for (let i = 0; i < B.dropPool; i++) drops.push({ on: false, x: 0, z: 0, time: 0, color: -1, trait: -1, grade: 0, life: 0 });
   for (let i = 0; i < B.bitPool; i++) bits.push({ on: false, x: 0, z: 0, prevX: 0, prevZ: 0, fromX: 0, fromZ: 0, toX: 0, toZ: 0, air: 0, life: 0 });
   dropMesh = instanced(scene, geos.baitPortion, mats.prop, B.dropPool);
   bitMesh = instanced(scene, geos.baitBit, mats.prop, B.bitPool);
@@ -42,9 +44,10 @@ export function clearBait() {
   for (const b of bits) b.on = false;
 }
 
-// Drops one portion at x,z; false when every slot is busy.
+// Drops one portion at x,z (its recipe: colour, spice trait, grade; -1 / 0 for plain);
+// false when every slot is busy.
 // HOT
-export function dropBait(x, z, color) {
+export function dropBait(x, z, color, trait, grade) {
   for (const d of drops) {
     if (d.on) continue;
     d.on = true;
@@ -52,6 +55,8 @@ export function dropBait(x, z, color) {
     d.z = z;
     d.time = B.dropTime;
     d.color = color;
+    d.trait = trait;
+    d.grade = grade;
     d.life = ++life;
     return true;
   }
@@ -113,11 +118,20 @@ export function baitedAt(x, z, r) {
   return false;
 }
 
-// Colour of an active dropped portion that boosts matching spawns, or -1.
+// The spawn boost of the active dropped portions (4d): the strongest one's colour, trait and
+// grade (colour and trait -1, grade 0 when none). Written into boost; no allocation.
+export const boost = { color: -1, trait: -1, grade: 0 };
 // HOT
-export function boostColor() {
-  for (const d of drops) if (d.on && d.color >= 0) return d.color;
-  return -1;
+export function readBoost() {
+  boost.color = boost.trait = -1;
+  boost.grade = 0;
+  for (const d of drops) {
+    if (!d.on || d.grade <= boost.grade) continue;
+    boost.color = d.color;
+    boost.trait = d.trait;
+    boost.grade = d.grade;
+  }
+  return boost;
 }
 
 // Counts for tests and invariants (allocates; never called per frame by the game).

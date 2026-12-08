@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 13 are migrated, unknown versions start fresh (14: batch 4c.2).
-    version: 14,
+    // Save format version; versions 1 to 14 are migrated, unknown versions start fresh (15: batch 4d).
+    version: 15,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -342,10 +342,8 @@ export const CONFIG = Object.freeze({
   }),
 
   bait: Object.freeze({
-    // Bait portions carried at the start of each trip, until the kettle (batch 4) makes more.
+    // Bait portions the bag holds; a new run starts with this many plain portions. From 4d bait comes only from the kettle (no free restock at the barn).
     stack: 4,
-    // Colour index of the starting stack (-1 = no colour: no spawn boost).
-    stackColor: -1,
     // Seconds a dropped portion lasts (GDD 5: about 30 s).
     dropTime: 30,
     // Range in which a calm unicorn smells a dropped portion and walks to it.
@@ -374,8 +372,32 @@ export const CONFIG = Object.freeze({
     dropPool: 4,
     // Thrown bits on the ground or in the air at once (pool).
     bitPool: 12,
-    // Spawn weight multiplier for a colour matching an active dropped portion.
-    matchBoost: 3,
+    // Spawn weight multiplier for the colour of an active dropped portion, by grade: 0 plain (no colour), 1 average (missed mix, or a worker's), 2 strong (hand mix in the sweet zone). Placeholders (4d).
+    gradeBoost: Object.freeze([1, 2, 4]),
+    // Chance a new wild unicorn gets the dropped portion's spice trait, by grade (never past 3 traits). Placeholders (4d).
+    gradeTrait: Object.freeze([0, 0.25, 0.5]),
+  }),
+
+  kettle: Object.freeze({
+    // Feature switch: the candy kettle (batch 4d). Off: no bait is made (the starting bag only).
+    enabled: true,
+    // Kettle position beside the counter, east of the barn door; the panel opens within radius.
+    x: 7.5,
+    z: 5.8,
+    radius: 1.8,
+    // Kettle box size: width, height, depth (placeholder until the art pass).
+    size: Object.freeze([1.4, 1.1, 1.4]),
+    // Portions one mix makes (one sweet plus an optional spice).
+    mixYield: 2,
+    // Mix tap sweep: seconds per sweep and the sweet zone (same as the pop and trim taps).
+    sweepTime: 1.2,
+    zoneFrom: 0.6,
+    zoneTo: 0.8,
+    // Sweet crop ids (GDD 7 order) and the rarity colour each lures; spice crop ids and the trait bit each lures (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow).
+    sweets: Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+    sweetColor: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 10, 11]),
+    spices: Object.freeze([13, 14, 15, 16, 17, 18, 19]),
+    spiceTrait: Object.freeze([0, 1, 2, 3, 4, 5, 6]),
   }),
 
   gas: Object.freeze({
@@ -886,6 +908,8 @@ export const CONFIG = Object.freeze({
     // The counter and the cocolito box (3b.2).
     counter: '#d8b07a',
     cocolito: '#5a3424',
+    // Candy kettle box (4d placeholder until the art pass).
+    kettle: '#b07cc6',
     // The bounty board box (3b.3).
     board: '#b98a52',
     // Feed bin, hungry marker and rattling marker (3b.1).
@@ -1094,6 +1118,12 @@ export const CONFIG = Object.freeze({
     noticePen: 'More pens, more friends!\nEvery one a future steak.',
     noticeBelt: 'Twice the riders, half the waiting!\nOur harvester loves a crowd.',
     noticePlot: 'More soil, more sugar!\nA well-fed herd pops bigger.',
+    // Kettle panel (4d): head, no sweet or spice chosen, mix, swap (tips the bag's other recipe).
+    kettle: 'Kettle',
+    noSweet: 'No sweet',
+    noSpice: 'No spice',
+    mix: 'Mix',
+    swap: 'Swap',
     // Treat row (4c.2): give the treat shown (pens, posts), load Popping Corn (intake), fertilise a plot.
     give: 'Give',
     load: 'Load',

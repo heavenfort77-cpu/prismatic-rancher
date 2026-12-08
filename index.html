@@ -79,7 +79,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .ping--post { border-radius: 3px; background: #c9a46a; animation: post-warn 0.5s steps(2, jump-none) infinite alternate; }
 @keyframes post-warn { from { opacity: 1; } to { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .ping--post { animation: none; border-color: #e8475f; } }
-.hud__bait { width: 14px; height: 10px; margin-left: 8px; border-radius: 8px 8px 2px 2px; background: #f6e7b0; }
+.hud__bait { width: 14px; height: 10px; margin-left: 8px; border-radius: 8px 8px 2px 2px; background: var(--c, #f6e7b0); }
 .smear { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 30% 40%, rgb(122 82 48 / 0.85) 0 18%, transparent 30%), radial-gradient(circle at 70% 60%, rgb(122 82 48 / 0.8) 0 22%, transparent 34%), radial-gradient(circle at 50% 20%, rgb(122 82 48 / 0.7) 0 14%, transparent 26%); }
 .rev { position: fixed; top: calc(env(safe-area-inset-top) + 60px); left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 6px; background: #9a5fd6; border: 2px solid var(--ink); pointer-events: none; }
 .rev::before, .rev::after { content: ""; position: absolute; left: 8px; right: 8px; height: 4px; background: var(--ink); }
@@ -163,7 +163,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div id="nets" class="hud__row hud__nets"></div>
   <div class="hud__row"><div id="cart" class="hud__cart"></div><span id="penFull" class="hud__full is-hidden"></span><span id="canisters" class="hud__can is-hidden" role="img"></span><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
   <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span></div>
-  <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><div id="corks" class="hud__row"></div><span class="hud__bait"></span><span id="baitCount" class="hud__stash"></span><span class="hud__feed"></span><span id="feedCount" class="hud__stash"></span></div>
+  <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><div id="corks" class="hud__row"></div><span id="baitIcon" class="hud__bait"></span><span id="baitCount" class="hud__stash"></span><span class="hud__feed"></span><span id="feedCount" class="hud__stash"></span></div>
   <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
   <div id="pop" class="tie pop is-hidden"><div class="tie__bar pop__bar"><i id="popZone" class="pop__zone"></i><i id="popMark" class="pop__mark"></i></div></div>
   <section id="penPanel" class="pen is-hidden" aria-labelledby="penHead">
