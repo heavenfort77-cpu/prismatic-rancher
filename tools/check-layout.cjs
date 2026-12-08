@@ -7,7 +7,7 @@
 // minimap are all in view and overlap none of each other (4b added the Toot Tap button; 4c.2 the
 // Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
 // now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item;
-// 4d adds the kettle panel).
+// 4d adds the kettle panel; 4e the goblin shed panel with its snack bar).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -25,6 +25,8 @@ const PANELS = [
   ['intake', { x: 4.6, z: 12, ranch: { intake: [3, 5] } }],
   // 4d: the kettle with the longest sweet and spice names.
   ['kettle', { x: 7.5, z: 6.6, crops: { store: [6, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], found: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] }, kettle: { sweet: 5, spice: 18 } }],
+  // 4e: the goblin shed, hired at T2 with a snack working (the bar row shows).
+  ['goblin shed', { x: 12.5, z: 7.4, worker: { tier: 2, snack: 60 }, ranch: { res: [0, 300, 0] } }],
 ];
 const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause'];
 const results = [];

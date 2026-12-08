@@ -1,0 +1,192 @@
+[
+ {
+  "name": "hire-free",
+  "file": "worker.js",
+  "from": "  spendResource(W.priceKind, cost);\n",
+  "to": "",
+  "check": "check-worker.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "hire-ignores-price",
+  "file": "worker.js",
+  "from": "if (cost < 0 || ranch.res[W.priceKind] < cost) return false;",
+  "to": "if (cost < 0) return false;",
+  "check": "check-worker.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "tier-past-max",
+  "file": "worker.js",
+  "from": "return worker.tier < TIERS ? W.prices[worker.tier] : -1;",
+  "to": "return W.prices[Math.min(worker.tier, TIERS - 1)];",
+  "check": "check-worker.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "feed-no-grass-used",
+  "file": "worker.js",
+  "from": "      crops.store[GRASS]--;\n      crops.version++;\n      crops.dirty = true;\n      feedUnit(p);",
+  "to": "      feedUnit(p);",
+  "check": "check-worker.cjs",
+  "args": [
+   "testFeed"
+  ]
+ },
+ {
+  "name": "feed-skips-bin",
+  "file": "worker.js",
+  "from": "    worker.atBin = true;\n    goTo(F.binX, F.binZ + W.binOut);",
+  "to": "    worker.atBin = false;\n    goTo(penX(p), gateZ());",
+  "check": "check-worker.cjs",
+  "args": [
+   "testFeed"
+  ]
+ },
+ {
+  "name": "topup-before-rattle",
+  "file": "worker.js",
+  "from": "  if (grass && (findFeed(RATTLE) || findFeed(HUNGRY))) return;",
+  "to": "  if (grass && (findFeed(FED) || findFeed(RATTLE) || findFeed(HUNGRY))) return;",
+  "check": "check-worker.cjs",
+  "args": [
+   "testFeed"
+  ]
+ },
+ {
+  "name": "feed-without-grass",
+  "file": "worker.js",
+  "from": "    if (wantsFeed(p) && crops.store[GRASS] > 0) {",
+  "to": "    if (wantsFeed(p)) {",
+  "check": "check-worker.cjs",
+  "args": [
+   "testNoGrass"
+  ]
+ },
+ {
+  "name": "works-unhired",
+  "file": "worker.js",
+  "from": "  if (worker.tier === 0) return;\n  for",
+  "to": "  for",
+  "check": "check-worker.cjs",
+  "args": [
+   "testNoGrass"
+  ]
+ },
+ {
+  "name": "no-pumpkin",
+  "file": "worker.js",
+  "from": "  if (W.treats && TR.enabled && !grass && findPumpkin()) return;\n",
+  "to": "",
+  "check": "check-worker.cjs",
+  "args": [
+   "testPumpkin"
+  ]
+ },
+ {
+  "name": "trim-no-wait",
+  "file": "worker.js",
+  "from": "worker.hornAge[i] < W.trimWait",
+  "to": "worker.hornAge[i] < 0",
+  "check": "check-worker.cjs",
+  "args": [
+   "testTrim"
+  ]
+ },
+ {
+  "name": "trim-hand-pay",
+  "file": "sustain.js",
+  "from": "  trimSlot(i, 1);\n  sustain.workerTrims++;",
+  "to": "  trimSlot(i, S.hitMult);\n  sustain.workerTrims++;",
+  "check": "check-worker.cjs",
+  "args": [
+   "testTrim"
+  ]
+ },
+ {
+  "name": "treat-with-charges",
+  "file": "worker.js",
+  "from": "    if (left > 0 || !canGive(p)) continue;",
+  "to": "    if (!canGive(p)) continue;",
+  "check": "check-worker.cjs",
+  "args": [
+   "testTreat"
+  ]
+ },
+ {
+  "name": "feeds-posts",
+  "file": "worker.js",
+  "from": "  for (let p = 0; p < ranch.pens; p++) {\n    if (feed.phase[p] !== ph || !wantsFeed(p)) continue;",
+  "to": "  for (let p = 0; p < feed.phase.length; p++) {\n    if (feed.phase[p] !== ph || !wantsFeed(p)) continue;",
+  "check": "check-worker.cjs",
+  "args": [
+   "testNever"
+  ]
+ },
+ {
+  "name": "tier-speed-ignored",
+  "file": "worker.js",
+  "from": "walk(dt * W.speed[worker.tier - 1] * mult)",
+  "to": "walk(dt * W.speed[0] * mult)",
+  "check": "check-worker.cjs",
+  "args": [
+   "testSpeed"
+  ]
+ },
+ {
+  "name": "snack-no-speed",
+  "file": "worker.js",
+  "from": "  const mult = worker.snack > 0 ? W.snackMult : 1;",
+  "to": "  const mult = 1;",
+  "check": "check-worker.cjs",
+  "args": [
+   "testSpeed"
+  ]
+ },
+ {
+  "name": "snack-no-gourd-used",
+  "file": "worker.js",
+  "from": "  crops.store[GOURD]--;\n",
+  "to": "",
+  "check": "check-worker.cjs",
+  "args": [
+   "testSpeed"
+  ]
+ },
+ {
+  "name": "tier-not-saved",
+  "file": "worker.js",
+  "from": "  return { tier: worker.tier, snack:",
+  "to": "  return { tier: 0, snack:",
+  "check": "check-worker.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "v15-not-migrated",
+  "file": "save.js",
+  "from": "if (s.v >= 2 && s.v <= 15)",
+  "to": "if (s.v >= 2 && s.v <= 14)",
+  "check": "check-worker.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "tier-not-clamped",
+  "file": "worker.js",
+  "from": "Math.max(0, Math.min(TIERS, s.tier))",
+  "to": "Math.max(0, s.tier)",
+  "check": "check-worker.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]
