@@ -110,6 +110,14 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .pen__swatch.is-big { border-width: 4px; }
 .pen__swatch.is-ending { animation: post-warn 0.5s steps(2, jump-none) infinite alternate; }
 .pen__pay { border-radius: 50%; }
+.pen__swatch.is-bred { position: relative; }
+.pen__swatch.is-bred::after { content: ""; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #000; }
+.pen__traits { min-width: 3.2em; font: 700 15px/1 system-ui, sans-serif; letter-spacing: 1px; }
+.pen__gen { min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--quiet); font: 700 12px/1 system-ui, sans-serif; }
+.pen__bar { flex: 1; height: 10px; }
+.pen__bar.is-off .tie__fill { background: #8a7f88; }
+.pen__bar.is-held .tie__fill { background: #f4dd4a; }
+.pen__fade { min-width: 4em; font: 700 14px/1 system-ui, sans-serif; text-align: right; }
 @media (prefers-reduced-motion: reduce) { .pen__swatch.is-ending { animation: none; border-color: #e8475f; } }
 @media (pointer: coarse) { .pop { top: calc(env(safe-area-inset-top) + 112px); bottom: auto; } }
 /* Minimap (owner request 2026-12-07): under the pause button; size per input type. */
@@ -140,8 +148,9 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <section id="penPanel" class="pen is-hidden" aria-labelledby="penHead">
     <h2 id="penHead" class="pen__head"></h2>
     <div id="penModes" class="pen__row"><button id="btnModeBreed" class="pen__btn" type="button"></button><button id="btnModeTap" class="pen__btn" type="button"></button><button id="btnModeTrim" class="pen__btn" type="button"></button></div>
-    <div class="pen__row"><span id="penSwatch0" class="pen__swatch"></span><span id="penPay0" class="pen__swatch pen__pay is-hidden"></span><button id="btnHarv0" class="pen__btn pen__btn--wide" type="button"></button></div>
-    <div class="pen__row"><span id="penSwatch1" class="pen__swatch"></span><span id="penPay1" class="pen__swatch pen__pay is-hidden"></span><button id="btnHarv1" class="pen__btn pen__btn--wide" type="button"></button></div>
+    <div class="pen__row"><span id="penSwatch0" class="pen__swatch"></span><span id="penPay0" class="pen__swatch pen__pay is-hidden"></span><span id="penTraits0" class="pen__traits is-hidden"></span><span id="penGen0" class="pen__gen is-hidden"></span><button id="btnHarv0" class="pen__btn pen__btn--wide" type="button"></button></div>
+    <div class="pen__row"><span id="penSwatch1" class="pen__swatch"></span><span id="penPay1" class="pen__swatch pen__pay is-hidden"></span><span id="penTraits1" class="pen__traits is-hidden"></span><span id="penGen1" class="pen__gen is-hidden"></span><button id="btnHarv1" class="pen__btn pen__btn--wide" type="button"></button></div>
+    <div id="penBreed" class="pen__row is-hidden"><span id="penBar" class="tie__bar pen__bar" role="img"><i id="penBarFill" class="tie__fill"></i></span><span id="penFade" class="pen__fade"></span></div>
     <div id="penRow2" class="pen__row is-hidden"><span id="penSwatch2" class="pen__swatch"></span><span id="penPay2" class="pen__swatch pen__pay is-hidden"></span><button id="btnHarv2" class="pen__btn pen__btn--wide" type="button"></button></div>
   </section>
   <div id="notice" class="notice is-hidden" role="status"></div>

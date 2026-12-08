@@ -5,11 +5,12 @@
 // lists them; tap one or press 1, 2 or 3 to hand in a matching unicorn from the cart, the
 // intake or a pen. An open bounty lasts a while (its swatch blinks near the end, the tell);
 // a filled or ended one leaves an empty row that refills after a wait. Play time only.
-// Every unicorn is wild-caught until breeding (3c), which must mark foals and skip them here.
+// Bred foals (3c) never count: the board takes wild-caught unicorns only (GDD 8, GDD 14 item 44).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { ranch, takeFromPen, bankResource, noteHandIn, INTAKE } from './ranch.js';
 import { takeCartColor, cartHas } from './hunt.js';
+import { isBred } from './genes.js';
 import { markEvent } from './perf.js';
 
 const B = CONFIG.bounty;
@@ -130,12 +131,13 @@ function sourceOf(c) {
   return slotWith(c) >= 0 ? 1 : -1;
 }
 
-// First ranch slot holding colour c: the intake first, then the owned pens.
+// First ranch slot holding a wild-caught unicorn of colour c: the intake first, then the owned
+// pens. Bred foals (3c) never count (GDD 8: bounties pay for wild-caught unicorns).
 // HOT
 function slotWith(c) {
   const base = INTAKE * P.slots;
-  for (let k = 0; k < CONFIG.intake.slots; k++) if (ranch.slotColor[base + k] === c) return base + k;
-  for (let i = 0; i < ranch.pens * P.slots; i++) if (ranch.slotColor[i] === c) return i;
+  for (let k = 0; k < CONFIG.intake.slots; k++) if (ranch.slotColor[base + k] === c && !isBred(ranch.slotGene[base + k])) return base + k;
+  for (let i = 0; i < ranch.pens * P.slots; i++) if (ranch.slotColor[i] === c && !isBred(ranch.slotGene[i])) return i;
   return -1;
 }
 

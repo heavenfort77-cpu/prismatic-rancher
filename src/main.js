@@ -27,6 +27,8 @@
 //              checkFeed(), setHungerForTest(), feedInfo() (feed bin, hungry pens and posts, escapes; 3b.1)
 // shop.js      shop, makeShop(), resetShop(), shopSave(), atCounter() HOT, buy(), stepShop() HOT, takeShopDirty(), checkShop() (counter, 3b.2)
 // bounty.js    bounty, makeBoard(), resetBounty(), bountySave(), atBoard() HOT, handIn(), stepBounty() HOT, takeBountyDirty(), checkBounty(), bountyInfo() (board, 3b.3)
+// genes.js     gene helpers: hasTrait() HOT, traitsOf(), genOf(), isBred(), packGene(), cleanGene(), fadeOdds(), rollWildGene() (3c, leaf module)
+// breed.js     breed, resetBreed(), breedSave(), stepBreed() HOT, breeding() HOT, rollFoal() HOT, takeBreedDirty(), checkBreed(), breedInfo() (3c)
 // mud.js       makeMud(), inMud() HOT, mudShare() HOT, mudPools() (toffee mud, 3b.2)
 // ranchhud.js  makeRanchHud(), updateRanchHud() HOT (resources, pens full, pen panel, pop-tap bar)
 // minimap.js   makeMinimap(), resizeMinimap(), updateMinimap() HOT, minimapInfo() (ranch, player, clamps, nets)
@@ -37,8 +39,9 @@
 //   netsLanded(), autoBot('off'|'run'|'hunt'|'yard'|'econ'), breakInvariant(), longFrames(), judgeRunner(),
 //   press(kind, n), forceJet(effect), gasPick(n), setReverse(on), clamps(), baits(), jet(), placeClampAt(x, z),
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
-//   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ() }.
-//   spawnAt takes an optional 5th argument: seconds of wariness.
+//   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(),
+//   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i) }.
+//   spawnAt takes an optional 5th argument: seconds of wariness, and a 6th: the gene (3c).
 //   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
@@ -49,7 +52,7 @@ import { makeMaterials, makeGeometries } from './materials.js';
 import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount, propHits } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
 import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
-import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo } from './unicorns.js';
+import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
 import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, refillAtPost, postPick, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
@@ -64,6 +67,7 @@ import { ranch, INTAKE, SHOP, BOARD, makeRanch, resetRanch, ranchSave, stepRanch
 import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
+import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, breedInfo, rollFoalsForTest } from './breed.js';
 import { makeBoard, resetBounty, bountySave, atBoard, handIn, stepBounty, takeBountyDirty, checkBounty, bountyInfo, setBountyForTest } from './bounty.js';
 import { makeMud, mudPools } from './mud.js';
 import { makeFeed, resetFeed, feedSave, stepFeed, takeFeedDirty, drawFeed, checkFeed, setHungerForTest, feedInfo } from './feed.js';
@@ -128,6 +132,7 @@ function startRun(x, z, save) {
   resetRanch(save && save.ranch, (hs.rider ? 1 : 0) + hs.queue.length);
   resetPosts(save && save.posts);
   resetFeed(save && save.feed);
+  resetBreed(save && save.breed);
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
   setScene('play');
@@ -220,6 +225,7 @@ function stepPlay(dt) {
   stepBounty(dt);
   panelPick(takePick());
   const actions = stepFeed(dt, player, stepHarvester(dt, player, takeActions()));
+  stepBreed(dt);
   stepHunt(dt, player, actions, takeTools());
   stepGas(dt, player);
   stepNets(dt, player);
@@ -239,6 +245,7 @@ function checkAll() {
   checkFeed(violations);
   checkShop(violations);
   checkBounty(violations);
+  checkBreed(violations);
 }
 
 // A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
@@ -272,12 +279,13 @@ function stepBarn() {
   const feedChanged = takeFeedDirty();
   const shopChanged = takeShopDirty();
   const boardChanged = takeBountyDirty();
-  if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged || boardChanged) save();
+  const bredChanged = takeBreedDirty();
+  if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged || boardChanged || bredChanged) save();
   game.wasAtBarn = here;
 }
 
 function save() {
-  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave() });
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave() });
 }
 
 // HOT
@@ -289,7 +297,7 @@ function drawPlay(alpha, rawMs, now) {
   drawClamps();
   drawBait(alpha);
   drawGas();
-  drawRanch();
+  drawRanch(breed.holdColor);
   drawHarvester(alpha);
   drawPosts();
   drawFeed(game.t);
@@ -519,8 +527,8 @@ function bindTestHook() {
     },
     action: (n) => { input.actions += n || 1; },
     fast: (n) => { testSpeed = Math.max(1, n | 0); },
-    spawnAt: (x, z, color, big, wary) => {
-      const i = spawnAt(x, z, color, !!big);
+    spawnAt: (x, z, color, big, wary, gene) => {
+      const i = spawnAt(x, z, color, !!big, gene | 0);
       if (i >= 0 && wary) setWary(i, wary);
       return i;
     },
@@ -552,8 +560,12 @@ function bindTestHook() {
 // Batch 3a test hooks: read-only snapshots, plus send (as the pen panel does) and a planted fault.
 function ranchHooks() {
   return {
-    ranch: () => ({ pens: ranch.pens, open: ranch.open, slots: Array.from(ranch.slotColor), big: Array.from(ranch.slotBig), modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests, penned: ranch.penned }),
-    posts: () => ({ held: Array.from(posts.heldColor), big: Array.from(posts.heldBig) }),
+    ranch: () => ({ pens: ranch.pens, open: ranch.open, slots: Array.from(ranch.slotColor), big: Array.from(ranch.slotBig), genes: Array.from(ranch.slotGene), modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests, penned: ranch.penned }),
+    posts: () => ({ held: Array.from(posts.heldColor), big: Array.from(posts.heldBig), genes: Array.from(posts.heldGene) }),
+    breed: breedInfo,
+    rollFoals: rollFoalsForTest,
+    rollWild: (n, x, z) => { const o = []; for (let k = 0; k < n; k++) o.push(wildGeneAt(x, z)); return o; },
+    rates: unicornRates,
     propHits,
     feed: feedInfo,
     shop: () => ({ waders: shop.waders, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),

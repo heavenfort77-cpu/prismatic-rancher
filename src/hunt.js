@@ -13,12 +13,13 @@ import { resetPlayer } from './player.js';
 import { markEvent } from './perf.js';
 import { placeInPen } from './ranch.js';
 import { posts, putInPost, takeFromPost } from './posts.js';
+import { cleanGene, isBred } from './genes.js';
 
 const CART_MAX = 8;
 const G = CONFIG.gas;
 export const hunt = {
   nets: 0, cooldown: 0, tieTarget: -1, capacity: 0, cartCount: 0, cartVersion: 0, bigDelivered: 0, deliveredTotal: 0,
-  cartColor: new Int8Array(CART_MAX), cartBig: new Uint8Array(CART_MAX), delivered: new Int32Array(CONFIG.rarity.colors.length),
+  cartColor: new Int8Array(CART_MAX), cartBig: new Uint8Array(CART_MAX), cartGene: new Int32Array(CART_MAX), delivered: new Int32Array(CONFIG.rarity.colors.length),
   clamps: 0, bait: 0, pips: 0, smear: 0, reverse: 0, faintCard: 0, knocks: 0, faints: 0, dropped: 0,
 };
 export const violations = [];
@@ -34,7 +35,7 @@ export function resetHunt(save) {
   hunt.tieTarget = -1;
   hunt.cartCount = 0;
   const cart = Array.isArray(s.cart) ? s.cart : [];
-  for (const c of cart) if (hunt.cartCount < hunt.capacity) pushCart(c.color | 0, !!c.big);
+  for (const c of cart) if (c && hunt.cartCount < hunt.capacity) pushCart(c.color | 0, !!c.big, cleanGene(c.gene));
   hunt.delivered.fill(0);
   if (Array.isArray(s.delivered)) for (let i = 0; i < hunt.delivered.length; i++) hunt.delivered[i] = s.delivered[i] | 0;
   hunt.bigDelivered = s.bigDelivered | 0;
@@ -52,13 +53,14 @@ export function resetHunt(save) {
 // The saved part of the hunt (written on save events, never per frame).
 export function huntSave() {
   const cart = [];
-  for (let i = 0; i < hunt.cartCount; i++) cart.push({ color: hunt.cartColor[i], big: hunt.cartBig[i] === 1 });
+  for (let i = 0; i < hunt.cartCount; i++) cart.push({ color: hunt.cartColor[i], big: hunt.cartBig[i] === 1, gene: hunt.cartGene[i] });
   return { nets: hunt.nets, cart, delivered: Array.from(hunt.delivered), bigDelivered: hunt.bigDelivered, bait: hunt.bait, pips: hunt.pips };
 }
 
-function pushCart(color, big) {
+function pushCart(color, big, gene) {
   hunt.cartColor[hunt.cartCount] = color;
   hunt.cartBig[hunt.cartCount] = big ? 1 : 0;
+  hunt.cartGene[hunt.cartCount] = gene | 0;
   hunt.cartCount++;
   hunt.cartVersion++;
 }
@@ -89,8 +91,9 @@ function tie(taps) {
   const u = pool[hunt.tieTarget];
   const color = u.color;
   const big = u.big;
+  const gene = u.gene;
   if (!addTaps(hunt.tieTarget, taps)) return;
-  pushCart(color, big);
+  pushCart(color, big, gene);
   hunt.tieTarget = -1;
 }
 
@@ -155,7 +158,7 @@ function dropNewestCatch(pl) {
   hunt.cartVersion++;
   hunt.dropped++;
   const f = CONFIG.cart.follow;
-  releaseFromCart(pl.x + Math.sin(pl.facing) * f, pl.z + Math.cos(pl.facing) * f, hunt.cartColor[hunt.cartCount], hunt.cartBig[hunt.cartCount] === 1);
+  releaseFromCart(pl.x + Math.sin(pl.facing) * f, pl.z + Math.cos(pl.facing) * f, hunt.cartColor[hunt.cartCount], hunt.cartBig[hunt.cartCount] === 1, hunt.cartGene[hunt.cartCount]);
 }
 
 // Faint: wake in the barn, the cargo is lost, pips refill (GDD 5).
@@ -193,35 +196,37 @@ export function postPick(p, k) {
   if (posts.heldColor[i] >= 0) {
     if (hunt.cartCount >= hunt.capacity) return;
     const code = takeFromPost(i);
-    pushCart(code >> 1, (code & 1) === 1);
+    pushCart(code >> 1, (code & 1) === 1, posts.takenGene);
     markEvent('fetch');
     return;
   }
   if (hunt.cartCount === 0) return;
   const n = hunt.cartCount - 1;
-  if (!putInPost(i, hunt.cartColor[n], hunt.cartBig[n] === 1)) return;
+  if (!putInPost(i, hunt.cartColor[n], hunt.cartBig[n] === 1, hunt.cartGene[n])) return;
   hunt.cartCount = n;
   hunt.cartVersion++;
   markEvent('dropoff');
 }
 
-// True when the cart holds a catch of colour c (bounty board, 3b.3).
+// True when the cart holds a wild-caught catch of colour c (bounty board, 3b.3; bred ones,
+// 3c, never count).
 // HOT
 export function cartHas(c) {
-  for (let i = 0; i < hunt.cartCount; i++) if (hunt.cartColor[i] === c) return true;
+  for (let i = 0; i < hunt.cartCount; i++) if (hunt.cartColor[i] === c && !isBred(hunt.cartGene[i])) return true;
   return false;
 }
 
-// Takes the first cart catch of colour c out (the rest keep their order). Returns 1 when it
-// was big, 0 when not, -1 when the cart has none.
+// Takes the first wild-caught cart catch of colour c out (the rest keep their order). Returns
+// 1 when it was big, 0 when not, -1 when the cart has none.
 export function takeCartColor(c) {
   let i = 0;
-  while (i < hunt.cartCount && hunt.cartColor[i] !== c) i++;
+  while (i < hunt.cartCount && (hunt.cartColor[i] !== c || isBred(hunt.cartGene[i]))) i++;
   if (i === hunt.cartCount) return -1;
   const big = hunt.cartBig[i];
   for (let j = i + 1; j < hunt.cartCount; j++) {
     hunt.cartColor[j - 1] = hunt.cartColor[j];
     hunt.cartBig[j - 1] = hunt.cartBig[j];
+    hunt.cartGene[j - 1] = hunt.cartGene[j];
   }
   hunt.cartCount--;
   hunt.cartVersion++;
@@ -247,7 +252,8 @@ function unloadIntoPens() {
   for (let i = 0; i < hunt.cartCount; i++) {
     const color = hunt.cartColor[i];
     const big = hunt.cartBig[i];
-    if (placeInPen(color, big === 1)) {
+    const gene = hunt.cartGene[i];
+    if (placeInPen(color, big === 1, gene, false)) {
       hunt.delivered[color]++;
       hunt.bigDelivered += big;
       hunt.deliveredTotal++;
@@ -255,6 +261,7 @@ function unloadIntoPens() {
     }
     hunt.cartColor[w] = color;
     hunt.cartBig[w] = big;
+    hunt.cartGene[w] = gene;
     w++;
   }
   const moved = w !== hunt.cartCount;

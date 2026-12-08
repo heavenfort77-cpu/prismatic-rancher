@@ -12,10 +12,12 @@ import { ranch, takeFromPen, countHarvest, bankResource } from './ranch.js';
 import { shop } from './shop.js';
 import { inPopReach } from './yard.js';
 import { markEvent } from './perf.js';
+import { hasTrait, cleanGene, FIZZ, PUFF, SPIKE, GLOW } from './genes.js';
 
 const H = CONFIG.harvester;
 const D = CONFIG.debris;
 const Y = CONFIG.yield;
+const BR = CONFIG.breed;
 export const IDLE = 0;
 export const RIDE = 1;
 export const TAP = 2;
@@ -36,6 +38,8 @@ export const harv = {
   owed: 0, overflow: 0,
   // Unicorns waiting on the belt behind the rider (3b.2 conveyor capacity: belt - 1 can wait).
   queued: 0, qColor: new Int8Array(CONFIG.shop.beltMax), qBig: new Uint8Array(CONFIG.shop.beltMax), qVersion: 0,
+  // Genes of the rider and the waiting ones (3c: traits change the yield, breed.js).
+  gene: 0, qGene: new Int32Array(CONFIG.shop.beltMax),
 };
 const dState = new Uint8Array(D.pool);
 const dX = new Float32Array(D.pool);
@@ -90,6 +94,7 @@ export function resetHarvester(save) {
   harv.phase = IDLE;
   harv.color = -1;
   harv.big = 0;
+  harv.gene = 0;
   harv.along = harv.prevAlong = harv.tapT = harv.mark = harv.popT = 0;
   harv.grade = harv.collected = harv.pops = harv.firstNoTap = 0;
   harv.yields.fill(0);
@@ -98,12 +103,12 @@ export function resetHarvester(save) {
   harv.queued = 0;
   harv.qVersion++;
   const r = s.rider;
-  if (r && Number.isInteger(r.color) && r.color >= 0 && r.color < CONFIG.rarity.colors.length) startRide(r.color, r.big ? 1 : 0);
+  if (r && Number.isInteger(r.color) && r.color >= 0 && r.color < CONFIG.rarity.colors.length) startRide(r.color, r.big ? 1 : 0, cleanGene(r.gene));
   const q = Array.isArray(s.queue) ? s.queue : [];
   for (const e of q) {
     if (!e || !Number.isInteger(e.color) || e.color < 0 || e.color >= CONFIG.rarity.colors.length) continue;
-    if (harv.phase === IDLE) startRide(e.color, e.big ? 1 : 0);
-    else if (1 + harv.queued < shop.belt) enqueue(e.color, e.big ? 1 : 0);
+    if (harv.phase === IDLE) startRide(e.color, e.big ? 1 : 0, cleanGene(e.gene));
+    else if (1 + harv.queued < shop.belt) enqueue(e.color, e.big ? 1 : 0, cleanGene(e.gene));
   }
   const n = Math.max(0, Math.min(D.pool, s.debris | 0));
   const pay = Array.isArray(s.pay) ? s.pay : [];
@@ -122,14 +127,15 @@ export function harvSave() {
   const pay = [];
   for (let i = 0; i < D.pool; i++) if (dState[i] !== FREE) pay.push(dKind[i], dAmt[i]);
   const queue = [];
-  for (let i = 0; i < harv.queued; i++) queue.push({ color: harv.qColor[i], big: harv.qBig[i] === 1 });
-  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1 }, queue, debris: harv.debris, pay };
+  for (let i = 0; i < harv.queued; i++) queue.push({ color: harv.qColor[i], big: harv.qBig[i] === 1, gene: harv.qGene[i] });
+  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1, gene: harv.gene }, queue, debris: harv.debris, pay };
 }
 
 // A unicorn waits on the belt start behind the rider.
-function enqueue(color, big) {
+function enqueue(color, big, gene) {
   harv.qColor[harv.queued] = color;
   harv.qBig[harv.queued] = big;
+  harv.qGene[harv.queued] = gene;
   harv.queued++;
   harv.qVersion++;
 }
@@ -148,10 +154,11 @@ function setPay(i, kind, amount) {
   pieces.instanceColor.needsUpdate = true;
 }
 
-function startRide(color, big) {
+function startRide(color, big, gene) {
   harv.phase = RIDE;
   harv.color = color;
   harv.big = big;
+  harv.gene = gene;
   harv.along = harv.prevAlong = 0;
   harv.grade = 0;
   rider.setColorAt(0, rarityColors[color]);
@@ -164,8 +171,8 @@ export function trySend(i) {
   if (!H.enabled || beltFull()) return false;
   const code = takeFromPen(i);
   if (code < 0) return false;
-  if (harv.phase === IDLE) startRide(code >> 1, code & 1);
-  else enqueue(code >> 1, code & 1);
+  if (harv.phase === IDLE) startRide(code >> 1, code & 1, ranch.takenGene);
+  else enqueue(code >> 1, code & 1, ranch.takenGene);
   ranch.dirty = true;
   markEvent('send');
   return true;
@@ -239,27 +246,38 @@ function popPhase(dt) {
 function burst() {
   const s = CONFIG.rarity.steps[harv.color];
   const mult = (harv.big ? Y.bigMult : 1) * (harv.grade === 2 ? H.hitMult : 1);
-  harv.yields[0] = Math.round((Y.fuelBase + Y.fuelPerStep * s) * mult);
-  harv.yields[1] = Math.round((Y.steakBase + Y.steakPerStep * s) * mult);
-  harv.yields[2] = Math.round((Y.shrapBase + Math.ceil(s / 2)) * mult);
+  const g = harv.gene;
+  harv.yields[0] = traitYield((Y.fuelBase + Y.fuelPerStep * s + (hasTrait(g, FIZZ) ? BR.fizzFuel : 0)) * mult, g);
+  harv.yields[1] = traitYield((Y.steakBase + Y.steakPerStep * s + (hasTrait(g, PUFF) ? BR.puffSteaks : 0)) * mult, g);
+  harv.yields[2] = traitYield((Y.shrapBase + Math.ceil(s / 2) + (hasTrait(g, SPIKE) ? BR.spikeShrap : 0)) * mult, g);
   if (ranch.harvests === 0 && harv.grade === 0) harv.firstNoTap++;
   countHarvest();
   spillDebris(splitPay(D.base + D.perStep * s + (harv.big ? D.bigExtra : 0)));
   harv.pops++;
   harv.phase = IDLE;
   harv.color = -1;
+  harv.gene = 0;
   markEvent('pop');
   if (harv.queued === 0) return;
   // The next one on the belt starts its ride.
   const c = harv.qColor[0];
   const b = harv.qBig[0];
+  const qg = harv.qGene[0];
   for (let i = 1; i < harv.queued; i++) {
     harv.qColor[i - 1] = harv.qColor[i];
     harv.qBig[i - 1] = harv.qBig[i];
+    harv.qGene[i - 1] = harv.qGene[i];
   }
   harv.queued--;
   harv.qVersion++;
-  startRide(c, b);
+  startRide(c, b, qg);
+}
+
+// A yield rounded, then raised by Glow (3c: times CONFIG.breed.glowMult, rounded up).
+// HOT
+function traitYield(v, g) {
+  const n = Math.round(v);
+  return hasTrait(g, GLOW) ? Math.ceil(n * BR.glowMult) : n;
 }
 
 // Shares n pieces between the three yields (sets per[]): every resource with a yield gets

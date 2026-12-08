@@ -13,6 +13,8 @@ import { hunt } from './hunt.js';
 import { posts, POST_COUNT, postX, postZ } from './posts.js';
 import { feed, postPhase, FED } from './feed.js';
 import { show, setText } from './ui.js';
+import { breed, breeding } from './breed.js';
+import { fadeOdds, traitsOf, genOf, isBred, TRAITS } from './genes.js';
 
 const P = CONFIG.pens;
 const H = CONFIG.harvester;
@@ -21,8 +23,12 @@ const STEP_TEXT = CONFIG.rarity.steps.map(String);
 const PCT = [];
 const PEN_HEAD = [];
 const POST_HEAD = [];
-const el = { modes: [], swatches: [], harvest: [], pays: [] };
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1 };
+const el = { modes: [], swatches: [], harvest: [], pays: [], traits: [], gens: [] };
+// Pen panel texts for 3c, built once at boot: trait marks per trait set, generation numbers, fade odds.
+const TRAIT_TEXT = [];
+const GEN_TEXT = [];
+const FADE_TEXT = [];
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1 };
 const ITEM_KEYS = ['waders', 'morePen', 'belt'];
 const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
@@ -44,6 +50,7 @@ export function makeRanchHud(dom) {
   el.pays.push(dom.penPay0, dom.penPay1, dom.penPay2);
   if (SLOTS !== 3) throw new Error('bounty panel is built for 3 rows');
   Object.assign(el, { row2: dom.penRow2, notice: dom.notice });
+  makeBreedHud(dom);
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
   el.full.setAttribute('aria-label', t('pensFull'));
   el.full.setAttribute('role', 'img');
@@ -65,12 +72,31 @@ export function makeRanchHud(dom) {
   dom.popZone.style.setProperty('--zw', (H.zoneTo - H.zoneFrom) * 100 + '%');
 }
 
+// Breed panel parts (3c): trait marks and generation per slot, progress bar and fade odds.
+function makeBreedHud(dom) {
+  const glyphs = t('traitGlyphs');
+  if (glyphs.length !== TRAITS) throw new Error('traitGlyphs needs one mark per trait');
+  for (let m = 0; m < 1 << TRAITS; m++) {
+    let s = '';
+    for (let k = 0; k < TRAITS; k++) if ((m >> k) & 1) s += glyphs[k];
+    TRAIT_TEXT.push(s);
+  }
+  for (let g = 0; g < 32; g++) GEN_TEXT.push(String(g));
+  for (let p = 0; p <= 100; p++) FADE_TEXT.push(t('fadeMark') + ' ' + p + '%');
+  el.traits.push(dom.penTraits0, dom.penTraits1);
+  el.gens.push(dom.penGen0, dom.penGen1);
+  Object.assign(el, { breedRow: dom.penBreed, bar: dom.penBar, barFill: dom.penBarFill, fade: dom.penFade });
+  for (const e of el.traits) e.setAttribute('aria-label', t('traitsLabel'));
+  el.bar.setAttribute('aria-label', t('breedLabel'));
+}
+
 // HOT
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed) drawRanchHud();
   drawPop();
+  drawBreedBar();
 }
 
 // HOT
@@ -83,6 +109,8 @@ function drawRanchHud() {
   shown.q = harv.qVersion;
   shown.shop = shop.version;
   shown.bounty = bounty.version;
+  shown.breed = breed.version;
+  shown.bar = -1;
   show(el.notice, shop.notice >= 0 || bounty.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
   else if (bounty.notice) setText(el.notice, t('noticeBounty'));
@@ -95,6 +123,11 @@ function drawRanchHud() {
   show(el.modeRow, ranch.open < INTAKE);
   show(el.row2, ranch.open >= SHOP);
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
+  show(el.breedRow, ranch.open < INTAKE);
+  if (ranch.open > INTAKE) for (let k = 0; k < 2; k++) {
+    show(el.traits[k], false);
+    show(el.gens[k], false);
+  }
   if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -107,6 +140,7 @@ function drawSwatch(k, c, big) {
   sw.classList.toggle('is-empty', c < 0);
   sw.classList.toggle('is-big', c >= 0 && big);
   sw.classList.remove('is-ending');
+  sw.classList.remove('is-bred');
   if (c >= 0) sw.style.setProperty('--c', CONFIG.rarity.colors[c]);
   setText(sw, c >= 0 ? STEP_TEXT[c] : '');
 }
@@ -120,6 +154,7 @@ function drawPostPanel(p) {
     const i = p * CONFIG.posts.hold + k;
     const c = posts.heldColor[i];
     drawSwatch(k, c, posts.heldBig[i] === 1);
+    el.swatches[k].classList.toggle('is-bred', c >= 0 && isBred(posts.heldGene[i]));
     const can = c >= 0 ? room : hunt.cartCount > 0;
     setText(el.harvest[k], t(c >= 0 ? (room ? 'fetch' : 'cartFull') : hunt.cartCount > 0 ? 'drop' : 'empty'));
     el.harvest[k].classList.toggle('is-off', !can);
@@ -176,9 +211,42 @@ function drawPanel(pen) {
     const i = pen * P.slots + k;
     const c = ranch.slotColor[i];
     drawSwatch(k, c, ranch.slotBig[i] === 1);
+    drawGene(k, c, ranch.slotGene[i]);
     setText(el.harvest[k], t(c < 0 ? 'empty' : busy ? 'busy' : 'harvest'));
     el.harvest[k].classList.toggle('is-off', c < 0 || busy);
   }
+  if (pen >= INTAKE) return;
+  const two = ranch.slotColor[pen * P.slots] >= 0 && ranch.slotColor[pen * P.slots + 1] >= 0;
+  const odds = Math.round(fadeOdds(ranch.slotGene[pen * P.slots], ranch.slotGene[pen * P.slots + 1]) * 100);
+  setText(el.fade, two ? FADE_TEXT[odds] : '');
+}
+
+// Trait marks, generation (bred only) and the bred dot for panel row k (3c); hidden when empty.
+// HOT
+function drawGene(k, c, g) {
+  const tr = traitsOf(g);
+  show(el.traits[k], c >= 0 && tr > 0);
+  setText(el.traits[k], c >= 0 ? TRAIT_TEXT[tr] : '');
+  show(el.gens[k], c >= 0 && genOf(g) > 0);
+  setText(el.gens[k], GEN_TEXT[genOf(g)]);
+  el.swatches[k].classList.toggle('is-bred', c >= 0 && isBred(g));
+}
+
+// The breed bar of an open pen: progress toward the next foal (full and yellow while the pen
+// holds a foal, grey while it cannot breed). Writes only when the percent or state changes.
+// HOT
+function drawBreedBar() {
+  const p = ranch.open;
+  if (p < 0 || p >= INTAKE) return;
+  const held = breed.holdColor[p] >= 0;
+  const state = held ? 2 : breeding(p) ? 1 : 0;
+  const m = held ? 100 : Math.round(Math.min(1, breed.clock[p] / CONFIG.breed.time) * 100);
+  if (m === shown.bar && state === shown.barState) return;
+  shown.bar = m;
+  shown.barState = state;
+  el.barFill.style.setProperty('--m', PCT[m]);
+  el.bar.classList.toggle('is-held', state === 2);
+  el.bar.classList.toggle('is-off', state === 0);
 }
 
 // Feed carried (count), and the action button as feed while a press would take or give feed.

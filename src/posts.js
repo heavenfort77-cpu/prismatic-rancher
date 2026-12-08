@@ -8,12 +8,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
+import { cleanGene } from './genes.js';
 
 const P = CONFIG.posts;
 const L = P.enabled ? P.list : [];
 export const POST_COUNT = L.length / 2;
 const SLOTS = POST_COUNT * P.hold;
-export const posts = { heldColor: new Int8Array(SLOTS), heldBig: new Uint8Array(SLOTS), version: 0, dirty: false };
+// heldGene: traits, generation and bred of each held unicorn (3c, breed.js); takenGene: the
+// gene of the unicorn takeFromPost last took out.
+export const posts = { heldColor: new Int8Array(SLOTS), heldBig: new Uint8Array(SLOTS), heldGene: new Int32Array(SLOTS), takenGene: 0, version: 0, dirty: false };
 let heldMesh = null;
 let drawnVersion = -1;
 const rarityColors = [];
@@ -51,12 +54,15 @@ export function resetPosts(save) {
   const s = save && typeof save === 'object' ? save : {};
   posts.heldColor.fill(-1);
   posts.heldBig.fill(0);
+  posts.heldGene.fill(0);
   const c = Array.isArray(s.held) ? s.held : [];
+  const genes = Array.isArray(s.genes) ? s.genes : [];
   for (let i = 0; i < Math.min(c.length, SLOTS); i++) {
     const v = c[i] | 0;
     if (v < 0 || v >= CONFIG.rarity.colors.length) continue;
     posts.heldColor[i] = v;
     posts.heldBig[i] = Array.isArray(s.big) && s.big[i] ? 1 : 0;
+    posts.heldGene[i] = cleanGene(genes[i]);
   }
   posts.dirty = false;
   posts.version++;
@@ -64,7 +70,7 @@ export function resetPosts(save) {
 
 // The saved part of the posts (written on save events, never per frame).
 export function postsSave() {
-  return { held: Array.from(posts.heldColor), big: Array.from(posts.heldBig) };
+  return { held: Array.from(posts.heldColor), big: Array.from(posts.heldBig), genes: Array.from(posts.heldGene) };
 }
 
 // Unicorns held at post p.
@@ -84,21 +90,25 @@ export function postZ(p) {
 }
 
 // Puts a unicorn in held slot i (post * hold + slot). False when it is taken.
-export function putInPost(i, color, big) {
+export function putInPost(i, color, big, gene) {
   if (i < 0 || i >= SLOTS || posts.heldColor[i] >= 0) return false;
   posts.heldColor[i] = color;
   posts.heldBig[i] = big ? 1 : 0;
+  posts.heldGene[i] = gene | 0;
   posts.dirty = true;
   posts.version++;
   return true;
 }
 
-// Takes the unicorn out of held slot i. Returns color * 2 + big, or -1 when empty.
+// Takes the unicorn out of held slot i. Returns color * 2 + big, or -1 when empty; its
+// gene is left in posts.takenGene.
 export function takeFromPost(i) {
   if (i < 0 || i >= SLOTS || posts.heldColor[i] < 0) return -1;
   const code = posts.heldColor[i] * 2 + posts.heldBig[i];
+  posts.takenGene = posts.heldGene[i];
   posts.heldColor[i] = -1;
   posts.heldBig[i] = 0;
+  posts.heldGene[i] = 0;
   posts.dirty = true;
   posts.version++;
   return code;
@@ -139,6 +149,7 @@ export function checkPosts(violations) {
     const c = posts.heldColor[i];
     if (c < -1 || c >= CONFIG.rarity.colors.length) violations.push('post slot ' + i + ' colour ' + c);
     if (c < 0 && posts.heldBig[i] !== 0) violations.push('empty post slot ' + i + ' marked big');
+    if (c < 0 ? posts.heldGene[i] !== 0 : cleanGene(posts.heldGene[i]) !== posts.heldGene[i]) violations.push('bad gene in post slot ' + i);
   }
 }
 

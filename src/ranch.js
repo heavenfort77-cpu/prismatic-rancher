@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { penX, setPenCount, penAtGate, atIntake } from './yard.js';
 import { postIndexAt } from './posts.js';
+import { cleanGene } from './genes.js';
 
 const P = CONFIG.pens;
 const I = CONFIG.intake;
@@ -30,6 +31,9 @@ export const SHRAP = 2;
 export const ranch = {
   pens: 0, open: -1, version: 0, dirty: false,
   slotColor: new Int8Array(ALL), slotBig: new Uint8Array(ALL), mode: new Uint8Array(P.max),
+  // Gene of each slot (3c: traits, generation, bred; breed.js); 0 when empty. takenGene: the
+  // gene of the unicorn takeFromPen last took out.
+  slotGene: new Int32Array(ALL), takenGene: 0,
   res: new Int32Array(3), penned: 0, harvests: 0, lastResSum: 0, escaped: 0, handedIn: 0,
   // Spent at the counter since the run began (3b.2 ledger: resources plus spending never go down).
   spent: new Int32Array(3),
@@ -51,10 +55,10 @@ const INTAKE_DZ = [-0.8, 0.8];
 
 export function makeRanch(scene, mats, geos) {
   for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));
-  bodies = new THREE.InstancedMesh(geos.unicorn, mats.prop, ALL);
+  bodies = new THREE.InstancedMesh(geos.unicorn, mats.prop, ALL + P.max);
   bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   bodies.matrixAutoUpdate = false;
-  for (let i = 0; i < ALL; i++) {
+  for (let i = 0; i < ALL + P.max; i++) {
     bodies.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
     bodies.setColorAt(i, rarityColors[0]);
   }
@@ -71,12 +75,15 @@ export function resetRanch(save, riding) {
   ranch.pens = Number.isInteger(s.pens) ? Math.max(P.start, Math.min(P.max, s.pens)) : P.start;
   ranch.slotColor.fill(-1);
   ranch.slotBig.fill(0);
+  ranch.slotGene.fill(0);
   ranch.mode.fill(0);
+  const genes = Array.isArray(s.genes) ? s.genes : [];
   const cols = Array.isArray(s.slots) ? s.slots : [];
   for (let i = 0; i < Math.min(cols.length, ranch.pens * P.slots); i++) {
     const c = cols[i] | 0;
     if (c >= 0 && c < CONFIG.rarity.colors.length) ranch.slotColor[i] = c;
     ranch.slotBig[i] = ranch.slotColor[i] >= 0 && Array.isArray(s.big) && s.big[i] ? 1 : 0;
+    if (ranch.slotColor[i] >= 0) ranch.slotGene[i] = cleanGene(genes[i]);
   }
   const ic = Array.isArray(s.intake) ? s.intake : [];
   for (let k = 0; k < Math.min(ic.length, I.slots); k++) {
@@ -84,6 +91,7 @@ export function resetRanch(save, riding) {
     if (c < 0 || c >= CONFIG.rarity.colors.length) continue;
     ranch.slotColor[MAXS + k] = c;
     ranch.slotBig[MAXS + k] = Array.isArray(s.intakeBig) && s.intakeBig[k] ? 1 : 0;
+    ranch.slotGene[MAXS + k] = cleanGene(genes[MAXS + k]);
   }
   if (Array.isArray(s.modes)) for (let i = 0; i < P.max; i++) ranch.mode[i] = P.modesOpen[s.modes[i] | 0] ? s.modes[i] | 0 : 0;
   const res = Array.isArray(s.res) ? s.res : [];
@@ -107,7 +115,7 @@ export function ranchSave() {
   return {
     pens: ranch.pens, slots: Array.from(ranch.slotColor.subarray(0, MAXS)), big: Array.from(ranch.slotBig.subarray(0, MAXS)),
     intake: Array.from(ranch.slotColor.subarray(MAXS)), intakeBig: Array.from(ranch.slotBig.subarray(MAXS)),
-    modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests, spent: Array.from(ranch.spent),
+    modes: Array.from(ranch.mode), res: Array.from(ranch.res), harvests: ranch.harvests, spent: Array.from(ranch.spent), genes: Array.from(ranch.slotGene),
   };
 }
 
@@ -124,14 +132,17 @@ export function penFilled() {
   return n;
 }
 
-// Puts a delivered catch in the first free slot of an owned pen, or else at the intake.
-// False when both are full (the catch stays in the cart).
-export function placeInPen(color, big) {
-  for (let i = 0; i < ALL; i++) {
+// Puts a delivered catch in the first free slot of an owned pen, or else at the intake
+// (pensOnly: a foal, 3c, never goes to the intake). False when none is free (a catch stays
+// in the cart). gene: traits, generation and bred (breed.js); a missing one is 0, wild.
+export function placeInPen(color, big, gene, pensOnly) {
+  const end = pensOnly ? ranch.pens * P.slots : ALL;
+  for (let i = 0; i < end; i++) {
     if (i === ranch.pens * P.slots) i = MAXS;
     if (ranch.slotColor[i] >= 0) continue;
     ranch.slotColor[i] = color;
     ranch.slotBig[i] = big ? 1 : 0;
+    ranch.slotGene[i] = gene | 0;
     ranch.penned++;
     ranch.version++;
     return true;
@@ -145,12 +156,14 @@ function slotOpen(i) {
 }
 
 // Takes the unicorn out of slot i (pen * slots + slot; the intake is pen INTAKE).
-// Returns color * 2 + big, or -1 when empty.
+// Returns color * 2 + big, or -1 when empty; its gene is left in ranch.takenGene.
 export function takeFromPen(i) {
   if (!slotOpen(i) || ranch.slotColor[i] < 0) return -1;
   const code = ranch.slotColor[i] * 2 + ranch.slotBig[i];
+  ranch.takenGene = ranch.slotGene[i];
   ranch.slotColor[i] = -1;
   ranch.slotBig[i] = 0;
+  ranch.slotGene[i] = 0;
   ranch.version++;
   return code;
 }
@@ -214,9 +227,10 @@ export function takeRanchDirty() {
   return d;
 }
 
-// Pen unicorns, redrawn only when the pens change.
+// Pen unicorns, redrawn only when the pens change. held: colour of the foal each pen holds
+// (3c breed.holdColor; -1 none), passed in by main so ranch.js does not import breed.js.
 // HOT
-export function drawRanch() {
+export function drawRanch(held) {
   if (drawnVersion === ranch.version) return;
   drawnVersion = ranch.version;
   for (let i = 0; i < ALL; i++) {
@@ -230,6 +244,13 @@ export function drawRanch() {
     else tmpP.set(penX(pen) + SLOT_DX[k], 0, P.z + SLOT_DZ[k]);
     bodies.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
     if (on) bodies.setColorAt(i, rarityColors[ranch.slotColor[i]]);
+  }
+  // A foal its pen holds (no free slot, 3c): a small box in the middle of the pen.
+  for (let p = 0; p < P.max; p++) {
+    const c = held[p];
+    const s = c >= 0 && p < ranch.pens ? CONFIG.breed.heldScale : 0;
+    bodies.setMatrixAt(ALL + p, tmpM.compose(tmpP.set(penX(p), 0, P.z), tmpQ.identity(), tmpS.set(s, s, s)));
+    if (s > 0) bodies.setColorAt(ALL + p, rarityColors[c]);
   }
   bodies.instanceMatrix.needsUpdate = true;
   bodies.instanceColor.needsUpdate = true;

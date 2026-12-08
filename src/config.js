@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 7 are migrated, unknown versions start fresh (8: batch 3b.3).
-    version: 8,
+    // Save format version; versions 1 to 8 are migrated, unknown versions start fresh (9: batch 3c).
+    version: 9,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -556,6 +556,47 @@ export const CONFIG = Object.freeze({
     noticeTime: 3,
   }),
 
+  breed: Object.freeze({
+    // Feature switch: breeding, traits and foals (batch 3c).
+    enabled: true,
+    // Play seconds a fed breed pen of two needs per foal (3c assumption, GDD 14 item 36).
+    time: 300,
+    // Fade odds per bred generation (GDD 14 item 41).
+    fadePerGen: 0.08,
+    // Cap on the fade odds.
+    fadeCap: 0.6,
+    // Chance each parent passes on each of its traits.
+    inherit: 0.5,
+    // Most traits one unicorn carries (GDD 6).
+    maxTraits: 3,
+    // First colour index that can fade a rarity step in a foal (pink and rarer).
+    colorFadeFrom: 7,
+    // Wild unicorns: weights for 0, 1 and 2 traits.
+    wildCount: Object.freeze([55, 33, 12]),
+    // Wild trait weights in Frosting Meadows, in bit order Fizz, Heat, Spike, Swirl, Puff, Hush, Glow (no Glow).
+    traitWeightsMeadow: Object.freeze([1, 1, 1, 1, 1, 1, 0]),
+    // Wild trait weights in Syrup Bog (Glow is rare and bog-only in the prototype).
+    traitWeightsBog: Object.freeze([1, 1, 1, 1, 1, 1, 0.15]),
+    // Heat: speed multiplier (inside the 1.4x rarity cap).
+    heatSpeed: 1.1,
+    // Hush: tie struggle drain multiplier.
+    hushDrain: 0.85,
+    // Fizz: multiplier on the gaps before gas jets in the tie (smaller: sooner).
+    fizzJet: 0.8,
+    // Fizz: extra Rainbow Fuel at harvest.
+    fizzFuel: 1,
+    // Puff: extra Sparkle-Steaks at harvest.
+    puffSteaks: 2,
+    // Spike: extra Horn-Shrapnel at harvest.
+    spikeShrap: 1,
+    // Swirl: multiplier on the trail mark gap (smaller: a denser trail).
+    swirlGap: 0.6,
+    // Glow: harvest yield multiplier, rounded up.
+    glowMult: 1.25,
+    // Size of a foal its pen holds (no free slot), as a unicorn scale.
+    heldScale: 0.55,
+  }),
+
   mud: Object.freeze({
     // Feature switch: toffee mud pools in the bog (batch 3b.2).
     enabled: true,
@@ -863,6 +904,14 @@ export const CONFIG = Object.freeze({
     soon: 'Soon',
     // Company notice card on a hand-in (tone brief voice, new line, stated in GDD 14).
     noticeBounty: 'Bounty filled, payment sent!\nThe Company always pays its partners.',
+    // Trait marks on the pen panel (3c, wordless), one per trait in bit order Fizz, Heat, Spike, Swirl, Puff, Hush, Glow.
+    traitGlyphs: '\u25cb\u25b2\u25c6\u25ce\u25cf\u25bd\u2605',
+    // Mark before the next foal's fade odds on the pen panel.
+    fadeMark: '\u25d0',
+    // Breed progress bar label for screen readers.
+    breedLabel: 'Breeding',
+    // Trait marks label for screen readers.
+    traitsLabel: 'Traits and generation',
     // Panel heading at the harvester intake.
     intake: 'Intake',
     // Panel heading before the post number.

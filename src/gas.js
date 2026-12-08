@@ -10,6 +10,7 @@ import { pool, fairness, TANGLED } from './unicorns.js';
 import { hunt, applyGas } from './hunt.js';
 import { settings } from './save.js';
 import { markEvent } from './perf.js';
+import { hasTrait, FIZZ } from './genes.js';
 
 const G = CONFIG.gas;
 export const LAUNCH = 0;
@@ -68,7 +69,8 @@ export function stepGas(dt, pl) {
   if (u.state !== TANGLED) return;
   u.jetIn -= dt;
   if (u.jetIn > 0) return;
-  u.jetIn = G.againMin + Math.random() * (G.againMax - G.againMin);
+  // Fizz (3c): jets come sooner (gaps times CONFIG.breed.fizzJet).
+  u.jetIn = (G.againMin + Math.random() * (G.againMax - G.againMin)) * (hasTrait(u.gene, FIZZ) ? CONFIG.breed.fizzJet : 1);
   startJet(u, pl);
 }
 

@@ -37,6 +37,9 @@ const colHungry = new THREE.Color(CONFIG.colors.hungry);
 const colRattle = new THREE.Color(CONFIG.colors.rattle);
 
 export function makeFeed(scene, mats, geos) {
+  // A module import cycle once evaluated this file before posts.js (POST_COUNT undefined, every
+  // hunger array empty, no error): fail loudly instead.
+  if (!(UNITS > P.max) || feed.food.length !== UNITS) throw new Error('feed units not ready: check the import order');
   marks = new THREE.InstancedMesh(geos.feedMark, mats.prop, UNITS + 1);
   marks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   marks.matrixAutoUpdate = false;
@@ -197,7 +200,8 @@ function escape(i, pl) {
     z = pl.z + ((z - pl.z) / d) * F.escapeNear;
   }
   if (feed.hungry[i] < F.warnAfter + F.rattle - 1e-6) feed.badEscapes++;
-  if (releaseFromCart(x, z, arr[base + k], big) < 0) return false;
+  const gene = pen ? ranch.slotGene[base + k] : posts.heldGene[base + k];
+  if (releaseFromCart(x, z, arr[base + k], big, gene) < 0) return false;
   if (pen) {
     takeFromPen(base + k);
     noteEscape();

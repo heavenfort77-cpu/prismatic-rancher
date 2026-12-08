@@ -9,6 +9,7 @@ import { collide, ringAt, RING_MEADOW, RING_BOG } from './world.js';
 import { dropTrail } from './trails.js';
 import { drops, bits, eatBit, boostColor } from './bait.js';
 import { pushOutOfYard } from './yard.js';
+import { hasTrait, rollWildGene, HEAT, HUSH, SWIRL, FIZZ } from './genes.js';
 
 const U = CONFIG.unicorn;
 const A = CONFIG.aware;
@@ -48,7 +49,7 @@ const tmpS = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 function makeUnicorn(i) {
-  return { i, state: FREE, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, want: 0, color: 0, big: false, ring: 0,
+  return { i, state: FREE, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, want: 0, color: 0, big: false, gene: 0, ring: 0,
     timer: 0, wary: 0, window: 0, windowMax: 0, meter: 0, netHits: 0, trailAcc: 0, tellTime: 0,
     life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0 };
 }
@@ -60,6 +61,7 @@ function resetFields(u) {
   u.heading = u.prevHeading = u.want = 0;
   u.color = 0;
   u.big = false;
+  u.gene = 0;
   u.ring = 0;
   u.timer = u.wary = u.window = u.windowMax = u.meter = 0;
   u.netHits = 0;
@@ -118,8 +120,9 @@ function pickColor(ring) {
   return 0;
 }
 
-// Brings a pooled unicorn to life. Used by spawning and by the test hook.
-export function spawnAt(x, z, color, big) {
+// Brings a pooled unicorn to life. Used by spawning and by the test hook. gene: traits,
+// generation and bred (3c, breed.js); a missing one is 0 (no traits, wild).
+export function spawnAt(x, z, color, big, gene) {
   let u = null;
   for (const c of pool) if (c.state === FREE) { u = c; break; }
   if (!u) return -1;
@@ -130,6 +133,7 @@ export function spawnAt(x, z, color, big) {
   u.ring = ringAt(x, z);
   u.color = color;
   u.big = big;
+  u.gene = gene | 0;
   u.life = ++lives;
   u.state = IDLE;
   u.timer = U.idleMin;
@@ -138,8 +142,10 @@ export function spawnAt(x, z, color, big) {
   return u.i;
 }
 
+// Rarity and the Heat trait (3c) speed a unicorn up, together capped (owner rule: about 1.4x).
 function rarityMult(u) {
-  return Math.min(RAR.maxMult, 1 + RAR.steps[u.color] * RAR.fleePerStep) * (u.big ? U.bigSpeed : 1);
+  const heat = hasTrait(u.gene, HEAT) ? CONFIG.breed.heatSpeed : 1;
+  return Math.min(RAR.maxMult, (1 + RAR.steps[u.color] * RAR.fleePerStep) * heat) * (u.big ? U.bigSpeed : 1);
 }
 
 // Spawn point after the yard push (reused, no allocation per spawn).
@@ -161,7 +167,7 @@ function trySpawn(pl) {
     const r = Math.hypot(x, z);
     if (r < U.barnClear || r > CONFIG.world.bogRadius - 6) continue;
     const sr = ringAt(x, z);
-    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog);
+    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog, wildGeneAt(x, z));
     return;
   }
 }
@@ -284,7 +290,8 @@ function stepTangled(u, dt) {
 
 export function tieDrain(u) {
   const T = CONFIG.tie;
-  return (T.drain + RAR.steps[u.color] * T.drainPerStep) * (u.big ? T.bigDrain : 1);
+  const hush = hasTrait(u.gene, HUSH) ? CONFIG.breed.hushDrain : 1;
+  return (T.drain + RAR.steps[u.color] * T.drainPerStep) * (u.big ? T.bigDrain : 1) * hush;
 }
 
 // HOT
@@ -302,7 +309,8 @@ function move(u, dt, speed, gap) {
   u.z += -Math.cos(u.heading) * step;
   collide(u, U.radius * (u.big ? U.bigScale : 1));
   u.trailAcc += step;
-  if (u.trailAcc < gap) return;
+  // Swirl (3c): trail marks drop closer together, a denser trail to follow.
+  if (u.trailAcc < (hasTrait(u.gene, SWIRL) ? gap * CONFIG.breed.swirlGap : gap)) return;
   u.trailAcc = 0;
   dropTrail(u.x, u.z, colors[u.color]);
 }
@@ -334,13 +342,13 @@ function tangle(u) {
   u.windowMax = Math.max(1, NET.window - RAR.steps[u.color] * NET.windowPerStep);
   u.window = u.windowMax;
   u.meter = 0;
-  u.jetIn = GAS.firstMin + Math.random() * (GAS.firstMax - GAS.firstMin);
+  u.jetIn = (GAS.firstMin + Math.random() * (GAS.firstMax - GAS.firstMin)) * (hasTrait(u.gene, FIZZ) ? CONFIG.breed.fizzJet : 1);
 }
 
 // A knockdown dropped this catch from the cart: it bolts and is wary (GDD 5).
 // Returns -1 when the pool is full (the catch is then lost).
-export function releaseFromCart(x, z, color, big) {
-  const i = spawnAt(x, z, color, big);
+export function releaseFromCart(x, z, color, big, gene) {
+  const i = spawnAt(x, z, color, big, gene);
   if (i < 0) return -1;
   const u = pool[i];
   u.state = FLEE;
@@ -496,6 +504,18 @@ export function setWary(i, secs) {
 }
 
 // Read-only snapshot for tests (allocates; never called by the game).
+// The traits of a wild unicorn spawning at x, z (3c: Glow only in the bog).
+export function wildGeneAt(x, z) {
+  return rollWildGene(ringAt(x, z) === RING_BOG);
+}
+
+// Test hook (read-only, 3c): unicorn i's speed multiplier, tie drain, trail gap and jet gap
+// multipliers, as its traits set them.
+export function unicornRates(i) {
+  const u = pool[i];
+  return { speed: rarityMult(u), drain: tieDrain(u), trailGap: hasTrait(u.gene, SWIRL) ? CONFIG.breed.swirlGap : 1, jetGap: hasTrait(u.gene, FIZZ) ? CONFIG.breed.fizzJet : 1 };
+}
+
 export function unicornInfo() {
-  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn }));
+  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, gene: u.gene, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn }));
 }
