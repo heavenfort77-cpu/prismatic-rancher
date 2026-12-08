@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-09 (batch 4d built: candy kettle and kettle bait; all local gates pass; next: 4e workers, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-09 (batch 4e built: goblin janitor; worker roster set in GDD 14 item 100; all local gates pass; next: 4f away progress, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -8,7 +8,7 @@ Updated 2026-12-09 (batch 4d built: candy kettle and kettle bait; all local gate
 3. Gates (Chrome at `/usr/bin/google-chrome`, run one at a time on the small machine; each prints a RESULT line):
    - `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`
    - `node tools/check-runtime.cjs dist/index.html out/runtime` (4 screen sizes)
-   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs`, `check-toot.cjs`, `check-trim.cjs`, `check-crops.cjs`, `check-treats.cjs`, `check-kettle.cjs` (same argument; an optional second argument runs only the named tests)
+   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs`, `check-toot.cjs`, `check-trim.cjs`, `check-crops.cjs`, `check-treats.cjs`, `check-kettle.cjs`, `check-worker.cjs` (same argument; an optional second argument runs only the named tests)
    - Every check reads the current save version from `tools/expect.cjs` (SAVE_V): bump it once per save format change.
    - `node tools/check-layout.cjs dist/index.html` (pen, tap pen, counter, board and plot panels at 3 screen sizes; touch buttons and minimap at 2 phone sizes: in view, no overlap)
    - Timing proof (optional): `PR_THROTTLE=6 node tools/check-barn.cjs dist/index.html` slows the page CPU 6x
@@ -22,13 +22,34 @@ Updated 2026-12-09 (batch 4d built: candy kettle and kettle bait; all local gate
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 4d pushed to main 2026-12-09 (game c1c6c50, checks f7206f9, docs in the commits after; backup point 2288278 before it). Batch 4c.3 pushed to main 2026-12-09 (game e2e7bbb, checks 89d8855, docs in the commit after; backup point 62c02e0 before it). Batch 4c.2 pushed to main 2026-12-08 (game 3914327, checks 64bbf0f, docs in the commits after; backup point 80d971e before it). Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796748747-add8 = Batch 4d at c1c6c50.
+- Code: Batch 4e pushed to main 2026-12-09 (game af7f7b0, checks 9627df1, docs in the commits after; backup point 8634fe9 before it). Batch 4d pushed to main 2026-12-09 (game c1c6c50, checks f7206f9, docs in the commits after; backup point 2288278 before it). Batch 4c.3 pushed to main 2026-12-09 (game e2e7bbb, checks 89d8855, docs in the commit after; backup point 62c02e0 before it). Batch 4c.2 pushed to main 2026-12-08 (game 3914327, checks 64bbf0f, docs in the commits after; backup point 80d971e before it). Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796766682-a2f4 = Batch 4e at af7f7b0.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: 4e (brief under `## Next`), 4f and batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
+- Next: 4f (brief under `## Next`), 4g and batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
+
+## Batch 4e (goblin janitor), 2026-12-09
+Owner "update and go" 2026-12-09 05:09 on the worker plan (chat 00:55): roster set (GDD 7, 8, 12, 14 item 100): goblin janitor (pens), machine (tap pump, kettle stirrer; Fuel), troll (plots, posts; Steaks), orc (hungry posts, wild patches, escapees; Shrapnel); machine, troll and orc are batch 4g after 4f. Debris sweeping given to no worker (GDD 7: never the harvester) until the owner says. Design note stated in chat, not waited on (GDD 14 items 101 to 111).
+Built: goblin shed east of the kettle (x 12.5 z 6, box); its panel (`WORKER` in ranch.js between the kettle and the plots; `PLOT0` moved one on): row 1 Hire / Tier up / Max with the Sparkle-Steaks price (150, 150, 250, 400; key 1), row 2 Gobstopper Gourd count and Snack (key 2), the bar row shows the snack time left. Company notices on hire and tier-up (new lines, tone brief voice). The goblin (one box, in the scene only once hired; taller and darker per tier) walks 2.6 to 4.5 m/s, works 1.6 to 0.7 s per job, by a lane at z 8 between far spots. Chores, picked every 0.25 s while idle: feed a rattling then hungry pen (walks to the bin, takes the portion at the pen only if still wanted and grass is left), a pumpkin to a rattling pen when the bin is empty, trim horns held 60 s (plain pay, new `workerTrim` in sustain.js sharing `trimSlot` with the trim tap), top up a pen at half food, a fed pen's mode treat at 0 charges (feed.js `treatFor`, `canGive`, `giveTreat` now take any pen through `unitOf`). Snack: x1.5 walk and work for 90 s. Code: new `src/worker.js`; panel in `ranchhud.js`. Switches `CONFIG.worker.enabled`, `CONFIG.worker.treats`. Save v16 (tier, snack; v15 migrates with no goblin). Events 'hire', 'chore' added.
+Check changes on purpose: SAVE_V 16; check-layout adds the goblin shed panel (hired T2, snack bar showing).
+Economy: the econ bot does not hire, so `econ-run` was not run; goblin prices and tier speeds are placeholders. No existing price or yield changed.
+
+Gates, final 4e build (one run, out/4e-final.log, local; check-worker and the full mutation list rerun after one test was added, game bundle unchanged by md5, out/4e-rerun.log):
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 35 files, 0 fails, 0 warns / PASS, 284 HOT functions |
+| Runtime, 4 sizes | PASS 4 of 4 |
+| Hunt / barn / feed / shop / bounty / breed / sustain / toot / trim / crops / treats / kettle | PASS 45 of 45 / 48 of 48 / 34 of 34 / 30 of 30 / 26 of 26 / 53 of 53 / 31 of 31 / 33 of 33 / 46 of 46 / 47 of 47 / 60 of 60 / 38 of 38 |
+| Worker (new, `check-worker.cjs`): shed panel rows, Hire greyed when short, no goblin before hire; hire spends 150, goblin at its shed, notice, head T1, saved; tiers 150, 250, 400, Max, notice closes after 4 s; hungry pen fed via the bin, one portion used and saved, back to the shed; rattling before half food, then the top-up; empty bin no chore; bin emptied on the way no feed; unhired no chores; pumpkin to a rattling pen with an empty bin; no trim before 60 s, then plain pay; soda at 0 charges, none with charges; hungry post not its job; T1 2.6 and T4 4.5 m/s; snack x1.5, gourd used, saved, ends after 90 s; v16 round trip, bad values, v15 migration, new run; monitor | PASS 46 of 46 (rerun; first full run 45 of 45 before the bin-empties-on-the-way test was added) |
+| Layout | PASS 26 of 26 (goblin shed panel added) |
+| Minimap | PASS 18 of 18 at laptop and phone landscape |
+| Context map | PASS 15 of 15 |
+| Mutation checks (`tools/mutations-4e.json`) | 19 of 19 caught (rerun; first full run 18 of 19: feed-without-grass missed because the goblin never starts a feed with an empty bin; test added for a bin emptied on the way) |
+| Bot perf | PASS: hub calls 46 tris 108,704 (+1 call: the shed box); yard calls 43 to 44 tris 107,828 to 107,876; heavy (bog) calls 30 tris 104,096; programs 2, 0 new in play; geometries 57 (+1); heap -0.05 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated. The bot never hires |
+| Hired goblin (probe, yard at 12, 9, medium tier, tier 0 vs 2) | +1 call (43 to 44), +12 tris, +1 geometry (57 to 58), programs 2 to 2 |
+Bundle md5 e838fd1fc9e47e0bd28e77a1d5679aae.
 
 ## Batch 4d (candy kettle), 2026-12-09
 Owner "go" 2026-12-09 00:21; design note stated in chat at the start and built without waiting (GDD 14 items 90 to 99). Built: the kettle (box beside the counter, x 7.5 z 5.8, one draw call); its panel (between the board and the plots in the panel order: `KETTLE` in ranch.js, `PLOT0` moved one on): sweet (key 1, found sweets), spice (key 2, none or found spices), bag row and Mix or Swap (key 3) with the 1.2 s sweep (zone strong, else average); one sweet and the spice make 2 portions; the bag holds 4 of one recipe (same recipe: weaker grade; another: tipped). No free bait at the barn (new run 4 plain). A dropped portion carries its recipe; new wild spawns weight its colour x4/x2 and get its trait at 50%/25% (under 3 traits); the strongest portion counts (`readBoost` in bait.js, `baitGene` in unicorns.js). HUD bait icon in the bag's colour. Code: new `src/kettle.js` (lookup tables per crop id, no per-frame search); bag recipe in `hunt.js`; panel in `ranchhud.js` (the trim sweep drawer also draws the kettle sweep). Switch `CONFIG.kettle.enabled`. Save v15. Event 'mix' added.
@@ -203,6 +224,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-09 05:09: "update and go" on the worker plan (chat 00:55): roster goblin (pens), machine (Fuel; tap pump, kettle stirrer), troll (Steaks; plots, posts), orc (Shrapnel; hungry posts, wild patches, escapees); machine priced in Fuel and orc in Shrapnel accepted (gives the piling resources a sink); 4e built with its design note stated, not waited on; machine, troll and orc as batch 4g after 4f (stated).
 - 2026-12-09 00:21: "go" after 4c.3: 4d built with its design note stated, not waited on (GDD 14 items 90 to 99).
 - 2026-12-08 23:17: "gi" after 4c.2, read as "go": 4c.3 (stated).
 - 2026-12-08 22:00: "go" on the 4c.2 design note (GDD 14 items 76 to 86 as stated at 21:54); repo access granted for this session after the first attach was refused.
@@ -232,8 +254,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used for batch 1). Needs a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
 - First: fixes from the owner's play report, when it comes.
-- Batch 4e brief (GDD 7 workers, 12; GDD 14 item 4): the goblin janitor, bought once (Sparkle-Steaks), tiers T1 to T4; jobs: feed pens, tend plots, trim horns (plain pay), fetch from posts, mix bait at the kettle (average grade), never the harvester; Gobstopper Gourd as its snack (faster for a while). Design note first (stated). Read: this file, GDD 7, 12, 14 items 4, 9, 61, 84, 87 to 99, `src/feed.js`, `src/crops.js`, `src/sustain.js`, `src/kettle.js`.
-- Then 4f away progress (GDD 12).
+- Batch 4f brief (GDD 12, ADR 0002): away progress. Breeding, tap fuel, horn regrowth and crop growth continue while the game is closed, up to about 8 h, gains only; whether hunger, escapes and goblin chores run while away is for its design note (ADR 0002: gains only). Read: this file, GDD 7 (away progress), 12, 14 items 36, 46, 60, 71, 109, `src/save.js`, `src/breed.js`, `src/sustain.js`, `src/crops.js`.
+- Then 4g: the machine (tap pump, kettle stirrer; Fuel), the troll (plots, fetch from posts; Steaks) and the orc (hungry posts, wild patches, escapees; Shrapnel), GDD 14 item 100. Design note first.
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
@@ -250,11 +272,11 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 - Economy after 3c: 6th pen later than in 3b.3 (36 to 40+ bot minutes); watch at batch 4 tuning. Tap and trim rates (4a) untuned until Fuel and Shrapnel sinks exist.
 - Long frame in the 4a bot perf run (333 ms, no event before it): none in 4b or 4b.1. Event names now complete, so a future one names its cause.
 - Readability (4b.1): a grown horn on a gold unicorn reads only by its size (same gold); the trim hop barely shows from the top-down camera (`out/shot-trim-pair.png`, local). Colour is `CONFIG.sustain.hornColor`; the art pass makes the real gag.
-- Project GLOSSARY not yet updated for 4c.1: 'Feed bin' still says it refills for free (now the grass bin, no refill); add 'Found crop' (picked once in the wild, then sowable). Fold into the next glossary edit.
+- 4e: the goblin has no world job marker and walks through the player and props (placeholder box); its prices, tier speeds and the 60 s trim wait are untuned (the econ bot does not hire). Debris sweeping is no worker's job unless the owner says otherwise.
 - Plots are not on the minimap; wild patches neither (4c.1).
 - 4d: bait grades and boosts untuned (no baiting bot); the bag's spice and grade show only on the kettle panel; no kettle on the minimap.
 - 4c.3: pen prices not retuned for kept pens (6th pen past 40 bot minutes); revisit when Fuel and Shrapnel get sinks. Treat strengths, non-grass growth and the plot price are untuned (the econ bot does not use them).
-- 4c.2: treat charges and loaded corn show only on the panels (no world mark until the art pass). The leaf button is phone-only like the other tools; desktop uses key H (no on-screen hint yet). The Project GLOSSARY needs 'Treat row', 'Charge' (treat charges), 'Fertilise', 'Loaded corn'.
+- 4c.2: treat charges and loaded corn show only on the panels (no world mark until the art pass). The leaf button is phone-only like the other tools; desktop uses key H (no on-screen hint yet). (Glossary terms added 2026-12-09 with 4e.)
 - Not drawn yet: tap tank in the pen (no world mark in 4a), bounty board (box), trait marks as real icons, foal-ready mark, trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.
 - Content not yet designed (deferred, GDD 13): other unicorn types (5 per ring), the 25+ trait list (spice variants depend on it), Elder designs, audio details, the bog's toxic fog.
 - Not yet checked on a real phone: `art/felt-plush-chibi/plush_lighting_test.html`.

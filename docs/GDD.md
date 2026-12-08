@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.14, 2026-12-09 (batch 4d built: the candy kettle and kettle bait; stated assumptions 90 to 99 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.15, 2026-12-09 (worker roster: goblin janitor, machine, troll, orc; batch 4e built: the goblin janitor; stated assumptions 100 to 111 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -52,6 +52,7 @@ Track a unicorn by its coloured trail and ping → catch it with capture tools w
 - Harvester look (approved 2026-12-07): a cheerful carnival machine about twice a unicorn's height: candy stripes, bulb lights, a smiling face whose eyes watch the intake, a tunnel-of-fun mouth with strip curtains, a glass dome showing candy organs, a chute spilling debris. Unicorns ride a raised conveyor into the mouth. Tap pens show a brass cork, a hose and a glass tank of layered Rainbow Fuel with a gauge.
 - Harvester: a piñata pop with one pop-tap timing bonus that can be skipped after the first harvest. The action button means the pop tap only while the bar sweeps. The pop throws all three resources out as debris in one burst; they count only once collected (walk near it, magnet pull; pieces past the debris pool bank at once, never lost), and the harvester runs slower until the floor is clean. The conveyor carries one unicorn at a time; a harvester upgrade (Fuel line) raises it. A catch that doesn't fit the pens waits at the intake and pops only when the player sends it (owner grill 2026-12-07 22:00).
 - Workers, bought once: the goblin janitor first, upgraded in four tiers that look more menacing each time (T1 Sweeper, T2 Mopper, T3 Scrubber, T4 Disposer: taller, more hunched, narrower then glowing eyes, more teeth, bigger tools, more candy stains). Workers can feed pens, tend plots, trim horns, fetch from posts and mix bait at the kettle (weaker bait than hand-mixed). Never the harvester.
+- Worker roster (owner 2026-12-09, section 14 item 100): the goblin janitor works inside the yard (feeds pens, trims horns, gives treats); a machine bolted to a station, bought and run on Rainbow Fuel (tap pump, kettle stirrer); a troll, big and slow (tends plots, fetches from posts with a cart, not slowed by toffee mud); an orc, fast, bought with Horn-Shrapnel (feeds hungry posts, picks ripe wild patches, recatches escapees). Sending to the harvester, the pop tap, hunting, Popping Corn, bounty hand-ins and racing stay manual.
 - Candy crops: impossible sugar-and-spice plants (toffee plants, jelly-bean stalks) grown in bait plots and found wild. Sweets lure a colour, spices lure a trait, and both feed the pens. Rare candies grow wild only in deeper biomes; once found, their seeds can be farmed slowly.
 - Candy kettle: mix one sweet and an optional spice into bait. Hand-mixing is the better choice (one timing tap); bait raises the odds but never guarantees.
 - Away progress: breeding, tap fuel, horn regrowth and crop growth continue while the game is closed, up to a cap (about 8 h), gains only (ADR 0002).
@@ -63,7 +64,7 @@ Not bait (owner: not all crops are bait): Cotton Candy Grass (everyday pen feed)
 
 ## 8. Economy
 - Upgrade shop (owner 2026-12-07): a counter in the barn run by a cocolito, a chocolate truffle shopkeeper in a pink paper cup who speaks only in the Company notice voice. Approved 2026-12-07 (`art/chibi-folk/chibi_cocolito.py`, 8 directions).
-- The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, workers, pens, plots), Horn-Shrapnel (gear, capture tools).
+- The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, goblin and troll workers, pens, plots), Horn-Shrapnel (gear, capture tools, the orc worker); the machine worker is on the Fuel line (owner 2026-12-09).
 - One kill, two sustain (ADR 0004): fuel and shrapnel come from live unicorns; steaks only from a harvest.
 - Bounties pay resources for wild-caught unicorns, often with set traits or colours.
 
@@ -98,7 +99,9 @@ Box-and-shape art (the approved sprite only where it proves something), all sett
    - Split (stated 2026-12-08, one scope per batch): 4a tap and trim pen modes; 4b Toot Tap in the field (bloated unicorns, balloon rocket, cork, fuel canister); 4c candy crops, plots and wild patches (Cotton Candy Grass replaces the feed bin); 4d candy kettle; 4e workers (goblin janitor); 4f away progress (ADR 0002, breeding included).
    - Horn trim action, batch 4b.1 after 4b (owner grill 2026-12-08): each unicorn in a trim pen holds one grown horn and stops regrowing until it is trimmed; a hand trim is one trim tap per grown horn, the same sweep as the pop tap (hit x1.5, miss the plain amount); the box hops and a horn chip flies (the real gag at the art pass); a worker's trim (4e) pays the plain amount. Replaces the 4a bin (items 47 and 50). Built 2026-12-08; stated assumptions in section 14, items 60 to 66.
    - 4c split (stated 2026-12-08, one scope per batch): 4c.1 crops held as counts, wild patches in the meadow and bog, plots west of the barn, Cotton Candy Grass as the only pen feed (the free bin refill goes); 4c.2 the non-bait crops' effects (Sprinkle Clover, Nougat Pumpkin, Soda Bean, Rock-Candy Carrot, Love-Heart Melon, Peppermint Leaf, Gobstopper Gourd, Popping Corn) and plots bought at the counter; 4c.3 the econ bot keeps pens (breed, tap, trim), feeds them grass and tends plots, then one econ run and tuning. Sweets and spices wait for the kettle (4d). 4c.1 built 2026-12-08; stated assumptions items 67 to 75. 4c.2 built 2026-12-08 (owner "go" on the design note); stated assumptions items 76 to 86. 4c.3 done 2026-12-08 (owner "gi", read as go); items 71 and 87 to 89.
-   - 4d candy kettle built 2026-12-09 (owner "go"; design note stated in chat, not waited on); stated assumptions items 90 to 99. The kettle worker (item 9) comes with 4e.
+   - 4d candy kettle built 2026-12-09 (owner "go"; design note stated in chat, not waited on); stated assumptions items 90 to 99. The kettle worker (item 9) is the machine (4g).
+   - 4e goblin janitor built 2026-12-09 (owner "update and go" on the worker plan); stated assumptions items 100 to 111.
+   - 4g, after 4f: the machine (tap pump, kettle stirrer), the troll (plots, posts) and the orc (post feeding, wild patches, escapees); item 100.
 5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
 
 ## 13. Deferred
@@ -127,7 +130,7 @@ Art for the other unicorn types, the player and the props (after the loop is app
 6. The cave lantern is one of the 2–3 real lights; crystals use emissive cards.
 7. Extra pens and plots cost Sparkle-Steaks.
 8. Escapees run only to unlocked biomes and show on the track ping.
-9. Hand-mixing at the kettle is one timing tap; a kettle worker makes average bait.
+9. Hand-mixing at the kettle is one timing tap; a kettle worker (the machine's kettle stirrer, 4g) makes average bait.
 10. The approved lilac sample is the violet tier.
 11. The title is "Prismatic Rancher: Guts & Glitter"; the mentor keeps the name "old poacher".
 12. Pop tap: one 1.2 s sweep, sweet zone 0.6–0.8, hit ×1.5; the first harvest ever waits for the tap, later ones pop plain after one sweep. Yields (Fuel 2+s, Steaks 4+2s, Shrapnel 1+ceil(s/2), big ×2) are placeholders, tuned with the counter prices in 3b.
@@ -218,3 +221,15 @@ Art for the other unicorn types, the player and the props (after the loop is app
 97. (4d, stated) Grades and boosts are placeholders; the econ bot does not bait, so they are untuned (tuning needs a hunting bot that baits, later).
 98. (4d, stated) Save v15: the bag's recipe (colour, trait, grade) with the hunt, the kettle's two choices. v14 migrates: its bait count as plain, no choices. Bad values: a graded bag without a valid colour or trait is plain; a choice that is not a sweet or spice is dropped.
 99. (4d, stated) The kettle panel sits with the counter and board panels (rows fit the 240 px cap; measured: bottom 307 at 844x390, 372 at 390x844 and 1366x768).
+100. (owner 2026-12-09 05:09, "update and go" on the plan stated in chat at 00:55) Worker roster: goblin janitor (inside the yard: feeds pens, trims horns, gives treats; Sparkle-Steaks); machine (fixed to one station, bought and run on Rainbow Fuel: tap pump that banks tap tanks, kettle stirrer that mixes average bait); troll (big and slow, Sparkle-Steaks: tends plots, fetches from posts with a cart, toffee mud does not slow it); orc (fast, Horn-Shrapnel: feeds hungry posts, picks ripe wild patches in unlocked rings, recatches escapees). Kept manual: sending to the harvester and the pop tap, hunting, Popping Corn, bounty hand-ins, racing. Pop debris is swept by no worker (section 7: never the harvester) unless the owner says. Machine, troll and orc come in batch 4g after 4f and unlock after the bog (item 4).
+101. (4e, stated) Goblin shed: a box east of the kettle (x 12.5, z 6; placeholder). Stand at it (within 1.8): the head shows Goblin and its tier; row 1 a Sparkle-Steaks price swatch and Hire, then Tier up, then Max (key 1); row 2, once hired, the Gobstopper Gourd count and Snack (key 2). A hire or tier-up shows a Company notice card for 4 s.
+102. (4e, stated) Prices, placeholders (the econ bot does not hire): hire 150 Sparkle-Steaks, tier 2 150, tier 3 250, tier 4 400.
+103. (4e, stated) Tiers T1 to T4: walk 2.6, 3.2, 3.8, 4.5 m/s; each job takes 1.6, 1.3, 1.0, 0.7 s on the spot. The box is 0.9, 1.05, 1.2, 1.4 m tall and a darker green each tier (the real menace comes at the art pass).
+104. (4e, stated) Jobs, picked again after each job, play time only: 1) feed an owned pen that is rattling, then one that is hungry; 2) a rattling pen while the bin is empty gets one Nougat Pumpkin; 3) trim a grown horn held at least 60 s, at the plain amount (item 48; the wait leaves the x1.5 hand trim to the player first); 4) feed a fed pen at half food or less; 5) give a fed pen its mode treat when its charges are 0 and one is held. Never posts, the intake, plots or the harvester. With nothing to do it walks back to the shed.
+105. (4e, stated) Feeding: the goblin walks to the feed bin, then to the pen gate; the portion leaves the bin at the pen, only if the pen still wants it and the bin holds grass (nothing rides in its hands, so a save never loses grass). It walks a lane at z 8 between far spots, clear of the counter, kettle and barn; it does not collide with the player.
+106. (4e, stated) Treats from the goblin follow the panel rules (charge caps; a pumpkin only once hunger has started).
+107. (4e, stated) Gobstopper Gourd: Snack eats one; the goblin walks and works 1.5x faster for 90 s of play. Greyed while a snack is working or none is held.
+108. (4e, stated) Placeholder look: the goblin is one box (one draw call), the shed another; the goblin is hidden until hired. No world marker for its job; the shed panel's bar shows the snack time left.
+109. (4e, stated) Save v16: the goblin's tier and snack time; it starts at the shed on load. v15 migrates with no goblin.
+110. (4e, stated) The econ bot does not hire the goblin: prices and tier speeds are untuned.
+111. (4e, stated) Feature switch `CONFIG.worker.enabled`; the goblin's treat giving has its own switch, `CONFIG.worker.treats`.
