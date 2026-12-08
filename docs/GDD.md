@@ -140,8 +140,13 @@ Art for the other unicorn types, the player and the props (after the loop is app
 23. (3b.1, stated) A hungry or rattling post out of view shows a flashing tan square at the screen edge pointing to it; its minimap dots blink twice a second.
 24. (3b.1, stated) The feed bin and hungry markers are box placeholders until the art pass.
 25. (3b.2, stated) The upgrade counter stands beside the barn door across from the feed bin (cocolito as a box until the art pass). Stand at it: a panel lists the three items with price swatches in the resource's colour; tap or press 1, 2, 3. A purchase shows its Company notice card for 4 s.
-26. (3b.2, stated) Prices, placeholders tuned in 3b.3: waders 8 Horn-Shrapnel; a pen 12 Sparkle-Steaks, +4 for each pen past the starting 4, up to 6 pens; belt +1 for 20 Rainbow Fuel (2 on the belt at most).
+26. (3b.3, tuned by econ bot runs; 3b.2 had 8, 12 +4, 20) Prices: waders 20 Horn-Shrapnel; a pen 240 Sparkle-Steaks, +60 for each pen past the starting 4, up to 6 pens; belt +1 for 90 Rainbow Fuel (2 on the belt at most). Yields unchanged (item 12).
 27. (3b.2, stated) Belt capacity 2 means the rider plus one unicorn waiting at the belt start; the waiting one starts its ride when the rider pops. Each still needs its own send.
 28. (3b.2, stated) Toffee mud: 10 fixed pools in Syrup Bog (radius 8 to 12 m), clear of the posts; walking in one is a quarter of normal speed, with waders three quarters. Only the player is slowed.
 29. (3b.2, stated) Company notice lines (new, tone brief voice, 2 lines each): waders "Toffee-proof to the hip! / The best stock hides in the sticky bits."; belt "Twice the riders, half the waiting! / Our harvester loves a crowd."; pens use the locked line "More pens, more friends! Every one a future steak."
 30. (3b.2, stated) Spending: the ledger rule is resources plus spending never go down; spending is saved with the ranch.
+31. (3b.3, stated) Bounty board beside the barn, west of the feed bin (box placeholder). 3 bounties open at once, each a different colour, weighted toward meadow and bog colours (commonest red asked for less). Pay: Rainbow Fuel 4 + 2 per rarity step or Horn-Shrapnel 2 + 1 per step, an even chance; a big type pays double; never steaks (ADR 0004).
+32. (3b.3, stated) Stand at the board: a panel lists the rows (asked colour with its rarity pip, pay swatch in the resource colour, Hand in / None here / Soon); tap or press 1, 2, 3. A hand-in takes a matching unicorn from the cart first, then the intake, then the pens.
+33. (3b.3, stated) An open bounty lasts 480 s of play; its swatch blinks in the last 60 s (the tell); a filled or closed row stays empty 90 s, then opens a new colour. Play time only.
+34. (3b.3, stated) Every unicorn counts as wild-caught until breeding (3c), which must mark foals and keep them off the board.
+35. (3b.3, stated) Company notice on a hand-in, 3 s: "Bounty filled, payment sent! / The Company always pays its partners."
