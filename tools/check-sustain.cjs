@@ -208,7 +208,7 @@ async function testSave() {
   const k = await kept();
   check('version 10 save restores clocks and stores', near(k.clock[0], 40, 0.5) && near(k.clock[2], 70, 0.5) && k.store[0] === 6 && k.store[1] === 2, JSON.stringify(k));
   const s = await ev(() => { localStorage.removeItem('prismatic-rancher.save'); dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('prismatic-rancher.save')); });
-  check('a save keeps clocks and stores', !!s && s.v === 10 && !!s.sustain && s.sustain.store[0] === 6 && near(s.sustain.clock[2], 70, 0.5));
+  check('a save keeps clocks and stores', !!s && s.v === 11 && !!s.sustain && s.sustain.store[0] === 6 && near(s.sustain.clock[2], 70, 0.5));
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5, -1, 1]), modes: modes([1, 2, 0]) }, sustain: { clock: [-5, 999, 999, 40, 'x'], store: [50, -3, 4, 1] } });
   const b = await kept();
   // Pen 0 (tap): -5 reads 0; 999 reads 120, held there by the full tank (50 reads 10). Pen 1 (trim):

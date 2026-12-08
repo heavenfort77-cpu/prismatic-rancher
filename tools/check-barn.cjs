@@ -110,8 +110,12 @@ async function floorPay() {
   for (const p of await ev(() => window.__game.debris())) out[p.kind] += p.amount;
   return out;
 }
+// Waits until every piece is on the floor, capped at 5 s of game time (rule 18: game time, not
+// the old 3 s of wall time, which a slow page outran: then cleanDebris found no landed piece).
 async function landed() {
-  return until(() => window.__game.harv().debris > 0 && window.__game.debris().length === window.__game.harv().debris, null, 3000);
+  const t0 = await now();
+  await until((t0) => (window.__game.harv().debris > 0 && window.__game.debris().length === window.__game.harv().debris) || window.__game.state().t > t0 + 5, t0, 120000);
+  return ev(() => window.__game.harv().debris > 0 && window.__game.debris().length === window.__game.harv().debris);
 }
 
 
@@ -231,12 +235,18 @@ async function testHarvestPath() {
 }
 
 async function cleanDebris() {
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 60; k++) {
+    if ((await ev(() => window.__game.harv().debris)) === 0) break;
     const spots = await ev(() => window.__game.debris());
-    if (spots.length === 0) break;
+    // Pieces still in flight: wait for them on game time, never end the walk early.
+    if (spots.length === 0) {
+      await waitGame(0.2);
+      continue;
+    }
     await walkTo(spots[0].x, spots[0].z - 1);
   }
-  await until(() => window.__game.harv().debris === 0, null, 3000);
+  const t0 = await now();
+  await until((t0) => window.__game.harv().debris === 0 || window.__game.state().t > t0 + 1, t0, 60000);
 }
 
 // 28 pieces already down (saved, no pay); a gold unicorn spills 17: 2 fit, the rest bank at once.
@@ -262,7 +272,7 @@ async function testPosts() {
   const p = await posts();
   check('drop-off: newest cart catch first, cart empties', p.held[0] === 7 && p.big[0] === 1 && p.held[1] === 2 && (await hunt()).cart === 0 && (await text('btnHarv0')) === 'Fetch', JSON.stringify(p.held.slice(0, 2)));
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('a drop-off saves the post', !!saved && !!saved.posts && saved.v === 10 && saved.posts.held[0] === 7 && saved.posts.held[1] === 2 && saved.cart.length === 0);
+  check('a drop-off saves the post', !!saved && !!saved.posts && saved.v === 11 && saved.posts.held[0] === 7 && saved.posts.held[1] === 2 && saved.cart.length === 0);
   await collectViolations();
   await ev(() => window.__game.continueRun());
   await waitGame(0.1);
@@ -285,7 +295,7 @@ async function testSaveLoad() {
   check('version 5 save restores pens, intake, resources, rider, debris pay and posts', r.pens === 5 && r.slots.slice(0, 4).join() === '6,-1,-1,2' && r.big[3] === 1 && r.slots[INTAKE_SLOT] === 3 && r.res.join() === '5,6,7' && r.harvests === 2 && h.phase === RIDE && h.color === 2 && h.big === 1 && h.debris === 3 && h.owed === 15 && (await floorPay()).join() === '4,5,6' && Math.abs(h.speed - 0.82) < 1e-6 && p.held.slice(0, 4).join() === '1,-1,-1,4' && p.big[3] === 1, JSON.stringify({ r, h, p }));
   await walkTo(0, 10);
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('entering the barn writes them all', saved.v === 10 && saved.ranch.res.join() === '5,6,7' && saved.ranch.slots.slice(0, 4).join() === '6,-1,-1,2' && saved.ranch.intake[0] === 3 && saved.harv.rider.color === 2 && saved.harv.debris === 3 && saved.harv.pay.join() === '0,4,1,5,2,6' && saved.posts.held.slice(0, 4).join() === '1,-1,-1,4');
+  check('entering the barn writes them all', saved.v === 11 && saved.ranch.res.join() === '5,6,7' && saved.ranch.slots.slice(0, 4).join() === '6,-1,-1,2' && saved.ranch.intake[0] === 3 && saved.harv.rider.color === 2 && saved.harv.debris === 3 && saved.harv.pay.join() === '0,4,1,5,2,6' && saved.posts.held.slice(0, 4).join() === '1,-1,-1,4');
   await startAt(0, 20, { ranch: { pens: 2, slots: [1, -1, -1, 4], res: [1, 2, 3], harvests: 1 }, harv: { debris: 2 }, nets: 4 }, 4);
   const r4 = await ranch();
   const h4 = await harv();
@@ -355,6 +365,10 @@ async function testNewRun() {
   page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // PR_THROTTLE=n slows the page's CPU n times (Chrome DevTools), to prove the checks wait on
+  // game time, not wall time (rule 18; batch 4a's barn failures).
+  const throttle = Number(process.env.PR_THROTTLE || 0);
+  if (throttle > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: throttle });
   await page.goto('file://' + file + '?test&tier=medium&nounicorns');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   const only = process.argv[3] ? process.argv[3].split(',') : null;

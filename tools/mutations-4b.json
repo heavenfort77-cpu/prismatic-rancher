@@ -1,0 +1,222 @@
+[
+ {
+  "name": "net-tangles-bloated",
+  "file": "unicorns.js",
+  "from": "  if (u.bloat === BLOATED) {\n    rocket(u);\n    return;\n  }\n  u.netHits++;",
+  "to": "  u.netHits++;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testRocketNet"
+  ]
+ },
+ {
+  "name": "clamp-holds-bloated",
+  "file": "unicorns.js",
+  "from": "  if (u.bloat === BLOATED) {\n    rocket(u);\n    return false;\n  }\n  u.x = u.prevX = x;",
+  "to": "  u.x = u.prevX = x;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testRocketClamp"
+  ]
+ },
+ {
+  "name": "clamp-not-sprung",
+  "file": "clamps.js",
+  "from": "      s.state = SPRUNG;\n      s.uni = -1;\n      paintSlot(i, sprungColor);\n      return;",
+  "to": "      return;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testRocketClamp"
+  ]
+ },
+ {
+  "name": "rocket-toward-player",
+  "file": "unicorns.js",
+  "from": "  const dx = u.x - plX;\n  const dz = u.z - plZ;",
+  "to": "  const dx = plX - u.x;\n  const dz = plZ - u.z;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testRocketNet"
+  ]
+ },
+ {
+  "name": "no-daze",
+  "file": "unicorns.js",
+  "from": "    u.state = DAZED;\n    u.timer = TT.dazeTime;",
+  "to": "    u.state = DAZED;\n    u.timer = 0;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testRocketNet"
+  ]
+ },
+ {
+  "name": "rocket-not-wary",
+  "file": "unicorns.js",
+  "from": "  u.timer = U.fleeTime;\n  u.wary = A.waryTime;\n}\n\n// The cork's clock",
+  "to": "  u.timer = U.fleeTime;\n}\n\n// The cork's clock",
+  "check": "check-toot.cjs",
+  "args": [
+   "testRocketNet"
+  ]
+ },
+ {
+  "name": "no-waddle-flee",
+  "file": "unicorns.js",
+  "from": "  move(u, dt, base * rarityMult(u) * slow * waddle(u), CONFIG.trail.fleeGap);",
+  "to": "  move(u, dt, base * rarityMult(u) * slow, CONFIG.trail.fleeGap);",
+  "check": "check-toot.cjs",
+  "args": [
+   "testWaddle"
+  ]
+ },
+ {
+  "name": "cork-any-range",
+  "file": "unicorns.js",
+  "from": "    if (d2 <= r * r && d2 < bestD) {",
+  "to": "    if (d2 < bestD) {",
+  "check": "check-toot.cjs",
+  "args": [
+   "testCork"
+  ]
+ },
+ {
+  "name": "cork-flat-ones",
+  "file": "unicorns.js",
+  "from": "    if (u.state === FREE || u.state === ROCKET || u.bloat !== BLOATED) continue;",
+  "to": "    if (u.state === FREE || u.state === ROCKET) continue;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testCork"
+  ]
+ },
+ {
+  "name": "cork-free",
+  "file": "hunt.js",
+  "from": "  corkIt(i);\n  hunt.corks--;",
+  "to": "  corkIt(i);",
+  "check": "check-toot.cjs",
+  "args": [
+   "testCork"
+  ]
+ },
+ {
+  "name": "no-canister",
+  "file": "hunt.js",
+  "from": "  if (corked) {\n    hunt.canisters++;",
+  "to": "  if (false) {\n    hunt.canisters++;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testCorkedCatch"
+  ]
+ },
+ {
+  "name": "canister-no-big",
+  "file": "hunt.js",
+  "from": "    hunt.canisterFuel += TT.canister * (big ? 2 : 1);",
+  "to": "    hunt.canisterFuel += TT.canister;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testCorkedCatch"
+  ]
+ },
+ {
+  "name": "cork-never-pops",
+  "file": "unicorns.js",
+  "from": "  if (u.cork > 0) return;\n  if (u.shakeTime",
+  "to": "  if (u.cork > -999) return;\n  if (u.shakeTime",
+  "check": "check-toot.cjs",
+  "args": [
+   "testPop"
+  ]
+ },
+ {
+  "name": "no-shake-time",
+  "file": "unicorns.js",
+  "from": "  if (u.cork <= TT.warnTime) u.shakeTime += dt;",
+  "to": "",
+  "check": "check-toot.cjs",
+  "args": [
+   "testPop"
+  ]
+ },
+ {
+  "name": "canisters-not-banked",
+  "file": "hunt.js",
+  "from": "    bankResource(FUEL, hunt.canisterFuel);",
+  "to": "",
+  "check": "check-toot.cjs",
+  "args": [
+   "testBarnAndRefill"
+  ]
+ },
+ {
+  "name": "corks-not-refilled",
+  "file": "hunt.js",
+  "from": "  hunt.corks = TT.corks;\n  return changed;",
+  "to": "  return changed;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testBarnAndRefill"
+  ]
+ },
+ {
+  "name": "faint-keeps-canisters",
+  "file": "hunt.js",
+  "from": "  hunt.cartCount = 0;\n  hunt.canisters = 0;\n  hunt.canisterFuel = 0;\n",
+  "to": "  hunt.cartCount = 0;\n",
+  "check": "check-toot.cjs",
+  "args": [
+   "testFaint"
+  ]
+ },
+ {
+  "name": "no-bloat-spawns",
+  "file": "unicorns.js",
+  "from": "  return TT.enabled && Math.random() < TT.bloatChance ? BLOATED : FLAT;",
+  "to": "  return FLAT;",
+  "check": "check-toot.cjs",
+  "args": [
+   "testShare"
+  ]
+ },
+ {
+  "name": "corks-not-saved",
+  "file": "hunt.js",
+  "from": "    corks: hunt.corks, canisters: hunt.canisters, canisterFuel: hunt.canisterFuel };",
+  "to": "    canisters: hunt.canisters, canisterFuel: hunt.canisterFuel };",
+  "check": "check-toot.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "corks-not-clamped",
+  "file": "hunt.js",
+  "from": "Math.max(0, Math.min(TT.corks, s.corks))",
+  "to": "s.corks",
+  "check": "check-toot.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "hud-canisters-hidden",
+  "file": "hud.js",
+  "from": "  show(el.canisters, hunt.canisters > 0);",
+  "to": "  show(el.canisters, false);",
+  "check": "check-toot.cjs",
+  "args": [
+   "testCorkedCatch"
+  ]
+ },
+ {
+  "name": "monitor-blind",
+  "file": "hunt.js",
+  "from": "    if (u.bloat !== CORKED && u.cork !== 0) violations.push('cork clock on an uncorked unicorn');",
+  "to": "",
+  "check": "check-toot.cjs",
+  "args": [
+   "testShare"
+  ]
+ }
+]

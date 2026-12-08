@@ -1,7 +1,9 @@
 // Panel layout check (Batch 4a; 3b.2 to 3c measured this by hand each batch): at phone
 // landscape 844x390, phone portrait 390x844 and laptop 1366x768, each panel (breed pen with
 // a held foal's bar, tap pen with its Collect row, counter, bounty board) sits inside the
-// screen and overlaps none of the action button, sticks, tool buttons, minimap or pause.
+// screen and overlaps none of the action button, sticks, tool buttons, minimap or pause. On
+// the touch sizes the fixed buttons (action, clamp, throw, drop, Toot Tap, pause) and the
+// minimap are all in view and overlap none of each other (4b added the Toot Tap button).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -46,6 +48,24 @@ function check(name, ok, detail) {
         return { p, hits: others.filter((id) => hit(p, box(id))), inView: !!p && p.t >= 0 && p.l >= 0 && p.b <= innerHeight && p.r <= innerWidth };
       }, OTHERS);
       check(`${name} panel at ${w}x${h}: in view, no overlap`, r.inView && r.hits.length === 0, r.p ? `bottom ${Math.round(r.p.b)}${r.hits.length ? ' hits ' + r.hits.join(',') : ''}` : 'not shown');
+    }
+    if (touch) {
+      const b = await page.evaluate(() => {
+        const ids = ['btnAct', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnPause', 'minimap'];
+        const out = [];
+        const r = ids.map((id) => { const e = document.getElementById(id); const q = e && e.getClientRects().length ? e.getBoundingClientRect() : null; if (!q) out.push(id + ' not shown'); return q; });
+        for (let i = 0; i < ids.length; i++) {
+          const a = r[i];
+          if (!a) continue;
+          if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push(ids[i] + ' off screen');
+          for (let j = i + 1; j < ids.length; j++) {
+            const c = r[j];
+            if (c && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom) out.push(ids[i] + ' over ' + ids[j]);
+          }
+        }
+        return out;
+      });
+      check(`touch buttons and minimap at ${w}x${h}: all in view, none overlapping`, b.length === 0, b.join(', '));
     }
     await page.close();
   }
