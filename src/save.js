@@ -16,7 +16,8 @@ export const settings = { reverse: true };
 // saves (Batch 3a.1: no feed state, so everything starts fed) and version 6 saves
 // (Batch 3b.1: no upgrades or spending yet) and version 7 saves (Batch 3b.2: no bounty board)
 // and version 8 saves (Batch 3b.3: no genes or breed clocks, so every unicorn is wild with no
-// traits) are migrated; missing fields take their defaults.
+// traits) and version 9 saves (Batch 3c: no tap or trim stores) are migrated; missing fields
+// take their defaults.
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SV.key);
@@ -24,7 +25,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
-    if (s.v >= 2 && s.v <= 8) return { ...s, v: SV.version };
+    if (s.v >= 2 && s.v <= 9) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;

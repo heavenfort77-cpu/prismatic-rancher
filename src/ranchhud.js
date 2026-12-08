@@ -15,6 +15,7 @@ import { feed, postPhase, FED } from './feed.js';
 import { show, setText } from './ui.js';
 import { breed, breeding } from './breed.js';
 import { fadeOdds, traitsOf, genOf, isBred, TRAITS } from './genes.js';
+import { sustain, producing, capOf, timeOf, TAP as TAP_MODE, TRIM } from './sustain.js';
 
 const P = CONFIG.pens;
 const H = CONFIG.harvester;
@@ -28,7 +29,11 @@ const el = { modes: [], swatches: [], harvest: [], pays: [], traits: [], gens: [
 const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1 };
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1 };
+// Store amounts on the pen panel's third row (4a), built once at boot.
+const STORE_TEXT = [];
+const STORE_KIND = [0, FUEL, SHRAP];
+const BAR_LABEL = ['breedLabel', 'tapLabel', 'trimLabel'];
 const ITEM_KEYS = ['waders', 'morePen', 'belt'];
 const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
@@ -51,6 +56,7 @@ export function makeRanchHud(dom) {
   if (SLOTS !== 3) throw new Error('bounty panel is built for 3 rows');
   Object.assign(el, { row2: dom.penRow2, notice: dom.notice });
   makeBreedHud(dom);
+  for (let n = 0; n <= Math.max(CONFIG.sustain.tapCap, CONFIG.sustain.trimCap); n++) STORE_TEXT.push(String(n));
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
   el.full.setAttribute('aria-label', t('pensFull'));
   el.full.setAttribute('role', 'img');
@@ -94,7 +100,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept) drawRanchHud();
   drawPop();
   drawBreedBar();
 }
@@ -110,6 +116,7 @@ function drawRanchHud() {
   shown.shop = shop.version;
   shown.bounty = bounty.version;
   shown.breed = breed.version;
+  shown.kept = sustain.version;
   shown.bar = -1;
   show(el.notice, shop.notice >= 0 || bounty.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
@@ -121,7 +128,7 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open >= SHOP);
+  show(el.row2, ranch.open >= SHOP || (ranch.open < INTAKE && keeps(ranch.open)));
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
   show(el.breedRow, ranch.open < INTAKE);
   if (ranch.open > INTAKE) for (let k = 0; k < 2; k++) {
@@ -216,9 +223,35 @@ function drawPanel(pen) {
     el.harvest[k].classList.toggle('is-off', c < 0 || busy);
   }
   if (pen >= INTAKE) return;
+  el.bar.setAttribute('aria-label', t(BAR_LABEL[ranch.mode[pen]]));
+  if (keeps(pen)) {
+    drawStore(pen);
+    setText(el.fade, '');
+    return;
+  }
   const two = ranch.slotColor[pen * P.slots] >= 0 && ranch.slotColor[pen * P.slots + 1] >= 0;
   const odds = Math.round(fadeOdds(ranch.slotGene[pen * P.slots], ranch.slotGene[pen * P.slots + 1]) * 100);
   setText(el.fade, two ? FADE_TEXT[odds] : '');
+}
+
+// True when pen p is in tap or trim mode (4a): its third row shows the store.
+// HOT
+function keeps(p) {
+  const m = ranch.mode[p];
+  return CONFIG.sustain.enabled && (m === TAP_MODE || m === TRIM);
+}
+
+// A tap or trim pen's third row: the tank or bin (resource colour, amount) and Collect.
+// HOT
+function drawStore(p) {
+  const n = sustain.store[p];
+  const sw = el.swatches[2];
+  sw.classList.toggle('is-empty', false);
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.style.setProperty('--c', CONFIG.colors.debrisPay[STORE_KIND[ranch.mode[p]]]);
+  setText(sw, STORE_TEXT[n]);
+  setText(el.harvest[2], t(n > 0 ? 'collect' : 'empty'));
+  el.harvest[2].classList.toggle('is-off', n <= 0);
 }
 
 // Trait marks, generation (bred only) and the bred dot for panel row k (3c); hidden when empty.
@@ -232,15 +265,27 @@ function drawGene(k, c, g) {
   el.swatches[k].classList.toggle('is-bred', c >= 0 && isBred(g));
 }
 
-// The breed bar of an open pen: progress toward the next foal (full and yellow while the pen
-// holds a foal, grey while it cannot breed). Writes only when the percent or state changes.
+// The bar of an open pen. Breed: progress toward the next foal (full and yellow while the pen
+// holds a foal, grey while it cannot breed). Tap or trim (4a): the slot nearest its next drip
+// or horn (full and yellow while the store is full, grey while it cannot produce). Writes only
+// when the percent or state changes.
 // HOT
 function drawBreedBar() {
   const p = ranch.open;
   if (p < 0 || p >= INTAKE) return;
-  const held = breed.holdColor[p] >= 0;
-  const state = held ? 2 : breeding(p) ? 1 : 0;
-  const m = held ? 100 : Math.round(Math.min(1, breed.clock[p] / CONFIG.breed.time) * 100);
+  let state = 0;
+  let m = 0;
+  if (keeps(p)) {
+    const mode = ranch.mode[p];
+    const full = sustain.store[p] >= capOf(mode);
+    state = full ? 2 : producing(p) ? 1 : 0;
+    const c = Math.max(sustain.clock[p * P.slots], sustain.clock[p * P.slots + 1]);
+    m = full ? 100 : Math.round(Math.min(1, c / timeOf(mode)) * 100);
+  } else {
+    const held = breed.holdColor[p] >= 0;
+    state = held ? 2 : breeding(p) ? 1 : 0;
+    m = held ? 100 : Math.round(Math.min(1, breed.clock[p] / CONFIG.breed.time) * 100);
+  }
   if (m === shown.bar && state === shown.barState) return;
   shown.bar = m;
   shown.barState = state;

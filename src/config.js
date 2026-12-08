@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 8 are migrated, unknown versions start fresh (9: batch 3c).
-    version: 9,
+    // Save format version; versions 1 to 9 are migrated, unknown versions start fresh (10: batch 4a).
+    version: 10,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -404,8 +404,8 @@ export const CONFIG = Object.freeze({
     gateRadius: 2.2,
     // Pen modes in switch order (GDD 7).
     modes: Object.freeze(['breed', 'tap', 'trim']),
-    // Which modes can be chosen now: breed only in batch 3; tap and trim join in batch 4 (owner 2026-12-07).
-    modesOpen: Object.freeze([true, false, false]),
+    // Which modes can be chosen now: tap and trim open in batch 4a (owner 2026-12-07: tap and trim join in batch 4).
+    modesOpen: Object.freeze([true, true, true]),
   }),
 
   harvester: Object.freeze({
@@ -595,6 +595,27 @@ export const CONFIG = Object.freeze({
     glowMult: 1.25,
     // Size of a foal its pen holds (no free slot), as a unicorn scale.
     heldScale: 0.55,
+  }),
+
+  sustain: Object.freeze({
+    // Feature switch: tap and trim pens (batch 4a). Off: also set pens.modesOpen back to breed only.
+    enabled: true,
+    // Play seconds per drip of Rainbow Fuel, per fed unicorn in a tap pen (4a assumption, GDD 14 item 46).
+    tapTime: 120,
+    // Most Rainbow Fuel a tap pen's tank holds; a full tank stops the pen.
+    tapCap: 10,
+    // Play seconds for a horn to regrow, per fed unicorn in a trim pen (GDD 14 item 47).
+    trimTime: 180,
+    // Most Horn-Shrapnel a trim pen's bin holds; a full bin stops the pen.
+    trimCap: 6,
+    // One more per drip or horn for every this many rarity steps past red (red to green 1, blue to pink 2, rarer 3).
+    perSteps: 4,
+    // Fizz: extra Rainbow Fuel per drip.
+    fizzTap: 1,
+    // Spike: extra Horn-Shrapnel per horn.
+    spikeTrim: 1,
+    // Multiplier for a big type.
+    bigMult: 2,
   }),
 
   mud: Object.freeze({
@@ -872,10 +893,15 @@ export const CONFIG = Object.freeze({
     pen: 'Pen',
     // Pen mode button: breed.
     modeBreed: 'Breed',
-    // Pen mode button: Toot Tap (locked until batch 4).
+    // Pen mode button: Toot Tap (open from batch 4a).
     modeTap: 'Tap',
-    // Pen mode button: horn trim (locked until batch 4).
+    // Pen mode button: horn trim (open from batch 4a).
     modeTrim: 'Trim',
+    // Pen panel third row at a tap or trim pen: bank what the tank or bin holds (4a).
+    collect: 'Collect',
+    // Production bar label for screen readers at a tap or trim pen.
+    tapLabel: 'Fuel tank',
+    trimLabel: 'Horn bin',
     // Pen panel: send this unicorn to the harvester.
     harvest: 'Harvest',
     // Pen panel: an empty pen slot.

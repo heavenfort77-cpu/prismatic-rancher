@@ -1,6 +1,6 @@
 // ===== RANCH =====
 // Pens and the three harvest resources (GDD 7 and 8, batch 3a). Pens hold
-// CONFIG.pens.slots unicorns each, in one mode (breed only until batch 4).
+// CONFIG.pens.slots unicorns each, in one mode (breed, tap or trim; tap and trim from batch 4a, sustain.js).
 // Delivery at the barn fills free pen slots; a catch that does not fit waits at the
 // harvester intake (owner grill 2026-12-07 22:00) and pops only when sent. Intake slots
 // sit after the pen slots in the same arrays. The harvester takes from both.
