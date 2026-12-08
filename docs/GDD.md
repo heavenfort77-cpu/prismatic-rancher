@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.4, 2026-12-08 (batch 3b.1 built; 3b split into 3b.1 to 3b.3; stated assumptions 20 to 24 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.5, 2026-12-08 (batch 3b.2 built; stated assumptions 25 to 30 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -139,3 +139,9 @@ Art for the other unicorn types, the player and the props (after the loop is app
 22. (3b.1, stated) An escapee is a wary wild unicorn of the same colour and size, starting at the pen gate or post; if the player is over 56 m away it appears 56 m from the player toward the pen, so it is not despawned at once. With the unicorn pool full the escape waits; a catch is never silently lost.
 23. (3b.1, stated) A hungry or rattling post out of view shows a flashing tan square at the screen edge pointing to it; its minimap dots blink twice a second.
 24. (3b.1, stated) The feed bin and hungry markers are box placeholders until the art pass.
+25. (3b.2, stated) The upgrade counter stands beside the barn door across from the feed bin (cocolito as a box until the art pass). Stand at it: a panel lists the three items with price swatches in the resource's colour; tap or press 1, 2, 3. A purchase shows its Company notice card for 4 s.
+26. (3b.2, stated) Prices, placeholders tuned in 3b.3: waders 8 Horn-Shrapnel; a pen 12 Sparkle-Steaks, +4 for each pen past the starting 4, up to 6 pens; belt +1 for 20 Rainbow Fuel (2 on the belt at most).
+27. (3b.2, stated) Belt capacity 2 means the rider plus one unicorn waiting at the belt start; the waiting one starts its ride when the rider pops. Each still needs its own send.
+28. (3b.2, stated) Toffee mud: 10 fixed pools in Syrup Bog (radius 8 to 12 m), clear of the posts; walking in one is a quarter of normal speed, with waders three quarters. Only the player is slowed.
+29. (3b.2, stated) Company notice lines (new, tone brief voice, 2 lines each): waders "Toffee-proof to the hip! / The best stock hides in the sticky bits."; belt "Twice the riders, half the waiting! / Our harvester loves a crowd."; pens use the locked line "More pens, more friends! Every one a future steak."
+30. (3b.2, stated) Spending: the ledger rule is resources plus spending never go down; spending is saved with the ranch.
