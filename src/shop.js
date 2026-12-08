@@ -2,14 +2,15 @@
 // Batch 3b.2 (GDD 8): the upgrade counter beside the barn door, run by a cocolito (box
 // placeholder until the art pass) that speaks only in Company notices. Three items:
 // waders (Horn-Shrapnel), one more pen (Sparkle-Steaks, price rises per pen), conveyor
-// capacity (Rainbow Fuel). Stand at the counter: the panel opens; tap an item or press
-// 1, 2 or 3. A purchase spends from the ledger and shows its Company notice card.
+// capacity (Rainbow Fuel), and from 4c.2 one more plot (Sparkle-Steaks, price rises per plot).
+// Stand at the counter: the panel opens; tap an item or press 1 to 4. A purchase spends from the ledger and shows its Company notice card.
 // Counter and cocolito are one merged static mesh (one draw call), matrices frozen.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { ranch, spendResource } from './ranch.js';
 import { setPenCount } from './yard.js';
+import { crops, addPlot } from './crops.js';
 import { markEvent } from './perf.js';
 
 const S = CONFIG.shop;
@@ -17,7 +18,9 @@ const P = CONFIG.pens;
 export const WADERS = 0;
 export const PEN = 1;
 export const BELT = 2;
-export const ITEMS = 3;
+export const PLOT = 3;
+export const ITEMS = 4;
+const CR = CONFIG.crops;
 export const shop = { waders: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
 
 export function makeShop(scene, mats) {
@@ -67,7 +70,7 @@ export function atCounter(x, z) {
 // Resource kind item k costs.
 // HOT
 export function priceKind(k) {
-  return k === WADERS ? S.wadersKind : k === PEN ? S.penKind : S.beltKind;
+  return k === WADERS ? S.wadersKind : k === PEN ? S.penKind : k === PLOT ? S.plotKind : S.beltKind;
 }
 
 // Price of item k now (the pen price rises with every pen past the start).
@@ -75,6 +78,7 @@ export function priceKind(k) {
 export function price(k) {
   if (k === WADERS) return S.wadersPrice;
   if (k === PEN) return S.penPrice + S.penStep * Math.max(0, ranch.pens - P.start);
+  if (k === PLOT) return S.plotPrice + S.plotStep * Math.max(0, crops.owned - CR.plots);
   return S.beltPrice;
 }
 
@@ -83,6 +87,7 @@ export function price(k) {
 export function maxed(k) {
   if (k === WADERS) return shop.waders === 1;
   if (k === PEN) return ranch.pens >= P.max;
+  if (k === PLOT) return !CR.enabled || crops.owned >= CR.plotsMax;
   return shop.belt >= S.beltMax;
 }
 
@@ -100,7 +105,8 @@ export function buy(k) {
     ranch.pens++;
     setPenCount(ranch.pens);
     ranch.version++;
-  } else shop.belt++;
+  } else if (k === PLOT) addPlot();
+  else shop.belt++;
   shop.notice = k;
   shop.noticeT = S.noticeTime;
   shop.buys++;

@@ -7,7 +7,8 @@
 // (feed.js), no free refill. Bait (4d) and the other crops' effects (4c.2) use the counts later.
 // Leaf module: imports no game module, so it cannot change their evaluation order (3c lesson).
 // Patch spots are placed once at load; patches and plot crops share one instanced mesh, the
-// plot soil is one merged mesh (two draw calls).
+// plot soil is one merged mesh (two draw calls), rebuilt only when a plot is bought (4c.2).
+// Batch 4c.2: plots bought at the counter (up to plotsMax) and Sprinkle Clover (fertilise, key 3).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
@@ -15,7 +16,8 @@ import { markEvent } from './perf.js';
 
 const C = CONFIG.crops;
 const N = C.kind.length;
-const PL = C.plots;
+const PL = C.plotsMax;
+const TR = CONFIG.treats;
 export const GRASS = C.grass;
 // Patch spots (built once below): position, crop, and seconds until ripe again (0 = ripe).
 const spots = placePatches();
@@ -29,15 +31,22 @@ for (let i = 0; i < PATCHES; i++) {
   pCrop[i] = spots[i * 3 + 2];
 }
 export const crops = {
-  version: 0, dirty: false, picks: 0, harvests: 0, sown: 0, actPick: false,
+  version: 0, dirty: false, picks: 0, harvests: 0, sown: 0, actPick: false, fertilised: 0,
+  // Plots owned (C.plots at the start, more bought at the counter, 4c.2).
+  owned: C.plots,
   // Portions held per crop, and 1 once a crop has been found (grass is found from the start).
   store: new Int32Array(N), found: new Uint8Array(N),
   // Per plot: the crop growing (-1 empty), play seconds grown, and the crop the panel would sow.
   plotCrop: new Int8Array(PL), plotT: new Float32Array(PL), choice: new Int8Array(PL),
+  // Per plot: 1 once Sprinkle Clover was used on the crop growing now (4c.2; cleared on a sow).
+  fert: new Uint8Array(PL),
   // Per wild patch: seconds until ripe again (0 = ripe).
   patchT: new Float32Array(PATCHES),
 };
 let mounds = null;
+let soil = null;
+let soilOwned = -1;
+const soilColor = new THREE.Color(CONFIG.colors.soil);
 let drawnVersion = -1;
 const drawnStep = new Int8Array(PL);
 const tmpM = new THREE.Matrix4();
@@ -87,7 +96,7 @@ export function plotX(k) {
 export function plotAt(x, z) {
   if (!C.enabled) return -1;
   const fz = C.plotZ + C.plotFront;
-  for (let k = 0; k < PL; k++) {
+  for (let k = 0; k < crops.owned; k++) {
     const dx = x - plotX(k);
     const dz = z - fz;
     if (dx * dx + dz * dz <= C.plotRadius * C.plotRadius) return k;
@@ -115,20 +124,10 @@ export function ripe(k) {
 export function makeCrops(scene, mats, geos) {
   if (!C.enabled) return;
   for (const c of C.color) cropColors.push(new THREE.Color(c));
-  const parts = [];
-  const soil = new THREE.Color(CONFIG.colors.soil);
-  for (let k = 0; k < PL; k++) {
-    const g = new THREE.BoxGeometry(C.plotSize, 0.06, C.plotSize).translate(plotX(k), 0.03, C.plotZ);
-    const n = g.attributes.position.count;
-    const a = new Float32Array(n * 3);
-    for (let v = 0; v < n; v++) a.set([soil.r, soil.g, soil.b], v * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    parts.push(g);
-  }
-  const mesh = new THREE.Mesh(mergeGeometries(parts), mats.solid);
-  for (const g of parts) g.dispose();
-  mesh.matrixAutoUpdate = false;
-  scene.add(mesh);
+  soil = new THREE.Mesh(soilGeometry(crops.owned), mats.solid);
+  soilOwned = crops.owned;
+  soil.matrixAutoUpdate = false;
+  scene.add(soil);
   mounds = new THREE.InstancedMesh(geos.sprout, mats.prop, PATCHES + PL);
   mounds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mounds.matrixAutoUpdate = false;
@@ -139,6 +138,35 @@ export function makeCrops(scene, mats, geos) {
   // Patches spread over both rings: a sphere over them all (rule 35: culling stays on).
   mounds.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), C.bogTo + 10);
   scene.add(mounds);
+}
+
+// The merged soil of the first n plots. Allocates: at load and when a plot is bought only.
+function soilGeometry(n) {
+  const parts = [];
+  for (let k = 0; k < n; k++) {
+    const g = new THREE.BoxGeometry(C.plotSize, 0.06, C.plotSize).translate(plotX(k), 0.03, C.plotZ);
+    const v = g.attributes.position.count;
+    const a = new Float32Array(v * 3);
+    for (let i = 0; i < v; i++) a.set([soilColor.r, soilColor.g, soilColor.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    parts.push(g);
+  }
+  const merged = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  return merged;
+}
+
+// One more plot (bought at the counter, 4c.2): empty, offering grass. False when maxed.
+export function addPlot() {
+  if (crops.owned >= PL) return false;
+  const k = crops.owned++;
+  crops.plotCrop[k] = -1;
+  crops.plotT[k] = 0;
+  crops.fert[k] = 0;
+  crops.choice[k] = GRASS;
+  crops.version++;
+  crops.dirty = true;
+  return true;
 }
 
 // Fresh crops, or the saved ones. Without saved crops (a new run or a save from before 4c.1):
@@ -157,20 +185,24 @@ export function resetCrops(save, legacyBin) {
   if (!has) crops.store[GRASS] = Number.isInteger(legacyBin) ? Math.max(0, Math.min(CONFIG.feed.binMax, legacyBin)) : C.startGrass;
   const plot = Array.isArray(s.plot) ? s.plot : [];
   const plotT = Array.isArray(s.plotT) ? s.plotT : [];
+  const fert = Array.isArray(s.fert) ? s.fert : [];
+  // A save from before 4c.2 has no owned count: the starting plots.
+  crops.owned = Number.isInteger(s.owned) ? Math.max(C.plots, Math.min(PL, s.owned)) : C.plots;
   for (let k = 0; k < PL; k++) {
     const c = has ? plot[k] : k < C.startSown ? GRASS : -1;
-    const ok = Number.isInteger(c) && c >= 0 && c < N && crops.found[c] === 1;
+    const ok = k < crops.owned && Number.isInteger(c) && c >= 0 && c < N && crops.found[c] === 1;
     crops.plotCrop[k] = ok ? c : -1;
     const t = Number(plotT[k]);
     crops.plotT[k] = ok && Number.isFinite(t) ? Math.max(0, Math.min(growOf(c), t)) : 0;
     crops.choice[k] = ok ? c : GRASS;
+    crops.fert[k] = ok && fert[k] === 1 ? 1 : 0;
   }
   const patch = Array.isArray(s.patch) ? s.patch : [];
   for (let i = 0; i < PATCHES; i++) {
     const t = Number(patch[i]);
     crops.patchT[i] = Number.isFinite(t) ? Math.max(0, Math.min(C.patchRegrow, t)) : 0;
   }
-  crops.picks = crops.harvests = crops.sown = 0;
+  crops.picks = crops.harvests = crops.sown = crops.fertilised = 0;
   crops.actPick = false;
   crops.dirty = false;
   crops.version++;
@@ -179,7 +211,7 @@ export function resetCrops(save, legacyBin) {
 // The saved part (written on save events, never per frame).
 export function cropsSave() {
   const r = (v) => Math.round(v * 10) / 10;
-  return { store: Array.from(crops.store), found: Array.from(crops.found), plot: Array.from(crops.plotCrop), plotT: Array.from(crops.plotT, r), patch: Array.from(crops.patchT, r) };
+  return { store: Array.from(crops.store), found: Array.from(crops.found), owned: crops.owned, plot: Array.from(crops.plotCrop), plotT: Array.from(crops.plotT, r), fert: Array.from(crops.fert), patch: Array.from(crops.patchT, r) };
 }
 
 // Plots ripen and patches regrow (play time); then an action press picks the nearest ripe
@@ -234,9 +266,11 @@ function nearPatch(x, z) {
 }
 
 // A plot panel pick: 1 = the next found crop to sow, 2 = harvest a ripe plot (banked, then
-// sown with the chosen crop), sow an empty plot, or swap a growing one for the chosen crop.
+// sown with the chosen crop), sow an empty plot, or swap a growing one for the chosen crop;
+// 3 = Sprinkle Clover on the growing crop (4c.2).
 export function plotPick(k, pick) {
-  if (!C.enabled || k < 0 || k >= PL) return false;
+  if (!C.enabled || k < 0 || k >= crops.owned) return false;
+  if (pick === 3) return fertilise(k);
   if (pick === 1) {
     let c = crops.choice[k];
     for (let n = 0; n < N; n++) {
@@ -257,9 +291,31 @@ export function plotPick(k, pick) {
   } else if (was === crops.choice[k]) return false;
   crops.plotCrop[k] = crops.choice[k];
   crops.plotT[k] = 0;
+  crops.fert[k] = 0;
   crops.sown++;
   crops.version++;
   crops.dirty = true;
+  return true;
+}
+
+// True when Sprinkle Clover can go on plot k now: a crop growing, not ripe, not fertilised
+// this growth, and a clover held (4c.2).
+// HOT
+export function canFertilise(k) {
+  return TR.enabled && k >= 0 && k < crops.owned && crops.plotCrop[k] >= 0 && !ripe(k) && crops.fert[k] === 0 && crops.store[TR.clover] > 0;
+}
+
+// Sprinkle Clover: cuts cloverCut of the growing crop's remaining time, once per growth.
+function fertilise(k) {
+  if (!canFertilise(k)) return false;
+  const g = growOf(crops.plotCrop[k]);
+  crops.plotT[k] = Math.min(g, crops.plotT[k] + (g - crops.plotT[k]) * TR.cloverCut);
+  crops.fert[k] = 1;
+  crops.store[TR.clover]--;
+  crops.fertilised++;
+  crops.version++;
+  crops.dirty = true;
+  markEvent('treat');
   return true;
 }
 
@@ -267,6 +323,12 @@ export function plotPick(k, pick) {
 // HOT
 export function drawCrops() {
   if (!mounds) return;
+  if (soilOwned !== crops.owned) {
+    // A plot was bought or a save loaded: the soil is rebuilt (rare, never per frame).
+    soil.geometry.dispose();
+    soil.geometry = soilGeometry(crops.owned);
+    soilOwned = crops.owned;
+  }
   let dirty = drawnVersion !== crops.version;
   if (dirty) {
     drawnVersion = crops.version;
@@ -303,11 +365,14 @@ export function takeCropsDirty() {
 export function checkCrops(violations) {
   for (let c = 0; c < N; c++) if (crops.store[c] < 0) violations.push('crop ' + c + ' store ' + crops.store[c]);
   if (C.enabled && !crops.found[GRASS]) violations.push('grass not found');
+  if (crops.owned < C.plots || crops.owned > PL) violations.push('plots owned ' + crops.owned);
   for (let k = 0; k < PL; k++) {
     const c = crops.plotCrop[k];
     if (c >= N || (c >= 0 && !crops.found[c])) violations.push('plot ' + k + ' sown with unfound crop ' + c);
     if (crops.plotT[k] < 0 || crops.plotT[k] > (c >= 0 ? growOf(c) : 0)) violations.push('plot ' + k + ' growth ' + crops.plotT[k] + ' out of range');
     if (!crops.found[crops.choice[k]]) violations.push('plot ' + k + ' offers unfound crop ' + crops.choice[k]);
+    if (k >= crops.owned && c >= 0) violations.push('unowned plot ' + k + ' sown');
+    if (crops.fert[k] > 1 || (crops.fert[k] === 1 && c < 0)) violations.push('plot ' + k + ' fertilised ' + crops.fert[k]);
   }
   for (let i = 0; i < PATCHES; i++) if (crops.patchT[i] < 0 || crops.patchT[i] > C.patchRegrow) violations.push('patch ' + i + ' regrow ' + crops.patchT[i]);
 }
@@ -320,9 +385,11 @@ export function breakCropsForTest() {
 // Test hook snapshot (read-only; allocates).
 export function cropsInfo() {
   const patches = [];
+  const n = crops.owned;
   for (let i = 0; i < PATCHES; i++) patches.push({ x: pX[i], z: pZ[i], crop: pCrop[i], t: crops.patchT[i] });
   return {
-    store: Array.from(crops.store), found: Array.from(crops.found), plot: Array.from(crops.plotCrop), plotT: Array.from(crops.plotT), choice: Array.from(crops.choice),
-    patches, picks: crops.picks, harvests: crops.harvests, sown: crops.sown, actPick: crops.actPick, plotXs: Array.from({ length: PL }, (_, k) => plotX(k)),
+    store: Array.from(crops.store), found: Array.from(crops.found), plot: Array.from(crops.plotCrop).slice(0, n), plotT: Array.from(crops.plotT).slice(0, n), choice: Array.from(crops.choice).slice(0, n),
+    fert: Array.from(crops.fert).slice(0, n), owned: n, fertilised: crops.fertilised,
+    patches, picks: crops.picks, harvests: crops.harvests, sown: crops.sown, actPick: crops.actPick, plotXs: Array.from({ length: n }, (_, k) => plotX(k)),
   };
 }

@@ -6,13 +6,14 @@
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
 import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, PLOT0 } from './ranch.js';
-import { crops, ripe, growOf } from './crops.js';
+import { crops, ripe, growOf, canFertilise } from './crops.js';
+import { treats } from './treats.js';
 import { harv, IDLE, TAP, beltFull } from './harvester.js';
 import { shop, ITEMS, price, priceKind, maxed, affordable } from './shop.js';
 import { bounty, SLOTS, ending, canHandIn } from './bounty.js';
 import { hunt } from './hunt.js';
 import { posts, POST_COUNT, postX, postZ } from './posts.js';
-import { feed, postPhase, FED } from './feed.js';
+import { feed, postPhase, FED, treatFor, canGive } from './feed.js';
 import { show, setText } from './ui.js';
 import { breed, breeding } from './breed.js';
 import { fadeOdds, traitsOf, genOf, isBred, TRAITS } from './genes.js';
@@ -35,13 +36,14 @@ const el = { modes: [], swatches: [], harvest: [], pays: [], traits: [], gens: [
 const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const TR = CONFIG.treats;
+const shown = { treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
 const BAR_LABEL = ['breedLabel', 'tapLabel', 'trimLabel'];
-const ITEM_KEYS = ['waders', 'morePen', 'belt'];
-const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt'];
+const ITEM_KEYS = ['waders', 'morePen', 'belt', 'morePlot'];
+const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
 const postPings = [];
 const PX = [];
@@ -54,19 +56,20 @@ export function makeRanchHud(dom) {
   for (let i = 0; i < P.max; i++) PEN_HEAD.push(t('pen') + ' ' + (i + 1));
   PEN_HEAD.push(t('intake'));
   for (let i = 0; i < POST_COUNT; i++) POST_HEAD.push(t('post') + ' ' + (i + 1));
-  for (let i = 0; i < CONFIG.crops.plots; i++) PLOT_HEAD.push(t('plot') + ' ' + (i + 1));
+  for (let i = 0; i < CONFIG.crops.plotsMax; i++) PLOT_HEAD.push(t('plot') + ' ' + (i + 1));
   for (let n = 0; n <= COUNT_MAX; n++) COUNT_TEXT.push(String(n));
   COUNT_TEXT.push(COUNT_MAX + '+');
   if (CROP_NAMES.length !== CONFIG.crops.kind.length) throw new Error('cropNames needs one name per crop');
   Object.assign(el, { fuel: dom.resFuel, steaks: dom.resSteaks, shrap: dom.resShrap, full: dom.penFull, pop: dom.pop, mark: dom.popMark, panel: dom.penPanel, head: dom.penHead, modeRow: dom.penModes, act: dom.btnAct });
   el.modes.push(dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim);
-  el.swatches.push(dom.penSwatch0, dom.penSwatch1, dom.penSwatch2);
-  el.harvest.push(dom.btnHarv0, dom.btnHarv1, dom.btnHarv2);
+  el.swatches.push(dom.penSwatch0, dom.penSwatch1, dom.penSwatch2, dom.penSwatch3);
+  el.harvest.push(dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3);
+  if (ITEMS !== 4) throw new Error('counter panel is built for 4 items');
   el.pays.push(dom.penPay0, dom.penPay1, dom.penPay2);
   if (SLOTS !== 3) throw new Error('bounty panel is built for 3 rows');
-  Object.assign(el, { row2: dom.penRow2, notice: dom.notice });
+  Object.assign(el, { row2: dom.penRow2, row3: dom.penRow3, charge: dom.penCharge, notice: dom.notice });
   makeBreedHud(dom);
-  for (let n = 0; n <= Math.max(CONFIG.sustain.tapCap, P.slots); n++) STORE_TEXT.push(String(n));
+  for (let n = 0; n <= Math.max(CONFIG.sustain.tapCap, P.slots, TR.melonMax, TR.sodaMax, TR.carrotMax); n++) STORE_TEXT.push(String(n));
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
   el.full.setAttribute('aria-label', t('pensFull'));
   el.full.setAttribute('role', 'img');
@@ -113,10 +116,23 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
+  drawGive();
+}
+
+// The treat row's button greys when the treat cannot be given now (4c.2); a pumpkin becomes
+// givable a moment after hunger starts, so this compares every frame and writes on change only.
+// HOT
+function drawGive() {
+  const o = ranch.open;
+  if (o < 0 || o >= SHOP) return;
+  const g = canGive(o);
+  if (g === shown.give) return;
+  shown.give = g;
+  el.harvest[3].classList.toggle('is-off', !g);
 }
 
 // HOT
@@ -132,6 +148,8 @@ function drawRanchHud() {
   shown.breed = breed.version;
   shown.kept = sustain.version;
   shown.crops = crops.version;
+  shown.treats = treats.version;
+  shown.feedV = feed.version;
   shown.bar = -1;
   show(el.notice, shop.notice >= 0 || bounty.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
@@ -143,7 +161,11 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || (ranch.open < INTAKE && keeps(ranch.open)));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)));
+  const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
+  show(el.row3, ranch.open === SHOP || treat >= 0);
+  show(el.charge, false);
+  if (treat >= 0) drawTreat(ranch.open, treat);
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
   show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0);
   if (ranch.open > INTAKE) for (let k = 0; k < 2; k++) {
@@ -182,6 +204,22 @@ function drawPostPanel(p) {
     setText(el.harvest[k], t(c >= 0 ? (room ? 'fetch' : 'cartFull') : hunt.cartCount > 0 ? 'drop' : 'empty'));
     el.harvest[k].classList.toggle('is-off', !can);
   }
+}
+
+// The treat row (4c.2): the treat's colour and count held, the charges left at a pen (badge),
+// and Give, or Load / Loaded for Popping Corn at the intake; greyed when it cannot be given.
+// HOT
+function drawTreat(o, c) {
+  const sw = el.swatches[3];
+  sw.classList.remove('is-empty', 'is-big', 'is-ending', 'is-bred');
+  sw.style.setProperty('--c', CONFIG.crops.color[c]);
+  setText(sw, COUNT_TEXT[Math.min(COUNT_MAX + 1, crops.store[c])]);
+  const n = c === TR.melon ? treats.melon[o] : c === TR.soda ? treats.soda[o] : c === TR.carrot ? treats.carrot[o] : 0;
+  show(el.charge, n > 0);
+  setText(el.charge, STORE_TEXT[n]);
+  setText(el.harvest[3], t(c === TR.corn ? (treats.corn ? 'loaded' : 'load') : 'give'));
+  shown.give = canGive(o);
+  el.harvest[3].classList.toggle('is-off', !shown.give);
 }
 
 // The counter: per item a price swatch (resource colour) and the item, Owned or Max.
@@ -243,6 +281,14 @@ function drawPlotPanel(k) {
   el.harvest[1].classList.toggle('is-off', !r && same);
   el.bar.setAttribute('aria-label', t('plotLabel'));
   setText(el.fade, '');
+  // Third row (4c.2): Sprinkle Clover held and Fertilise (key 3), greyed when it cannot go on.
+  const cl = TR.clover;
+  const sw2 = el.swatches[2];
+  sw2.classList.remove('is-empty', 'is-big', 'is-ending', 'is-bred');
+  sw2.style.setProperty('--c', CONFIG.crops.color[cl]);
+  setText(sw2, COUNT_TEXT[Math.min(COUNT_MAX + 1, crops.store[cl])]);
+  setText(el.harvest[2], t('fertilise'));
+  el.harvest[2].classList.toggle('is-off', !canFertilise(k));
 }
 
 // A pen or the intake (pen INTAKE): Harvest per slot; pens also show the mode switch.

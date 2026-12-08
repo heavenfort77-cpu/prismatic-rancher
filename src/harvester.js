@@ -12,6 +12,7 @@ import { ranch, takeFromPen, countHarvest, bankResource } from './ranch.js';
 import { shop } from './shop.js';
 import { inPopReach } from './yard.js';
 import { markEvent } from './perf.js';
+import { useCorn } from './treats.js';
 import { hasTrait, cleanGene, FIZZ, PUFF, SPIKE, GLOW } from './genes.js';
 
 const H = CONFIG.harvester;
@@ -33,7 +34,7 @@ const CHUTE_X = H.x + H.width / 2 + 1.2;
 // grade: 0 no tap, 1 tapped outside the sweet zone, 2 inside it.
 export const harv = {
   phase: IDLE, color: -1, big: 0, along: 0, prevAlong: 0, tapT: 0, mark: 0, grade: 0, popT: 0,
-  speed: 1, debris: 0, collected: 0, pops: 0, firstNoTap: 0, inReach: false, yields: new Int32Array(3),
+  speed: 1, debris: 0, collected: 0, pops: 0, firstNoTap: 0, cornPops: 0, inReach: false, yields: new Int32Array(3),
   // Resources riding on floor pieces, and banked at once because the pool was full.
   owed: 0, overflow: 0,
   // Unicorns waiting on the belt behind the rider (3b.2 conveyor capacity: belt - 1 can wait).
@@ -96,7 +97,7 @@ export function resetHarvester(save) {
   harv.big = 0;
   harv.gene = 0;
   harv.along = harv.prevAlong = harv.tapT = harv.mark = harv.popT = 0;
-  harv.grade = harv.collected = harv.pops = harv.firstNoTap = 0;
+  harv.grade = harv.collected = harv.pops = harv.firstNoTap = harv.cornPops = 0;
   harv.yields.fill(0);
   dState.fill(FREE);
   harv.debris = harv.owed = harv.overflow = 0;
@@ -251,8 +252,15 @@ function burst() {
   harv.yields[1] = traitYield((Y.steakBase + Y.steakPerStep * s + (hasTrait(g, PUFF) ? BR.puffSteaks : 0)) * mult, g);
   harv.yields[2] = traitYield((Y.shrapBase + Math.ceil(s / 2) + (hasTrait(g, SPIKE) ? BR.spikeShrap : 0)) * mult, g);
   if (ranch.harvests === 0 && harv.grade === 0) harv.firstNoTap++;
+  // Popping Corn loaded at the intake (4c.2): a bigger pop, more yield and more debris.
+  const corn = useCorn();
+  const T = CONFIG.treats;
+  if (corn) {
+    for (let k = 0; k < 3; k++) harv.yields[k] = Math.ceil(harv.yields[k] * T.cornYield);
+    harv.cornPops++;
+  }
   countHarvest();
-  spillDebris(splitPay(D.base + D.perStep * s + (harv.big ? D.bigExtra : 0)));
+  spillDebris(splitPay(Math.ceil((D.base + D.perStep * s + (harv.big ? D.bigExtra : 0)) * (corn ? T.cornDebris : 1))));
   harv.pops++;
   harv.phase = IDLE;
   harv.color = -1;
@@ -454,7 +462,7 @@ export function checkHarvester(violations) {
 
 // Read-only snapshots for tests (allocate; never called by the game).
 export function harvInfo() {
-  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields), owed: harv.owed, overflow: harv.overflow, queued: harv.queued, queue: Array.from(harv.qColor.subarray(0, harv.queued)) };
+  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, cornPops: harv.cornPops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields), owed: harv.owed, overflow: harv.overflow, queued: harv.queued, queue: Array.from(harv.qColor.subarray(0, harv.queued)) };
 }
 
 export function debrisSpots() {

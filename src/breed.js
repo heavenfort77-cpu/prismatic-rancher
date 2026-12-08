@@ -11,6 +11,7 @@ import { TRAITS, hasTrait, genOf, isBred, packGene, cleanGene, countBits, fadeOd
 import { ranch, placeInPen } from './ranch.js';
 import { feed, FED } from './feed.js';
 import { markEvent } from './perf.js';
+import { treats, useCharge } from './treats.js';
 
 const B = CONFIG.breed;
 const P = CONFIG.pens;
@@ -75,9 +76,11 @@ export function stepBreed(dt) {
       continue;
     }
     if (!breeding(p)) continue;
-    breed.clock[p] += dt;
+    // A Love-Heart Melon charge (4c.2) runs the clock faster for this foal; fade odds unchanged.
+    breed.clock[p] = Math.min(B.time, breed.clock[p] + (treats.melon[p] > 0 ? dt * CONFIG.treats.melonSpeed : dt));
     if (breed.clock[p] < B.time) continue;
     breed.clock[p] = 0;
+    useCharge(treats.melon, p);
     makeFoal(p);
   }
 }

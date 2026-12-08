@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 12 are migrated, unknown versions start fresh (13: batch 4c.1).
-    version: 13,
+    // Save format version; versions 1 to 13 are migrated, unknown versions start fresh (14: batch 4c.2).
+    version: 14,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -545,6 +545,10 @@ export const CONFIG = Object.freeze({
     beltKind: 0,
     beltPrice: 90,
     beltMax: 2,
+    // One more plot (4c.2, GDD 14 item 7: Sparkle-Steaks); price rises per plot past the starting 4. Placeholders, tuned in 4c.3.
+    plotKind: 1,
+    plotPrice: 120,
+    plotStep: 40,
     // Seconds the Company notice card stays up after a purchase.
     noticeTime: 4,
   }),
@@ -929,8 +933,10 @@ export const CONFIG = Object.freeze({
     // Grass a new run starts with (the old bin held 4), and plots that start sown with grass.
     startGrass: 6,
     startSown: 2,
-    // Plots west of the barn (4 in 4c.1; buying more comes in 4c.2): first centre x, spacing, z, soil size.
+    // Plots west of the barn: the ranch starts with this many (4c.1); more are bought at the counter up to plotsMax (4c.2), extending the row west.
     plots: 4,
+    plotsMax: 8,
+    // First centre x, spacing, z, soil size.
     plotX: -9.5,
     plotSpacing: 4,
     plotZ: -1.5,
@@ -959,6 +965,37 @@ export const CONFIG = Object.freeze({
     pickedScale: 0.3,
     // Grass in the barn's grass bin that draws it full height (the bin shows share of this).
     binShow: 12,
+  }),
+
+  treats: Object.freeze({
+    // Feature switch: the effects of the crops that are not bait (batch 4c.2, GDD 7; stated assumptions GDD 14 items 76 to 86).
+    enabled: true,
+    // Crop ids (index into crops.kind, GDD 7 crop list order).
+    clover: 20,
+    pumpkin: 21,
+    soda: 22,
+    carrot: 23,
+    melon: 24,
+    leaf: 25,
+    gourd: 26,
+    corn: 27,
+    // Love-Heart Melon: one melon makes the pen's next foal; its breed clock runs this many times faster. A pen holds at most melonMax.
+    melonFoals: 1,
+    melonSpeed: 2,
+    melonMax: 3,
+    // Soda Bean: one bean adds sodaBonus Rainbow Fuel to each of the tap pen's next sodaDrips drips. A pen holds at most sodaMax extra drips.
+    sodaDrips: 5,
+    sodaBonus: 1,
+    sodaMax: 10,
+    // Rock-Candy Carrot: one carrot makes the trim pen's next carrotHorns horns grow this many times faster. A pen holds at most carrotMax.
+    carrotHorns: 3,
+    carrotSpeed: 2,
+    carrotMax: 6,
+    // Sprinkle Clover: share of a growing plot's remaining time it cuts, once per growth.
+    cloverCut: 0.5,
+    // Popping Corn: the next pop's yields and debris pieces are multiplied by these (rounded up); one loaded at a time.
+    cornYield: 1.5,
+    cornDebris: 1.5,
   }),
 
   text: Object.freeze({
@@ -1049,12 +1086,23 @@ export const CONFIG = Object.freeze({
     waders: 'Waders',
     morePen: 'Pen',
     belt: 'Belt +1',
+    morePlot: 'Plot',
     owned: 'Owned',
     maxed: 'Max',
     // Company notice cards on purchase (tone brief: bright marketing copy; at most 2 lines of about 60 characters).
     noticeWaders: 'Toffee-proof to the hip!\nThe best stock hides in the sticky bits.',
     noticePen: 'More pens, more friends!\nEvery one a future steak.',
     noticeBelt: 'Twice the riders, half the waiting!\nOur harvester loves a crowd.',
+    noticePlot: 'More soil, more sugar!\nA well-fed herd pops bigger.',
+    // Treat row (4c.2): give the treat shown (pens, posts), load Popping Corn (intake), fertilise a plot.
+    give: 'Give',
+    load: 'Load',
+    loaded: 'Loaded',
+    fertilise: 'Fertilise',
+    // Peppermint Leaf button (4c.2), for screen readers: eat one, refill a knockdown pip.
+    leafLabel: 'Eat peppermint',
+    // Treat charges badge, for screen readers.
+    chargesLabel: 'Treat charges',
     // Bounty board (3b.3): panel head, hand-in button, nothing to hand in, an empty row.
     board: 'Bounties',
     handIn: 'Hand in',

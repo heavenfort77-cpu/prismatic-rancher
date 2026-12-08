@@ -6,9 +6,9 @@ import { t } from './config.js';
 const IDS = ['view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
   'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
-  'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause',
+  'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause',
   'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'penModes', 'feedCount', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
-  'penSwatch0', 'penSwatch1', 'penSwatch2', 'penPay0', 'penPay1', 'penPay2', 'penRow2', 'penTraits0', 'penTraits1', 'penGen0', 'penGen1', 'penBreed', 'penBar', 'penBarFill', 'penFade', 'btnHarv0', 'btnHarv1', 'btnHarv2', 'notice', 'minimap'];
+  'penSwatch0', 'penSwatch1', 'penSwatch2', 'penPay0', 'penPay1', 'penPay2', 'penRow2', 'penTraits0', 'penTraits1', 'penGen0', 'penGen1', 'penBreed', 'penBar', 'penBarFill', 'penFade', 'btnHarv0', 'btnHarv1', 'btnHarv2', 'penRow3', 'penSwatch3', 'penCharge', 'btnHarv3', 'notice', 'minimap'];
 
 export const dom = {};
 const shown = new Map();
@@ -38,6 +38,8 @@ export function grabDom() {
   dom.btnThrow.setAttribute('aria-label', t('throwLabel'));
   dom.btnDrop.setAttribute('aria-label', t('dropLabel'));
   dom.btnCork.setAttribute('aria-label', t('corkLabel'));
+  dom.btnLeaf.setAttribute('aria-label', t('leafLabel'));
+  dom.penCharge.setAttribute('aria-label', t('chargesLabel'));
   dom.canisters.setAttribute('aria-label', t('canisterLabel'));
 }
 

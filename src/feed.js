@@ -14,11 +14,16 @@ import { penX, gateZ, shakeFence } from './yard.js';
 import { releaseFromCart } from './unicorns.js';
 import { markEvent } from './perf.js';
 import { crops } from './crops.js';
+import { treats } from './treats.js';
 
 const F = CONFIG.feed;
 const P = CONFIG.pens;
 const PH = CONFIG.posts.hold;
 const GRASS = CONFIG.crops.grass;
+const TR = CONFIG.treats;
+// Pen modes (sustain.js BREED, TAP, TRIM; not imported: sustain.js imports this file).
+const MODE_TAP = 1;
+const MODE_TRIM = 2;
 // Hunger units: pens 0 to P.max - 1, then posts.
 export const UNITS = P.max + POST_COUNT;
 export const FED = 0;
@@ -151,6 +156,59 @@ function canAct(pl) {
   if (feed.carry <= 0) return false;
   const u = openUnit();
   return u >= 0 && occupied(u) && feed.food[u] <= F.full * F.topUp;
+}
+
+// The treat the open panel's treat row offers (4c.2): at a hungry or rattling pen or post a
+// Nougat Pumpkin; at a fed pen the treat of its mode (breed Love-Heart Melon, tap Soda Bean,
+// trim Rock-Candy Carrot); at the intake Popping Corn. -1: no treat row.
+// HOT
+export function treatFor(o) {
+  if (!TR.enabled || o < 0) return -1;
+  if (o === INTAKE) return TR.corn;
+  const u = o < INTAKE || (o > INTAKE && o < SHOP) ? openUnit() : -1;
+  if (u < 0) return -1;
+  if (F.enabled && feed.phase[u] !== FED) return TR.pumpkin;
+  if (o > INTAKE) return -1;
+  const m = ranch.mode[o];
+  return m === MODE_TAP ? TR.soda : m === MODE_TRIM ? TR.carrot : TR.melon;
+}
+
+// True when the open panel's treat can be given now: one held, and it would do something
+// (a charge below its cap, no corn loaded yet, hunger past its start).
+// HOT
+export function canGive(o) {
+  const c = treatFor(o);
+  if (c < 0 || crops.store[c] <= 0) return false;
+  if (c === TR.corn) return treats.corn === 0;
+  if (c === TR.pumpkin) return feed.hungry[openUnit()] > 0;
+  if (c === TR.melon) return treats.melon[o] + TR.melonFoals <= TR.melonMax;
+  if (c === TR.soda) return treats.soda[o] + TR.sodaDrips <= TR.sodaMax;
+  return treats.carrot[o] + TR.carrotHorns <= TR.carrotMax;
+}
+
+// Gives the open panel's treat (key 4 or its button). A pumpkin sends a hungry or rattling pen
+// or post back to the start of its hungry time (not feed: it still produces nothing).
+export function giveTreat(o) {
+  if (!canGive(o)) return false;
+  const c = treatFor(o);
+  crops.store[c]--;
+  crops.version++;
+  crops.dirty = true;
+  if (c === TR.corn) treats.corn = 1;
+  else if (c === TR.pumpkin) {
+    const u = openUnit();
+    feed.hungry[u] = 0;
+    setPhase(u, HUNGRY);
+    feed.version++;
+    feed.dirty = true;
+  } else if (c === TR.melon) treats.melon[o] += TR.melonFoals;
+  else if (c === TR.soda) treats.soda[o] += TR.sodaDrips;
+  else treats.carrot[o] += TR.carrotHorns;
+  treats.given++;
+  treats.version++;
+  treats.dirty = true;
+  markEvent('treat');
+  return true;
 }
 
 // HOT

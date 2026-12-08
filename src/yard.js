@@ -17,8 +17,8 @@ let owned = 0;
 const fenceM = new THREE.Matrix4();
 // The yard: one box over the barn, every pen that can be bought, the intake, the harvester
 // and the spill area, plus a margin (3a.1: props there are skipped, spawns pushed out).
-// 4c.1: the plots west of the barn are in the yard too.
-export const YARD_X0 = Math.min(-B.width / 2, I.x - 1, CONFIG.crops.plotX - (CONFIG.crops.plots - 1) * CONFIG.crops.plotSpacing - CONFIG.crops.plotSize / 2) - YM;
+// 4c.1: the plots west of the barn are in the yard too (4c.2: every plot that can be bought).
+export const YARD_X0 = Math.min(-B.width / 2, I.x - 1, CONFIG.crops.plotX - (CONFIG.crops.plotsMax - 1) * CONFIG.crops.plotSpacing - CONFIG.crops.plotSize / 2) - YM;
 export const YARD_X1 = Math.max(P.firstX + (P.max - 1) * P.spacing + P.width / 2, D.spillX1, H.x + H.width / 2) + YM;
 export const YARD_Z0 = Math.min(-B.depth / 2, P.z - P.depth / 2) - YM;
 export const YARD_Z1 = Math.max(B.depth / 2, D.spillZ1, H.z + H.depth / 2, I.z + I.radius) + YM;

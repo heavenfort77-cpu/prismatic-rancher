@@ -15,6 +15,7 @@ import { markEvent } from './perf.js';
 import { placeInPen, bankResource, FUEL } from './ranch.js';
 import { posts, putInPost, takeFromPost } from './posts.js';
 import { cleanGene, isBred } from './genes.js';
+import { crops } from './crops.js';
 
 const CART_MAX = 8;
 // Most fuel canisters a save may hold (sanity bound for bad saves only).
@@ -27,6 +28,8 @@ export const hunt = {
   clamps: 0, bait: 0, pips: 0, smear: 0, reverse: 0, faintCard: 0, knocks: 0, faints: 0, dropped: 0,
   // 4b: corks in hand, fuel canisters riding in the cart (Rainbow Fuel they hold), corks used.
   corks: 0, canisters: 0, canisterFuel: 0, corked: 0, canistersBanked: 0,
+  // 4c.2: Peppermint Leaves eaten in the field (each refills one knockdown pip).
+  leaves: 0,
 };
 export const violations = [];
 let cartMesh = null;
@@ -95,6 +98,7 @@ export function stepHunt(dt, pl, actions, tools) {
   if (tools.throws > 0) useBait(pl, true);
   if (tools.drops > 0) useBait(pl, false);
   if (tools.cork > 0) useCork(pl);
+  if (tools.leaf > 0) eatLeaf();
   if (actions === 0) return;
   if (hunt.tieTarget >= 0) tie(actions);
   else fire(pl);
@@ -117,6 +121,25 @@ function tie(taps) {
     markEvent('canister');
   }
   hunt.tieTarget = -1;
+}
+
+// True when a Peppermint Leaf can be eaten now (4c.2): one held and a knockdown pip missing.
+// (stepHunt skips tools while knocked down.)
+// HOT
+export function canEatLeaf() {
+  return CONFIG.treats.enabled && hunt.pips < CONFIG.pips.count && crops.store[CONFIG.treats.leaf] > 0;
+}
+
+// A Peppermint Leaf eaten in the field refills one knockdown pip (GDD 7).
+// HOT
+function eatLeaf() {
+  if (!canEatLeaf()) return;
+  crops.store[CONFIG.treats.leaf]--;
+  crops.version++;
+  crops.dirty = true;
+  hunt.pips++;
+  hunt.leaves++;
+  markEvent('leaf');
 }
 
 // The Toot Tap (4b): corks the nearest bloated unicorn in reach; nothing (no cork used) when

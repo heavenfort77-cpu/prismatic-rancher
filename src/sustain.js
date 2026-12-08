@@ -17,6 +17,7 @@ import { ranch, bankResource, slotMatrix, liftSlot, FUEL, SHRAP } from './ranch.
 import { penX } from './yard.js';
 import { feed, FED } from './feed.js';
 import { markEvent } from './perf.js';
+import { treats, useCharge } from './treats.js';
 
 const S = CONFIG.sustain;
 const P = CONFIG.pens;
@@ -220,16 +221,20 @@ export function stepSustain(dt) {
         continue;
       }
       if (!on || !grows(i, m)) continue;
-      sustain.clock[i] += dt;
+      // A Rock-Candy Carrot charge (4c.2) grows this horn faster.
+      sustain.clock[i] = Math.min(timeOf(m), sustain.clock[i] + (m === TRIM && treats.carrot[p] > 0 ? dt * CONFIG.treats.carrotSpeed : dt));
       if (sustain.clock[i] < timeOf(m)) continue;
       sustain.clock[i] = 0;
       if (m === TAP) {
-        const add = Math.min(amountOf(i, m), capOf(m) - sustain.store[p]);
+        // A Soda Bean charge (4c.2) adds its bonus to this drip.
+        const bonus = useCharge(treats.soda, p) ? CONFIG.treats.sodaBonus : 0;
+        const add = Math.min(amountOf(i, m) + bonus, capOf(m) - sustain.store[p]);
         sustain.store[p] += add;
         sustain.made += add;
         markEvent('drip');
       } else {
         sustain.horn[i] = 1;
+        useCharge(treats.carrot, p);
         sustain.grown++;
         sustain.hornVersion++;
         markEvent('horn');
