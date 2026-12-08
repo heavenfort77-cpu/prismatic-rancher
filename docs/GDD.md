@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.8, 2026-12-08 (batch 4a built: tap and trim pens; batch 4 split in section 12; stated assumptions 46 to 52 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.9, 2026-12-08 (batch 4b built: bloated unicorns, balloon rocket, Toot Tap in the field; stated assumptions 53 to 59 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -169,3 +169,10 @@ Art for the other unicorn types, the player and the props (after the loop is app
 50. (4a, stated) Collect: at a tap or trim pen the panel's third row shows the tank or bin (a swatch in the resource colour with the amount) and Collect (tap or key 3). It banks straight into the resources, no debris (debris stays the pop's pay). An empty store shows Empty, greyed. Key 3 still does nothing at the intake and posts.
 51. (4a, stated) The mode switches any time at the pen panel: a switch banks what the store holds and restarts the tap or trim clocks; the breed clock keeps its time; a held foal stays held in any mode. The pen bar shows the slot nearest its next drip or horn (full and yellow while the store is full, grey while it cannot produce). No world mark for the tank or bin until the art pass (no extra draw call).
 52. (4a, stated) Save v10: stores and clocks are saved; v9 migrates with empty stores and clocks at 0. Bad saved values are clamped; a breed pen holds no store.
+53. (4b, stated) Bloated unicorns: 12% of natural wild spawns, meadow and bog. A bloated unicorn waddles at 0.75 of its wander and flee speeds and is drawn as a wider box (the always-visible tell that a net or clamp is the wrong tool). Escapees, unicorns dropped from the cart and foals are never bloated; a tied one is flat in the cart.
+54. (4b, stated) Balloon rocket: a net or clamp on a bloated, uncorked unicorn launches it straight away from the player at 22 m/s for 1.2 s (about 26 m, arcing up), then it stands dazed 2 s and flees wary. It stays bloated. The net is spent; the clamp is left sprung, to be picked back up.
+55. (4b, stated) The Toot Tap is the fourth tool (key T, phone button left of the clamp button): 3 corks per trip, refilled with the nets at the barn and at pickup posts. It corks the nearest bloated unicorn within 2.2 m of its body; out of reach, or on a flat or corked unicorn, it does nothing and uses no cork. Corking does not startle it by itself.
+56. (4b, stated) A cork holds 14 s of play. A corked unicorn takes nets and clamps as normal. In the cork's last 3 s the box shakes (the tell), then the cork pops: the balloon rocket (item 54), also from a net or a clamp's hold. A brass cube on its back shows the cork (placeholder).
+57. (4b, stated) A corked unicorn tied before the pop gives a fuel canister: 3 Rainbow Fuel, a big type 6. Canisters ride in the cart (a blue can with the count on the cart row), bank as Rainbow Fuel when the cart reaches the barn (whether or not the unicorns fit the pens), and are lost in a faint. A knockdown does not drop them.
+58. (4b, stated) The econ bot does not use the Toot Tap and nets bloated unicorns like any other; the economy run waits for 4c (owner grill 2026-12-08).
+59. (4b, stated) Save v11: corks and canisters are saved with the hunt; v10 migrates with 3 corks and no canisters. Wild unicorns are not saved (as before).

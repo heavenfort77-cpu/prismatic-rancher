@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-08 (batch 4a built: tap and trim pens, all local gates pass; next: batch 4b). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-08 (batch 4b built: Toot Tap in the field, all local gates pass; next: batch 4b.1 horn trim action). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -8,8 +8,9 @@ Updated 2026-12-08 (batch 4a built: tap and trim pens, all local gates pass; nex
 3. Gates (Chrome at `/usr/bin/google-chrome`, run one at a time on the small machine; each prints a RESULT line):
    - `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`
    - `node tools/check-runtime.cjs dist/index.html out/runtime` (4 screen sizes)
-   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs` (same argument; an optional second argument runs only the named tests)
-   - `node tools/check-layout.cjs dist/index.html` (pen, tap pen, counter and board panels at 3 screen sizes: in view, no overlap)
+   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs`, `check-toot.cjs` (same argument; an optional second argument runs only the named tests)
+   - `node tools/check-layout.cjs dist/index.html` (pen, tap pen, counter and board panels at 3 screen sizes; touch buttons and minimap at 2 phone sizes: in view, no overlap)
+   - Timing proof (optional): `PR_THROTTLE=6 node tools/check-barn.cjs dist/index.html` slows the page CPU 6x
    - `node tools/check-minimap.cjs dist/index.html` and again with `phone`
    - `node tools/bot-perf.cjs dist/index.html` (about 6 min; software GPU: counts and memory only, fps not valid)
    - `node tools/mutate.cjs tools/mutations-<batch>.json [names]` (plants each fault, builds, runs the named check, expects FAIL)
@@ -20,13 +21,32 @@ Updated 2026-12-08 (batch 4a built: tap and trim pens, all local gates pass; nex
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 4a pushed to main 2026-12-08 (game 3d99592, checks a03bd53, docs 4055dab; backup point c08143d before it). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
-- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796707013-0818 = Batch 4a at 3d99592 (bundle unchanged by later commits).
+- Code: Batch 4b pushed to main 2026-12-08 (commits in `## Batch 4b`; backup point 749fbc4 before it). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
+- Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version in `## Batch 4b`.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: batch 4b (brief under `## Next`), then 4c to 4f and batch 5 (GDD 12). Still open: the owner's cold play of 2b to 4a (rule 19). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
+- Next: batch 4b.1 (brief under `## Next`), then 4c to 4f and batch 5 (GDD 12). Still open: the owner's cold play of 2b to 4b (rule 19; 5 yes/no questions given 2026-12-08). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
+
+## Batch 4b (Toot Tap in the field), 2026-12-08
+Built: 12% of natural wild spawns are bloated (wider box, waddle at 0.75 speed). A net or clamp on a bloated, uncorked unicorn sets off the balloon rocket: it flies 22 m/s for 1.2 s straight away from the player (arcing up), stands dazed 2 s, then flees wary, still bloated; the net is spent, the clamp left sprung. The Toot Tap (key T, phone button left of the clamp, 3 corks per trip, refilled with the nets at the barn and posts) corks the nearest bloated unicorn within 2.2 m of its body; elsewhere it does nothing and uses no cork. A cork holds 14 s (brass cube on the back); the last 3 s the box shakes (the tell), then it pops: the rocket, also out of a clamp's hold. A corked unicorn tied before the pop gives a fuel canister (3 Fuel, big 6) riding in the cart (blue can with the count on the cart row), banked at the barn, lost in a faint. Corks pips beside the clamps. Fairness monitor: no cork pop without its tell. Module code in `src/unicorns.js` and `src/hunt.js`; switch `CONFIG.toot.enabled`; save v11 (v10 migrates: 3 corks, no canisters). Stated assumptions: GDD 14, items 53 to 59. Owner 2026-12-08 17:26 "do it": 4b built without waiting for the play report (changes the grill's order; the report's fixes go first in the next batch).
+Economy: the econ bot nets bloated unicorns like any other (rockets waste its nets) and never uses the Toot Tap; the econ run waits for 4c (owner grill).
+Check fix (pre-existing, rule 18, cause found): the 4a barn failure came back in the 4a full rerun (43 of 48, debris 21, collected 0). Cause: `landed()` waited at most 3 s of wall time for the pieces to land, and `cleanDebris()` stopped as soon as no piece was on the floor, so on a slow page the pieces were still flying and nothing was collected (`debrisSpots()` lists floor pieces only). Removed by: both wait on game time (5 s cap) and cleanDebris waits out flying pieces. Proof: barn 48 of 48 in the 4b full run. The earlier walkTo change (4a) stays. New: `PR_THROTTLE` option; at 6x CPU the barn test 'tap outside the sweet zone' still fails (its tap lands after the sweep: wall-clock polling); open, not seen in a normal run.
+4a full rerun on 749fbc4 (task from the grill, out/4a-rerun.log in a worktree, local): all PASS except barn 43 of 48 (the cause above); mutations 21 of 21; bot perf PASS, 0 long frames. Not a clean 4a pass; its barn fix is proven in the 4b run.
+
+Gates, final 4b build (one run, out/4b-final.log, local; toot and mutations rerun after the faint test was strengthened, game bundle unchanged by md5):
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 31 files, 0 fails, 0 warns / PASS, 224 HOT functions |
+| Runtime, 4 sizes | PASS 4 of 4 |
+| Hunt / barn / feed / shop / bounty / breed / sustain | PASS 45 of 45 / 48 of 48 / 34 of 34 / 30 of 30 / 26 of 26 / 53 of 53 / 34 of 34 (save v11 expected, changed on purpose) |
+| Toot Tap (new, `check-toot.cjs`): net rocket and spent net, flight away about 26 m, dazed then wary flee, clamp rocket and sprung clamp, waddle 0.75, out of reach, flat, cork in reach, no second cork, cork pips, corked net tangles, canister 3 and HUD, big canister 6, no pop early, shake tell, pop and rocket, pop out of a clamp, empty button dims, barn banks canisters and refills corks, count hides, post refill, faint loses canisters (none banked), 12% spawn share, v11 save, restore, bad values, v10 migration, monitor fires | PASS 33 of 33 |
+| Layout | PASS 14 of 14 (touch buttons added; proven: 12 of 14 with the Toot Tap button moved onto the clamp button) |
+| Minimap | PASS 18 of 18 at laptop and phone landscape |
+| Context map | PASS 15 of 15 |
+| Mutation checks (`tools/mutations-4b.json`) | 22 of 22 caught (full run 21 of 22: faint-keeps-canisters missed because the barn banked them on waking; test now checks nothing is banked; full re-run 22 of 22) |
+| Bot perf | PASS: hub calls 42 tris 108,052; yard calls 40 tris 107,224; heavy (bog) calls 29 tris 103,516 (unchanged: bloat, cork and rocket reuse the unicorn and tell instances); programs 2, 0 new in play; geometries 53; heap -0.00 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated |
 
 ## Batch 4a (tap and trim pens), 2026-12-08
 Built: the Tap and Trim pen modes are open. Each fed unicorn in a tap pen drips Rainbow Fuel into the pen's tank every 120 s of play (tank 10); each fed unicorn in a trim pen grows a horn every 180 s, dropping Horn-Shrapnel in the pen's bin (bin 6). Per drip or horn: 1, 2 from blue to pink, 3 for black and rarer; Fizz +1 Fuel, Spike +1 Shrapnel, big x2. A full store, hunger or the pause menu stops the clocks (no reset); one unicorn alone produces; tap and trim pens never breed. The pen panel's third row shows the store (resource colour, amount) and Collect (tap or key 3), banked straight into the resources. A mode switch banks the store and restarts the clocks. The pen bar shows the slot nearest its next drip or horn (yellow when full, grey when stopped). Short screens (max height 430 px): the pen panel starts at 102 px so the Collect row stays in view (measured: bottom 404 of 390 before, 356 after). Module `src/sustain.js`, switch `CONFIG.sustain.enabled` (off: also set `pens.modesOpen` back to breed only); save v10 (v9 migrates: empty stores, clocks at 0). Stated assumptions: GDD 14, items 46 to 52; batch 4 split 4a to 4f (GDD 12).
@@ -113,6 +133,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-08 17:26: "do it": build 4b now, not after the play report (stated in chat).
 - 2026-12-08 13:37 to 16:10, grill of the test plan: owner plays 2b to 4a cold now (10 min, 5 yes/no questions); real fps deferred: counts, memory and calls gated each batch, the Mac runner and one phone run at the art pass (breaks rule 23 until then, owner's call); econ bot learns to keep pens at 4c; gates stay on this session machine, not CI (owner's call over the CI lesson); 4b design now, 4b code after the play report, its fixes first. Horn trim becomes a real action (batch 4b.1, after 4b): each unicorn holds one grown horn and stops regrowing until trimmed; the trim tap works like the pop tap (hit x1.5, miss plain); the box hops and a pooled horn chip flies now, the real gag at the art pass; the auto process is the worker's trim job (4e), paying the plain amount. The 4a bin and its cap of 6 go away in 4b.1.
 - 2026-12-08 12:21: "attach ... and go": build 4a (split 4a to 4f stated in chat, GDD 12).
 - 2026-12-08 12:20: phone `?perf=1` yard meter line dropped ("no graphics, what to tell"); do not ask for it again.
@@ -135,9 +156,9 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used for batch 1). Needs a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
-- Batch 4b brief (GDD 5, 12): Toot Tap in the field. Bloated unicorns (a wild share); a net or clamp on one sets off the balloon rocket; the Toot Tap corks it; it pops after a warning (tell at least 0.4 s); net and tie before the pop keeps a small fuel canister (Rainbow Fuel). Read: this file, GDD 5 (catching), 12, 14, ADR 0004. Box-and-shape art. State assumptions in GDD 14 before building. Gates as in 4a; mutation per change; save v11 if anything new is saved.
-- Then 4b.1 horn trim action (owner grill 2026-12-08, Owner decisions), 4c crops (Cotton Candy Grass replaces the feed bin; econ bot learns to keep pens), 4d kettle, 4e workers (trim job pays plain), 4f away progress (GDD 12).
-- Before 4b code: the owner's play report (2b to 4a cold); its fixes go first.
+- First: fixes from the owner's play report, when it comes.
+- Batch 4b.1 brief (GDD 12, owner grill 2026-12-08): horn trim action. Each unicorn in a trim pen holds one grown horn and stops regrowing until trimmed; a hand trim is one trim tap per grown horn, the pop tap's sweep (hit x1.5, miss plain); the box hops and a pooled horn chip flies; the 4a bin and its cap go. Read: this file, GDD 12, 14 items 46 to 52, `src/sustain.js`. Save v12. Gates as in 4b.
+- Then 4c crops (Cotton Candy Grass replaces the feed bin; econ bot learns to keep pens), 4d kettle, 4e workers (trim job pays plain), 4f away progress (GDD 12).
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
