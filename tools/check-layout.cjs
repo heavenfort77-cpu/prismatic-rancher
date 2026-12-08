@@ -6,7 +6,8 @@
 // the touch sizes the fixed buttons (action, clamp, throw, drop, Toot Tap, pause) and the
 // minimap are all in view and overlap none of each other (4b added the Toot Tap button; 4c.2 the
 // Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
-// now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item).
+// now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item;
+// 4d adds the kettle panel).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -22,6 +23,8 @@ const PANELS = [
   ['plot', { x: -9.5, z: 1.0, crops: { store: [6, 0, 0, 0, 0, 12], found: [1, 0, 0, 0, 0, 1], plot: [5], plotT: [300] } }],
   // 4c.2: the intake with its Popping Corn row.
   ['intake', { x: 4.6, z: 12, ranch: { intake: [3, 5] } }],
+  // 4d: the kettle with the longest sweet and spice names.
+  ['kettle', { x: 7.5, z: 6.6, crops: { store: [6, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], found: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] }, kettle: { sweet: 5, spice: 18 } }],
 ];
 const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause'];
 const results = [];
@@ -57,7 +60,13 @@ function check(name, ok, detail) {
       check(`${name} panel at ${w}x${h}: in view, no overlap`, r.inView && r.hits.length === 0, r.p ? `bottom ${Math.round(r.p.b)}${r.hits.length ? ' hits ' + r.hits.join(',') : ''}` : 'not shown');
     }
     if (touch) {
-      // The leaf button shows only with a pip missing and a leaf held (4c.2).
+      // The leaf button shows only with a pip missing and a leaf held (4c.2), away from the barn
+      // (pips refill there; 4d's kettle panel, the last one measured, stands inside its reach).
+      await page.evaluate(() => {
+        localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: 10, x: 0, z: -30 }));
+        window.__game.continueRun();
+      });
+      await page.waitForTimeout(300);
       await page.evaluate(() => { window.__game.setCrop(25, 1); window.__game.setPips(1); });
       await page.waitForTimeout(300);
       const b = await page.evaluate(() => {

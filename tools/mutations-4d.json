@@ -1,0 +1,142 @@
+[
+ {
+  "name": "mix-always-strong",
+  "file": "kettle.js",
+  "from": "const grade = kettle.mark >= K.zoneFrom && kettle.mark <= K.zoneTo ? 2 : 1;",
+  "to": "const grade = 2;",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testMix"
+  ]
+ },
+ {
+  "name": "sweet-not-used",
+  "file": "kettle.js",
+  "from": "  crops.store[kettle.sweet]--;\n",
+  "to": "",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testMix"
+  ]
+ },
+ {
+  "name": "spice-not-used",
+  "file": "kettle.js",
+  "from": "  if (kettle.spice >= 0) crops.store[kettle.spice]--;\n",
+  "to": "",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testMix"
+  ]
+ },
+ {
+  "name": "swap-keeps-old",
+  "file": "kettle.js",
+  "from": "(same ? hunt.bait : 0) + K.mixYield",
+  "to": "hunt.bait + K.mixYield",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testMix"
+  ]
+ },
+ {
+  "name": "grade-not-weakest",
+  "file": "kettle.js",
+  "from": "same ? Math.min(hunt.baitGrade, grade) : grade",
+  "to": "grade",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testGrade"
+  ]
+ },
+ {
+  "name": "full-bag-mixes",
+  "file": "kettle.js",
+  "from": "  return hunt.bait >= B.stack && sameRecipe();",
+  "to": "  return false;",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testMix"
+  ]
+ },
+ {
+  "name": "spice-cycle-unfound",
+  "file": "kettle.js",
+  "from": "    if (!crops.found[list[i]]) continue;\n",
+  "to": "",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "barn-restocks",
+  "file": "hunt.js",
+  "from": "  if (hunt.clamps !== clamps) changed = true;\n  return changed;",
+  "to": "  if (hunt.clamps !== clamps) changed = true;\n  hunt.bait = CONFIG.bait.stack;\n  return changed;",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testBarn"
+  ]
+ },
+ {
+  "name": "boost-ignores-grade",
+  "file": "unicorns.js",
+  "from": "  const m = BT.gradeBoost[b.grade];",
+  "to": "  const m = BT.gradeBoost[2];",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testDrop"
+  ]
+ },
+ {
+  "name": "trait-ignores-grade",
+  "file": "unicorns.js",
+  "from": "Math.random() < BT.gradeTrait[b.grade]",
+  "to": "Math.random() < BT.gradeTrait[2]",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testDrop"
+  ]
+ },
+ {
+  "name": "drop-no-recipe",
+  "file": "hunt.js",
+  "from": "dropBait(pl.x, pl.z, hunt.baitColor, hunt.baitTrait, hunt.baitGrade)",
+  "to": "dropBait(pl.x, pl.z, -1, -1, 0)",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testDrop"
+  ]
+ },
+ {
+  "name": "v14-not-migrated",
+  "file": "save.js",
+  "from": "s.v >= 2 && s.v <= 14",
+  "to": "s.v >= 2 && s.v <= 13",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "bad-bag-kept",
+  "file": "hunt.js",
+  "from": "  hunt.baitGrade = ok ? g : 0;",
+  "to": "  hunt.baitGrade = Number.isInteger(g) ? g : 0;",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "icon-not-tinted",
+  "file": "hud.js",
+  "from": "    el.baitIcon.style.setProperty('--c', hunt.baitColor >= 0 ? CONFIG.rarity.colors[hunt.baitColor] : CONFIG.colors.bait);\n",
+  "to": "",
+  "check": "check-kettle.cjs",
+  "args": [
+   "testMix"
+  ]
+ }
+]

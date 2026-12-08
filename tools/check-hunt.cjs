@@ -387,7 +387,8 @@ async function testBarnRestockAndRestart() {
   await walkTo(0, 9);
   const home = await huntState();
   const c = await ev(() => window.__game.clamps());
-  check('barn brings clamps home and restocks bait', away.clamps === 2 && away.bait === 3 && home.clamps === 3 && home.bait === 4 && c.set === 0, JSON.stringify({ away: [away.clamps, away.bait], home: [home.clamps, home.bait] }));
+  // 4d: bait comes only from the kettle; the barn no longer restocks it (changed on purpose).
+  check('barn brings clamps home; bait is not restocked (4d: kettle only)', away.clamps === 2 && away.bait === 3 && home.clamps === 3 && home.bait === 3 && c.set === 0, JSON.stringify({ away: [away.clamps, away.bait], home: [home.clamps, home.bait] }));
   await ev(() => { window.__game.placeClampAt(5, 30); window.__game.press('drops', 1); });
   await waitGame(0.2);
   await collectViolations();
