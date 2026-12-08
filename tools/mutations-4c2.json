@@ -1,0 +1,252 @@
+[
+ {
+  "name": "melon-no-speed",
+  "file": "breed.js",
+  "from": "treats.melon[p] > 0 ? dt * CONFIG.treats.melonSpeed : dt",
+  "to": "dt",
+  "check": "check-treats.cjs",
+  "args": [
+   "testMelon"
+  ]
+ },
+ {
+  "name": "melon-never-used",
+  "file": "breed.js",
+  "from": "    useCharge(treats.melon, p);\n    makeFoal(p);",
+  "to": "    makeFoal(p);",
+  "check": "check-treats.cjs",
+  "args": [
+   "testMelon"
+  ]
+ },
+ {
+  "name": "melon-no-cap",
+  "file": "feed.js",
+  "from": "  if (c === TR.melon) return treats.melon[o] + TR.melonFoals <= TR.melonMax;",
+  "to": "  if (c === TR.melon) return true;",
+  "check": "check-treats.cjs",
+  "args": [
+   "testMelon"
+  ]
+ },
+ {
+  "name": "treat-free",
+  "file": "feed.js",
+  "from": "  crops.store[c]--;\n  crops.version++;\n  crops.dirty = true;\n  if (c === TR.corn)",
+  "to": "  crops.version++;\n  crops.dirty = true;\n  if (c === TR.corn)",
+  "check": "check-treats.cjs",
+  "args": [
+   "testMelon"
+  ]
+ },
+ {
+  "name": "treat-no-save",
+  "file": "main.js",
+  "from": "|| cropsChanged || treatsChanged) save();",
+  "to": "|| cropsChanged) save();",
+  "check": "check-treats.cjs",
+  "args": [
+   "testSoda"
+  ]
+ },
+ {
+  "name": "soda-no-bonus",
+  "file": "sustain.js",
+  "from": "useCharge(treats.soda, p) ? CONFIG.treats.sodaBonus : 0",
+  "to": "0",
+  "check": "check-treats.cjs",
+  "args": [
+   "testSoda"
+  ]
+ },
+ {
+  "name": "soda-no-cap",
+  "file": "feed.js",
+  "from": "  if (c === TR.soda) return treats.soda[o] + TR.sodaDrips <= TR.sodaMax;",
+  "to": "  if (c === TR.soda) return true;",
+  "check": "check-treats.cjs",
+  "args": [
+   "testSoda"
+  ]
+ },
+ {
+  "name": "carrot-no-speed",
+  "file": "sustain.js",
+  "from": "m === TRIM && treats.carrot[p] > 0 ? dt * CONFIG.treats.carrotSpeed : dt",
+  "to": "dt",
+  "check": "check-treats.cjs",
+  "args": [
+   "testCarrot"
+  ]
+ },
+ {
+  "name": "carrot-never-used",
+  "file": "sustain.js",
+  "from": "        useCharge(treats.carrot, p);\n",
+  "to": "",
+  "check": "check-treats.cjs",
+  "args": [
+   "testCarrot"
+  ]
+ },
+ {
+  "name": "carrot-speeds-tap",
+  "file": "sustain.js",
+  "from": "m === TRIM && treats.carrot[p] > 0",
+  "to": "treats.carrot[p] > 0",
+  "check": "check-treats.cjs",
+  "args": [
+   "testCarrot"
+  ]
+ },
+ {
+  "name": "pumpkin-feeds",
+  "file": "feed.js",
+  "from": "    feed.hungry[u] = 0;\n    setPhase(u, HUNGRY);",
+  "to": "    feed.hungry[u] = 0;\n    feed.food[u] = F.full;\n    setPhase(u, FED);",
+  "check": "check-treats.cjs",
+  "args": [
+   "testPumpkin"
+  ]
+ },
+ {
+  "name": "pumpkin-on-fed-pen",
+  "file": "feed.js",
+  "from": "  if (F.enabled && feed.phase[u] !== FED) return TR.pumpkin;",
+  "to": "  if (F.enabled && feed.phase[u] === FED && o > INTAKE) return TR.pumpkin;",
+  "check": "check-treats.cjs",
+  "args": [
+   "testPumpkin"
+  ]
+ },
+ {
+  "name": "corn-no-yield",
+  "file": "harvester.js",
+  "from": "    for (let k = 0; k < 3; k++) harv.yields[k] = Math.ceil(harv.yields[k] * T.cornYield);\n",
+  "to": "",
+  "check": "check-treats.cjs",
+  "args": [
+   "testCorn"
+  ]
+ },
+ {
+  "name": "corn-no-debris",
+  "file": "harvester.js",
+  "from": "* (corn ? T.cornDebris : 1)",
+  "to": "",
+  "check": "check-treats.cjs",
+  "args": [
+   "testCorn"
+  ]
+ },
+ {
+  "name": "corn-kept",
+  "file": "treats.js",
+  "from": "  treats.corn = 0;\n  treats.used++;",
+  "to": "  treats.used++;",
+  "check": "check-treats.cjs",
+  "args": [
+   "testCorn"
+  ]
+ },
+ {
+  "name": "clover-full-ripen",
+  "file": "crops.js",
+  "from": "crops.plotT[k] + (g - crops.plotT[k]) * TR.cloverCut",
+  "to": "g",
+  "check": "check-treats.cjs",
+  "args": [
+   "testClover"
+  ]
+ },
+ {
+  "name": "clover-twice",
+  "file": "crops.js",
+  "from": "&& crops.fert[k] === 0 && crops.store[TR.clover] > 0",
+  "to": "&& crops.store[TR.clover] > 0",
+  "check": "check-treats.cjs",
+  "args": [
+   "testClover"
+  ]
+ },
+ {
+  "name": "clover-mark-kept",
+  "file": "crops.js",
+  "from": "  crops.plotT[k] = 0;\n  crops.fert[k] = 0;\n  crops.sown++;",
+  "to": "  crops.plotT[k] = 0;\n  crops.sown++;",
+  "check": "check-treats.cjs",
+  "args": [
+   "testClover"
+  ]
+ },
+ {
+  "name": "leaf-past-full",
+  "file": "hunt.js",
+  "from": "hunt.pips < CONFIG.pips.count && crops.store",
+  "to": "crops.store",
+  "check": "check-treats.cjs",
+  "args": [
+   "testLeaf"
+  ]
+ },
+ {
+  "name": "leaf-free",
+  "file": "hunt.js",
+  "from": "  crops.store[CONFIG.treats.leaf]--;\n",
+  "to": "",
+  "check": "check-treats.cjs",
+  "args": [
+   "testLeaf"
+  ]
+ },
+ {
+  "name": "plot-flat-price",
+  "file": "shop.js",
+  "from": "S.plotPrice + S.plotStep * Math.max(0, crops.owned - CR.plots)",
+  "to": "S.plotPrice",
+  "check": "check-treats.cjs",
+  "args": [
+   "testPlots"
+  ]
+ },
+ {
+  "name": "plot-not-maxed",
+  "file": "shop.js",
+  "from": "!CR.enabled || crops.owned >= CR.plotsMax",
+  "to": "!CR.enabled",
+  "check": "check-treats.cjs",
+  "args": [
+   "testPlots"
+  ]
+ },
+ {
+  "name": "unowned-plot-opens",
+  "file": "crops.js",
+  "from": "  for (let k = 0; k < crops.owned; k++) {\n    const dx = x - plotX(k);",
+  "to": "  for (let k = 0; k < PL; k++) {\n    const dx = x - plotX(k);",
+  "check": "check-treats.cjs",
+  "args": [
+   "testPlots"
+  ]
+ },
+ {
+  "name": "owned-not-saved",
+  "file": "crops.js",
+  "from": "found: Array.from(crops.found), owned: crops.owned,",
+  "to": "found: Array.from(crops.found),",
+  "check": "check-treats.cjs",
+  "args": [
+   "testPlots"
+  ]
+ },
+ {
+  "name": "charges-not-clamped",
+  "file": "treats.js",
+  "from": "Math.max(0, Math.min(max, Math.floor(v)))",
+  "to": "Math.max(0, Math.floor(v))",
+  "check": "check-treats.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]

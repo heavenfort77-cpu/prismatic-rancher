@@ -4,7 +4,9 @@
 // crop name, 4c.1) sits inside the
 // screen and overlaps none of the action button, sticks, tool buttons, minimap or pause. On
 // the touch sizes the fixed buttons (action, clamp, throw, drop, Toot Tap, pause) and the
-// minimap are all in view and overlap none of each other (4b added the Toot Tap button).
+// minimap are all in view and overlap none of each other (4b added the Toot Tap button; 4c.2 the
+// Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
+// now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -18,8 +20,10 @@ const PANELS = [
   ['board', { x: -7.5, z: 6.6 }],
   // 4c.1: plot 1 with the longest crop name, ripe (bar full).
   ['plot', { x: -9.5, z: 1.0, crops: { store: [6, 0, 0, 0, 0, 12], found: [1, 0, 0, 0, 0, 1], plot: [5], plotT: [300] } }],
+  // 4c.2: the intake with its Popping Corn row.
+  ['intake', { x: 4.6, z: 12, ranch: { intake: [3, 5] } }],
 ];
-const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnPause'];
+const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause'];
 const results = [];
 function check(name, ok, detail) {
   results.push(!!ok);
@@ -53,8 +57,11 @@ function check(name, ok, detail) {
       check(`${name} panel at ${w}x${h}: in view, no overlap`, r.inView && r.hits.length === 0, r.p ? `bottom ${Math.round(r.p.b)}${r.hits.length ? ' hits ' + r.hits.join(',') : ''}` : 'not shown');
     }
     if (touch) {
+      // The leaf button shows only with a pip missing and a leaf held (4c.2).
+      await page.evaluate(() => { window.__game.setCrop(25, 1); window.__game.setPips(1); });
+      await page.waitForTimeout(300);
       const b = await page.evaluate(() => {
-        const ids = ['btnAct', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnPause', 'minimap'];
+        const ids = ['btnAct', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause', 'minimap'];
         const out = [];
         const r = ids.map((id) => { const e = document.getElementById(id); const q = e && e.getClientRects().length ? e.getBoundingClientRect() : null; if (!q) out.push(id + ' not shown'); return q; });
         for (let i = 0; i < ids.length; i++) {

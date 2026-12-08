@@ -125,7 +125,7 @@ async function testGrow() {
 async function testPanel() {
   await startAt(plotAt(1), { crops: { store: store([[0, 5], [CHERRY, 3]]), found: found([0, CHERRY, SHERBET]), plot: [0, 0, -1, -1], plotT: [0, 60] } });
   await waitGame(0.3);
-  check('at plot 2 the plot panel opens: head, no mode row, no third row', (await text('penHead')) === 'Plot 2' && (await hidden('penModes')) && (await hidden('penRow2')) && !(await hidden('penBreed')));
+  check('at plot 2 the plot panel opens: head, no mode row, Fertilise third row (4c.2)', (await text('penHead')) === 'Plot 2' && (await hidden('penModes')) && !(await hidden('penRow2')) && (await text('btnHarv2')) === 'Fertilise' && !(await hidden('penBreed')));
   check('row 1: the crop to sow (grass), its count (5) and name', (await text('penSwatch0')) === '5' && (await text('btnHarv0')) === 'Cotton Candy Grass');
   check('row 2: growing the same crop: Growing, greyed; bar 60 of 120 s, label Crop growth', (await text('btnHarv1')) === 'Growing' && (await has('btnHarv1', 'is-off')) && Math.abs(Number(await barM()) - 0.5) < 0.02 && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Crop growth', await barM());
   await key(2);
