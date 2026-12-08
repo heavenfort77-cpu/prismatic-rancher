@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-08 (batch 4c.2 built: the crops that are not bait, plots bought at the counter; all local gates pass; next: 4c.3, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-09 (batch 4c.3 done: econ bot keeps pens, feeds grass, tends plots; grass tuned; all local gates pass; next: 4d kettle, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -22,13 +22,33 @@ Updated 2026-12-08 (batch 4c.2 built: the crops that are not bait, plots bought 
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 4c.2 pushed to main 2026-12-08 (game 3914327, checks 64bbf0f, docs in the commits after; backup point 80d971e before it). Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
+- Code: Batch 4c.3 pushed to main 2026-12-09 (game e2e7bbb, checks 89d8855, docs in the commit after; backup point 62c02e0 before it). Batch 4c.2 pushed to main 2026-12-08 (game 3914327, checks 64bbf0f, docs in the commits after; backup point 80d971e before it). Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
 - Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796740857-2c64 = Batch 4c.2 at 3914327.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: 4c.3 (brief under `## Next`), 4d to 4f and batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
+- Next: 4d (brief under `## Next`), 4e, 4f and batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
+
+## Batch 4c.3 (econ bot keeps pens; grass tuning), 2026-12-09
+Owner "gi" 2026-12-08 23:17, read as "go" (stated). Econ bot (`src/testbot.js`, GDD 14 item 87): keeps pens 1 to 3 (trim, tap, breed), harvests the rest; at each yard visit feeds kept pens grass (new `feedUnit`, `wantsFeed` in `feed.js`; the panel feed path now calls `feedUnit`), harvests and resows every plot with grass, collects the tap tank, walks to the trim pen and trims with the trim tap (half in the zone), buys a plot only after a kept pen went unfed for want of grass. `econ-run.cjs` prints a keep line per run (escapes, feeds, shortfalls, grass, plot harvests, sustain income).
+Tuning (GDD 14 items 71, 88, 89): grass 120 s for 3 piled to 136 by 40 bot minutes (about 4x eaten); now 240 s for 2: 1.4x to 1.6x what 3 kept pens eat, never short, low 4 to 5. Measured, not tuned: 5th pen at 21 to 26 min, no 6th by 40 (keeping pens cuts steaks); Fuel and Shrapnel pile up without sinks; no escapes (trips under a minute on average). Untuned (the bot never uses them): treat strengths, other crops, plot price.
+Econ runs (`node tools/econ-run.cjs dist/index.html 40 16 3`, before the yard-mode fix below, econ path unchanged by it): grass 120/3: one run, grass 136 at the end, 0 escapes, never short. Grass 240/2: 3 runs: game 2416 to 2418 s, trips 41 to 50, harvests 33 to 40, waders after trip 6 to 8 (3 to 5 trips after the first bog-edge trip), belt 565 to 984 s, 5th pen 1277 to 1590 s, 6th pen none; keep lines: escapes 0, feeds 40 to 47, short 0, grass at the end 23 to 30 (low 4 to 5), plot harvests 32 to 34, trims 19 to 21, births 4 to 6; violations 0.
+Fix in this batch (cause found): the first full gate run failed bot perf (yard1 to yard3: harvest loop did not run, pops 0). Cause: `sendFirst()` in testbot.js is shared by the perf bot's yard mode and the econ bot; this batch made it skip the kept pens, so yard mode (which pens its unicorns in pens 1 and 2) sent nothing. Removed by: `sendFirst(from)`, yard mode from slot 0, econ from the first unkept slot. Proof: bot perf PASS (pops 3, collected 20 to 30 per yard visit), then the full rerun below.
+Check changes on purpose: check-crops grass 240 s for 2 (ripening, bar half at 120 s, harvest banks 2); check-treats clover 20 + 220 x 0.5 = 130 s.
+
+Gates, final 4c.3 build (one full run after the fix, out/4c3-final2.log, local):
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 33 files, 0 fails, 0 warns / PASS, 255 HOT functions |
+| Runtime, 4 sizes | PASS 4 of 4 |
+| Hunt / barn / feed / shop / bounty / breed / sustain / toot / trim / crops / treats | PASS 45 of 45 / 48 of 48 / 34 of 34 / 30 of 30 / 26 of 26 / 53 of 53 / 31 of 31 / 33 of 33 / 46 of 46 / 47 of 47 / 60 of 60 |
+| Layout | PASS 20 of 20 |
+| Minimap | PASS 18 of 18 at laptop and phone landscape |
+| Context map | PASS 15 of 15 |
+| Mutation checks (`tools/mutations-4c3.json`: grass back to 120 s, grass yield 3, feedUnit keeps hunger) | 3 of 3 caught |
+| Bot perf | PASS: hub calls 44 tris 108,680; yard calls 41 to 42 tris 107,804 to 107,852 (pops 3, collected 22 to 24 per visit); heavy (bog) calls 30 tris 104,096; programs 2, 0 new in play; geometries 55; heap -0.04 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated |
+Bundle md5 586a676410fa5e0086682f763ced805e.
 
 ## Batch 4c.2 (crops that are not bait, plots at the counter), 2026-12-08
 Owner "go" 2026-12-08 22:00 on the design note (GDD 14 items 76 to 86, stated in chat at 21:54). Built: a treat row on the pen, post and intake panels (key 4 or its button; colour and count held, charge badge, Give or Load/Loaded, greyed when it cannot be given): a fed pen offers its mode's treat, a hungry or rattling pen or post a Nougat Pumpkin (hunger back to its start: escape up to 80 s later; not feed). Love-Heart Melon: next foal at 2x clock (cap 3). Soda Bean: +1 Fuel on the next 5 drips (cap 10). Rock-Candy Carrot: next 3 horns at 2x (cap 6). Popping Corn: loaded at the intake, next pop x1.5 yields and debris, rounded up. Sprinkle Clover: plot panel third row (key 3) halves the time left, once per growth. Peppermint Leaf: key H (Q is the clamp) or a phone leaf button (shown only with a pip missing and a leaf held): one pip back. Gobstopper Gourd: no effect until 4e. Plots: fourth counter item (key 4), 120 Steaks +40 per plot past 4, up to 8, row west to x -37.5 (yard box to x -41); soil mesh rebuilt only on a purchase or load (still 1 draw call). Short screens (max height 430): store and treat rows side by side (measured: stacked, the tap pen panel ended at 406 of 390). Code: new leaf module `src/treats.js` (charges, corn); giving in `feed.js` (`treatFor`, `canGive`, `giveTreat`); effects in `breed.js`, `sustain.js`, `harvester.js`, `hunt.js` (leaf); plots and clover in `crops.js`; plot item in `shop.js`; panel in `ranchhud.js`. Switch `CONFIG.treats.enabled`. Save v14 (v13: 4 plots, no charges). Event names 'treat', 'leaf' added.
@@ -163,6 +183,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-08 23:17: "gi" after 4c.2, read as "go": 4c.3 (stated).
 - 2026-12-08 22:00: "go" on the 4c.2 design note (GDD 14 items 76 to 86 as stated at 21:54); repo access granted for this session after the first attach was refused.
 - 2026-12-08 21:15: "go" after 4b.1: build 4c (play report not in; 4c split 4c.1 to 4c.3 stated).
 - 2026-12-08 19:54: "Build batch 4b.1 ... If my play report has come in, do its fixes first ... Don't ask me for the phone perf meter." No report in that message: 4b.1 built first (stated).
@@ -190,8 +211,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used for batch 1). Needs a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
 - First: fixes from the owner's play report, when it comes.
-- Batch 4c.3 brief (GDD 12): the econ bot keeps pens (breed, tap, trim), feeds them grass, tends plots and buys plots; one `econ-run`; tune plot prices, crop growth and yields, treat strengths (GDD 14 items 71, 77 to 85). Read: this file, GDD 12, 14 items 67 to 86, `src/testbot.js` econ part.
-- Then 4d kettle, 4e workers (trim job pays plain), 4f away progress (GDD 12).
+- Batch 4d brief (GDD 7, 12): the candy kettle: mix one sweet and an optional spice into bait (hand-mixing one timing tap; GDD 14 item 9), bait raises the odds of a matching colour or trait (never guarantees); the bait stash (placeholder restock at the barn since 2b) comes from the kettle. Design note first. Read: this file, GDD 5 (bait), 7, 12, 14 items 9, 67 to 89, `src/bait.js`, `src/crops.js`.
+- Then 4e workers (trim job pays plain), 4f away progress (GDD 12).
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
@@ -210,6 +231,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 - Readability (4b.1): a grown horn on a gold unicorn reads only by its size (same gold); the trim hop barely shows from the top-down camera (`out/shot-trim-pair.png`, local). Colour is `CONFIG.sustain.hornColor`; the art pass makes the real gag.
 - Project GLOSSARY not yet updated for 4c.1: 'Feed bin' still says it refills for free (now the grass bin, no refill); add 'Found crop' (picked once in the wild, then sowable). Fold into the next glossary edit.
 - Plots are not on the minimap; wild patches neither (4c.1).
+- 4c.3: pen prices not retuned for kept pens (6th pen past 40 bot minutes); revisit when Fuel and Shrapnel get sinks. Treat strengths, non-grass growth and the plot price are untuned (the econ bot does not use them).
 - 4c.2: treat charges and loaded corn show only on the panels (no world mark until the art pass). The leaf button is phone-only like the other tools; desktop uses key H (no on-screen hint yet). The Project GLOSSARY needs 'Treat row', 'Charge' (treat charges), 'Fertilise', 'Loaded corn'.
 - Not drawn yet: tap tank in the pen (no world mark in 4a), bounty board (box), trait marks as real icons, foal-ready mark, trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.
 - Content not yet designed (deferred, GDD 13): other unicorn types (5 per ring), the 25+ trait list (spice variants depend on it), Elder designs, audio details, the bog's toxic fog.
