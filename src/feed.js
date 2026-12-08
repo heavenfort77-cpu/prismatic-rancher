@@ -1,7 +1,7 @@
 // ===== FEED =====
-// Batch 3b.1 (GDD 7, owner grill 2026-12-07 22:00): a free feed bin at the barn that
-// refills slowly; the action button takes a portion there and feeds the pen or post whose
-// panel is open. Pens and pickup posts that hold unicorns get hungry on the same timers
+// Batch 3b.1 (GDD 7, owner grill 2026-12-07 22:00): a feed bin at the barn; the action
+// button takes a portion there and feeds the pen or post whose panel is open. Batch 4c.1:
+// the bin holds Cotton Candy Grass from plots and wild patches (crops.js), no free refill. Pens and pickup posts that hold unicorns get hungry on the same timers
 // (play time only: nothing is lost while the game is closed): fed, then hungry (marker),
 // then the gate rattles (red marker, shaking: the escape tell), then one unicorn escapes
 // and runs into the world as a wary wild unicorn. Feeding or fetching fixes it. The
@@ -13,21 +13,24 @@ import { posts, POST_COUNT, takeFromPost, postX, postZ } from './posts.js';
 import { penX, gateZ, shakeFence } from './yard.js';
 import { releaseFromCart } from './unicorns.js';
 import { markEvent } from './perf.js';
+import { crops } from './crops.js';
 
 const F = CONFIG.feed;
 const P = CONFIG.pens;
 const PH = CONFIG.posts.hold;
+const GRASS = CONFIG.crops.grass;
 // Hunger units: pens 0 to P.max - 1, then posts.
 export const UNITS = P.max + POST_COUNT;
 export const FED = 0;
 export const HUNGRY = 1;
 export const RATTLE = 2;
 export const feed = {
-  bin: 0, binT: 0, carry: 0, version: 0, dirty: false, escapes: 0, feeds: 0, badEscapes: 0, actFeed: false,
+  carry: 0, version: 0, dirty: false, escapes: 0, feeds: 0, badEscapes: 0, actFeed: false,
   food: new Float32Array(UNITS), hungry: new Float32Array(UNITS), phase: new Uint8Array(UNITS),
 };
 let marks = null;
 let drawnVersion = -1;
+let drawnGrass = -1;
 let shaking = 0;
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
@@ -54,13 +57,11 @@ export function makeFeed(scene, mats, geos) {
   scene.add(marks);
 }
 
-// Fresh feed state, or the saved one (missing fields take their defaults: a full bin,
-// nothing carried, every pen and post fed).
+// Fresh feed state, or the saved one (missing fields take their defaults: nothing carried,
+// every pen and post fed). The grass in the bin is crops.js state (a v12 bin is migrated there).
 export function resetFeed(save) {
   const s = save && typeof save === 'object' ? save : {};
-  feed.bin = Number.isInteger(s.bin) ? Math.max(0, Math.min(F.binMax, s.bin)) : F.binMax;
   feed.carry = Number.isInteger(s.carry) ? Math.max(0, Math.min(F.carry, s.carry)) : 0;
-  feed.binT = 0;
   const food = Array.isArray(s.food) ? s.food : [];
   const hungry = Array.isArray(s.hungry) ? s.hungry : [];
   for (let i = 0; i < UNITS; i++) {
@@ -79,7 +80,7 @@ export function resetFeed(save) {
 
 // The saved part (written on save events, never per frame).
 export function feedSave() {
-  return { bin: feed.bin, carry: feed.carry, food: Array.from(feed.food, (v) => Math.round(v * 10) / 10), hungry: Array.from(feed.hungry, (v) => Math.round(v * 10) / 10) };
+  return { carry: feed.carry, food: Array.from(feed.food, (v) => Math.round(v * 10) / 10), hungry: Array.from(feed.hungry, (v) => Math.round(v * 10) / 10) };
 }
 
 // HOT
@@ -103,24 +104,17 @@ function setPhase(i, ph) {
   feed.version++;
 }
 
-// Bin refill, hunger clocks and escapes; then the action: take feed at the bin, or feed the
+// Hunger clocks and escapes; then the action: take grass at the bin, or feed the
 // pen or post whose panel is open. Returns the action presses left over (for the hunt).
 // HOT
 export function stepFeed(dt, pl, actions) {
   if (!F.enabled) return actions;
-  if (feed.bin < F.binMax) {
-    feed.binT += dt;
-    if (feed.binT >= F.binRefill) {
-      feed.binT -= F.binRefill;
-      feed.bin++;
-      feed.version++;
-    }
-  } else feed.binT = 0;
   for (let i = 0; i < UNITS; i++) stepUnit(i, dt, pl);
   feed.actFeed = canAct(pl);
   if (actions <= 0 || !feed.actFeed) return actions;
   if (atBin(pl)) {
-    feed.bin--;
+    crops.store[GRASS]--;
+    crops.version++;
     feed.carry++;
   } else {
     const u = openUnit();
@@ -153,7 +147,7 @@ function openUnit() {
 // that has eaten at least half its food: a well-fed one keeps the press for the net).
 // HOT
 function canAct(pl) {
-  if (atBin(pl)) return feed.bin > 0 && feed.carry < F.carry;
+  if (atBin(pl)) return crops.store[GRASS] > 0 && feed.carry < F.carry;
   if (feed.carry <= 0) return false;
   const u = openUnit();
   return u >= 0 && occupied(u) && feed.food[u] <= F.full * F.topUp;
@@ -223,8 +217,9 @@ export function takeFeedDirty() {
 // HOT
 export function drawFeed(t) {
   if (!F.enabled) return;
-  if (drawnVersion !== feed.version) {
+  if (drawnVersion !== feed.version || drawnGrass !== crops.store[GRASS]) {
     drawnVersion = feed.version;
+    drawnGrass = crops.store[GRASS];
     drawMarks();
   }
   if (shaking === 0) return;
@@ -251,7 +246,7 @@ function drawMarks() {
     marks.setColorAt(i, ph === RATTLE ? colRattle : colHungry);
     placeMark(i, 0);
   }
-  const h = F.binSize * (0.25 + 0.75 * (feed.bin / F.binMax));
+  const h = F.binSize * (0.25 + 0.75 * Math.min(1, crops.store[GRASS] / CONFIG.crops.binShow));
   marks.setMatrixAt(UNITS, tmpM.compose(tmpP.set(F.binX, 0, F.binZ), tmpQ.identity(), tmpS.set(F.binSize, h, F.binSize)));
   marks.instanceMatrix.needsUpdate = true;
   marks.instanceColor.needsUpdate = true;
@@ -273,7 +268,6 @@ export function postPhase(p) {
 
 // Always-true feed rules, checked every step in test runs. Allocates only on a failure.
 export function checkFeed(violations) {
-  if (feed.bin < 0 || feed.bin > F.binMax) violations.push('feed bin ' + feed.bin);
   if (feed.carry < 0 || feed.carry > F.carry) violations.push('feed carried ' + feed.carry);
   if (feed.badEscapes > 0) violations.push('escape without the full rattle: ' + feed.badEscapes);
   for (let i = 0; i < UNITS; i++) {
@@ -295,5 +289,5 @@ export function setHungerForTest(i, f, h) {
 
 // Read-only snapshot for tests (allocates; never called by the game).
 export function feedInfo() {
-  return { bin: feed.bin, carry: feed.carry, escapes: feed.escapes, feeds: feed.feeds, actFeed: feed.actFeed, food: Array.from(feed.food), hungry: Array.from(feed.hungry), phase: Array.from(feed.phase) };
+  return { bin: crops.store[GRASS], carry: feed.carry, escapes: feed.escapes, feeds: feed.feeds, actFeed: feed.actFeed, food: Array.from(feed.food), hungry: Array.from(feed.hungry), phase: Array.from(feed.phase) };
 }

@@ -56,6 +56,8 @@ export function makeGeometries() {
   // Grown horn (4b.1): a bigger cone over the unicorn's own horn, same local frame as the body.
   // Also the flying horn chip. Tinted per instance.
   const grownHorn = paint(place(new THREE.ConeGeometry(0.17, 0.75, 6).rotateX(-Math.PI / 2), 0, 1.38, -1.35), '#ffffff');
+  // Crop sprout (4c.1): wild patches and plot crops, a unit five-sided cone scaled per instance.
+  const sprout = paint(place(new THREE.ConeGeometry(1, 1, 5), 0, 0.5, 0), '#ffffff');
   const tell = paint(place(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 4), 0, 0, 0), '#ffffff');
   const netRing = paint(place(new THREE.TorusGeometry(1.0, 0.12, 4, 16).rotateX(Math.PI / 2), 0, 0, 0), '#ffffff');
   const trailDot = paint(place(new THREE.CylinderGeometry(CONFIG.trail.size, CONFIG.trail.size, 0.02, 6), 0, 0, 0), '#ffffff');
@@ -71,7 +73,7 @@ export function makeGeometries() {
     paint(place(new THREE.BoxGeometry(B.width, B.height, B.depth), 0, B.height / 2, 0), C.barn),
     paint(place(new THREE.BoxGeometry(B.width + 1, 0.4, B.depth + 1), 0, B.height + 0.2, 0), C.barnRoof),
   ]);
-  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, grownHorn, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
+  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, grownHorn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
 }
 
 // Batch 2b: clamp, bait, gas tells and cloud, pickup post. White parts take an instance colour.

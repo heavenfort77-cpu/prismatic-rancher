@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 11 are migrated, unknown versions start fresh (12: batch 4b.1).
-    version: 12,
+    // Save format version; versions 1 to 12 are migrated, unknown versions start fresh (13: batch 4c.1).
+    version: 13,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -497,10 +497,8 @@ export const CONFIG = Object.freeze({
     warnAfter: 60,
     // Seconds of rattling (the escape tell, far over the 0.4 s floor) before one unicorn escapes.
     rattle: 20,
-    // Portions the free feed bin holds (stand-in for Cotton Candy Grass until crops, batch 4).
+    // Version 12 saves only: the most the old free bin held; its portions become Cotton Candy Grass on load (4c.1 removed the refill).
     binMax: 4,
-    // Seconds for the bin to refill one portion.
-    binRefill: 30,
     // A pen or post takes a portion only once its food is at or below this share (top-up from half; 3b.1 assumption).
     topUp: 0.5,
     // Portions the player can carry; one portion feeds one pen or one post.
@@ -888,6 +886,8 @@ export const CONFIG = Object.freeze({
     board: '#b98a52',
     // Feed bin, hungry marker and rattling marker (3b.1).
     feedBin: '#a7d36b',
+    // Plot soil (4c.1).
+    soil: '#7a4b35',
     hungry: '#ffd23f',
     rattle: '#e8475f',
     // Minimap tangled unicorn in a net (go tie it).
@@ -905,6 +905,60 @@ export const CONFIG = Object.freeze({
     hemi: 1.6,
     // Key light strength.
     sun: 1.4,
+  }),
+
+  crops: Object.freeze({
+    // Feature switch: candy crops, plots and wild patches (batch 4c.1). Off: the feed bin needs grass from a save only.
+    enabled: true,
+    // Kind per crop (GDD 7 crop list, index = crop id): 0 Cotton Candy Grass (pen feed), 1 sweet (bait colour), 2 spice (bait trait), 3 other (not bait).
+    kind: Object.freeze([0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]),
+    // Ring each crop grows wild in: 0 Frosting Meadows, 1 Syrup Bog, 2 Rock-Candy Caverns, 3 Cake Volcano (only 0 and 1 exist in the prototype; 4c.1 assumption for spices and non-bait crops).
+    ring: Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 0, 0, 1, 0, 0, 1, 3, 0, 0, 1, 1, 1, 0, 1, 0]),
+    // Colour per crop: sweets take their rarity colour; spices and the rest a colour of their own.
+    color: Object.freeze(['#f9c6e0', '#e8475f', '#f7a531', '#f4dd4a', '#6cc24a', '#46a8e0', '#4b4fc4', '#9a5fd6', '#f59ac4', '#efe6d2', '#26222b', '#c9ced6', '#e8b83a',
+      '#7fe0d0', '#e8603a', '#8c6b4a', '#b98be0', '#f2c48a', '#8aa6b8', '#ffd84a',
+      '#ff8fc8', '#d9b48a', '#9fe3ff', '#ff9e5e', '#ff5c8a', '#8ff0b0', '#a06cff', '#fff3a0']),
+    // Crop id of Cotton Candy Grass (the pen feed).
+    grass: 0,
+    // Play seconds for a plot to ripen: grass, and every other crop (4c.1 assumption).
+    grassGrow: 120,
+    grow: 300,
+    // Portions a ripe plot gives: grass, and every other crop.
+    grassYield: 3,
+    yield: 2,
+    // Grass a new run starts with (the old bin held 4), and plots that start sown with grass.
+    startGrass: 6,
+    startSown: 2,
+    // Plots west of the barn (4 in 4c.1; buying more comes in 4c.2): first centre x, spacing, z, soil size.
+    plots: 4,
+    plotX: -9.5,
+    plotSpacing: 4,
+    plotZ: -1.5,
+    plotSize: 3,
+    // The plot panel opens within this distance of a plot's front point (plotFront units south of its centre).
+    plotFront: 2.5,
+    plotRadius: 1.8,
+    // Wild patches per crop wild in the prototype rings (grass gets more), placed once at load on a golden-angle spiral.
+    patchesPer: 2,
+    grassPatches: 4,
+    // Ring bounds from the barn centre, in units: meadow from, bog from, bog to (bog matches the toffee pools).
+    meadowFrom: 40,
+    bogFrom: 165,
+    bogTo: 310,
+    // Wild patches keep this far from toffee pools and pickup posts.
+    patchClear: 6,
+    // Portions a ripe wild patch gives (grass 3) and play seconds until it is ripe again.
+    patchYield: 2,
+    patchGrassYield: 3,
+    patchRegrow: 240,
+    // The action picks a ripe wild patch within this distance of the player.
+    pickRadius: 1.6,
+    // Patch and plot crop shape: radius, height; a picked patch shows at this scale.
+    moundR: 0.55,
+    moundH: 0.7,
+    pickedScale: 0.3,
+    // Grass in the barn's grass bin that draws it full height (the bin shows share of this).
+    binShow: 12,
   }),
 
   text: Object.freeze({
@@ -958,6 +1012,21 @@ export const CONFIG = Object.freeze({
     modeTrim: 'Trim',
     // Pen panel third row at a tap pen: bank what the tank holds (4a).
     collect: 'Collect',
+    // Plot panel heading before the plot number (4c.1).
+    plot: 'Plot',
+    // Plot panel: sow the chosen crop on an empty plot, or swap a growing one for it.
+    plant: 'Plant',
+    replant: 'Replant',
+    // Plot panel: a ripe plot, harvest it (it is sown again with the same crop).
+    reap: 'Harvest',
+    // Plot panel: the crop being grown is not ripe yet.
+    ripening: 'Growing',
+    // Plot growth bar label for screen readers.
+    plotLabel: 'Crop growth',
+    // Crop names, index = crop id (GDD 7 crop list).
+    cropNames: Object.freeze(['Cotton Candy Grass', 'Cherry Gumdrop Bush', 'Taffy Vine', 'Lemon Drop Shrub', 'Sour Apple Jelly-Bean Stalk', 'Blue Raspberry Rock-Candy Reed', 'Bilberry Bonbon Tree', 'Violet Cream Bulb', 'Bubblegum Blossom', 'Marshmallow Mushroom', 'Black Licorice Root', 'Dragee Pod', 'Honeycomb Hive-Plant',
+      'Sherbet Root', 'Cinnamon Fire Pepper', 'Clove Thorn', 'Star-Anise Swirl', 'Ginger Puffball', 'Cardamom Hush Pod', 'Saffron Spark',
+      'Sprinkle Clover', 'Nougat Pumpkin', 'Soda Bean', 'Rock-Candy Carrot', 'Love-Heart Melon', 'Peppermint Leaf', 'Gobstopper Gourd', 'Popping Corn']),
     // Pen panel third row at a trim pen with a grown horn: the trim tap (4b.1).
     trimTap: 'Trim',
     // Pen panel third row at a trim pen with no grown horn yet (4b.1).

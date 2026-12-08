@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { penX, setPenCount, penAtGate, atIntake } from './yard.js';
+import { plotAt } from './crops.js';
 import { postIndexAt } from './posts.js';
 import { cleanGene } from './genes.js';
 
@@ -16,13 +17,15 @@ const P = CONFIG.pens;
 const I = CONFIG.intake;
 const MAXS = P.max * P.slots;
 const ALL = MAXS + I.slots;
-// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p.
+// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, PLOT0 + k = plot k (4c.1).
 export const INTAKE = P.max;
 export const POST0 = P.max + 1;
 // The counter panel (3b.2), after the posts.
 export const SHOP = POST0 + CONFIG.posts.list.length / 2;
 // The bounty board panel (3b.3).
 export const BOARD = SHOP + 1;
+// Plot panels (4c.1): PLOT0 + k = plot k.
+export const PLOT0 = BOARD + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;
@@ -211,7 +214,8 @@ export function bankResource(kind, amount) {
 export function stepRanch(pl, modePick) {
   const pen = penAtGate(pl.x, pl.z);
   const post = pen < 0 ? postIndexAt(pl.x, pl.z, CONFIG.posts.radius) : -1;
-  ranch.open = pen >= 0 ? pen : atIntake(pl.x, pl.z) ? INTAKE : post >= 0 ? POST0 + post : -1;
+  const plot = pen < 0 && post < 0 ? plotAt(pl.x, pl.z) : -1;
+  ranch.open = pen >= 0 ? pen : atIntake(pl.x, pl.z) ? INTAKE : post >= 0 ? POST0 + post : plot >= 0 ? PLOT0 + plot : -1;
   if (modePick <= 0 || ranch.open < 0 || ranch.open >= P.max) return;
   const m = modePick - 1;
   if (!P.modesOpen[m] || ranch.mode[ranch.open] === m) return;

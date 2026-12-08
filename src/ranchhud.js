@@ -5,7 +5,8 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, PLOT0 } from './ranch.js';
+import { crops, ripe, growOf } from './crops.js';
 import { harv, IDLE, TAP, beltFull } from './harvester.js';
 import { shop, ITEMS, price, priceKind, maxed, affordable } from './shop.js';
 import { bounty, SLOTS, ending, canHandIn } from './bounty.js';
@@ -24,12 +25,17 @@ const STEP_TEXT = CONFIG.rarity.steps.map(String);
 const PCT = [];
 const PEN_HEAD = [];
 const POST_HEAD = [];
+// Plot panel heads and crop counts (4c.1), built once at boot (counts past COUNT_MAX show as COUNT_MAX+).
+const PLOT_HEAD = [];
+const COUNT_TEXT = [];
+const COUNT_MAX = 999;
+const CROP_NAMES = CONFIG.text.cropNames;
 const el = { modes: [], swatches: [], harvest: [], pays: [], traits: [], gens: [] };
 // Pen panel texts for 3c, built once at boot: trait marks per trait set, generation numbers, fade odds.
 const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
-const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1 };
+const shown = { version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -48,6 +54,10 @@ export function makeRanchHud(dom) {
   for (let i = 0; i < P.max; i++) PEN_HEAD.push(t('pen') + ' ' + (i + 1));
   PEN_HEAD.push(t('intake'));
   for (let i = 0; i < POST_COUNT; i++) POST_HEAD.push(t('post') + ' ' + (i + 1));
+  for (let i = 0; i < CONFIG.crops.plots; i++) PLOT_HEAD.push(t('plot') + ' ' + (i + 1));
+  for (let n = 0; n <= COUNT_MAX; n++) COUNT_TEXT.push(String(n));
+  COUNT_TEXT.push(COUNT_MAX + '+');
+  if (CROP_NAMES.length !== CONFIG.crops.kind.length) throw new Error('cropNames needs one name per crop');
   Object.assign(el, { fuel: dom.resFuel, steaks: dom.resSteaks, shrap: dom.resShrap, full: dom.penFull, pop: dom.pop, mark: dom.popMark, panel: dom.penPanel, head: dom.penHead, modeRow: dom.penModes, act: dom.btnAct });
   el.modes.push(dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim);
   el.swatches.push(dom.penSwatch0, dom.penSwatch1, dom.penSwatch2);
@@ -103,7 +113,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -121,6 +131,7 @@ function drawRanchHud() {
   shown.bounty = bounty.version;
   shown.breed = breed.version;
   shown.kept = sustain.version;
+  shown.crops = crops.version;
   shown.bar = -1;
   show(el.notice, shop.notice >= 0 || bounty.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
@@ -132,14 +143,15 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open >= SHOP || (ranch.open < INTAKE && keeps(ranch.open)));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || (ranch.open < INTAKE && keeps(ranch.open)));
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
-  show(el.breedRow, ranch.open < INTAKE);
+  show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0);
   if (ranch.open > INTAKE) for (let k = 0; k < 2; k++) {
     show(el.traits[k], false);
     show(el.gens[k], false);
   }
-  if (ranch.open === BOARD) drawBoardPanel();
+  if (ranch.open >= PLOT0) drawPlotPanel(ranch.open - PLOT0);
+  else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
   else drawPanel(ranch.open);
@@ -205,6 +217,32 @@ function drawBoardPanel() {
     setText(el.harvest[k], t(c < 0 ? 'soon' : can ? 'handIn' : 'noMatch'));
     el.harvest[k].classList.toggle('is-off', !can);
   }
+}
+
+// A plot (4c.1): row 1 the crop it would sow (colour, portions held, name: tap or key 1 for the
+// next found crop); row 2 the crop growing and Harvest, Plant, Replant or Growing (key 2).
+// HOT
+function drawPlotPanel(k) {
+  setText(el.head, PLOT_HEAD[k]);
+  const ch = crops.choice[k];
+  const c = crops.plotCrop[k];
+  const sw = el.swatches[0];
+  sw.classList.remove('is-empty', 'is-big', 'is-ending', 'is-bred');
+  sw.style.setProperty('--c', CONFIG.crops.color[ch]);
+  setText(sw, COUNT_TEXT[Math.min(COUNT_MAX + 1, crops.store[ch])]);
+  setText(el.harvest[0], CROP_NAMES[ch]);
+  el.harvest[0].classList.toggle('is-off', false);
+  const sw1 = el.swatches[1];
+  sw1.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw1.classList.toggle('is-empty', c < 0);
+  if (c >= 0) sw1.style.setProperty('--c', CONFIG.crops.color[c]);
+  setText(sw1, '');
+  const r = ripe(k);
+  const same = c === ch;
+  setText(el.harvest[1], t(r ? 'reap' : c < 0 ? 'plant' : same ? 'ripening' : 'replant'));
+  el.harvest[1].classList.toggle('is-off', !r && same);
+  el.bar.setAttribute('aria-label', t('plotLabel'));
+  setText(el.fade, '');
 }
 
 // A pen or the intake (pen INTAKE): Harvest per slot; pens also show the mode switch.
@@ -296,10 +334,15 @@ function drawGene(k, c, g) {
 // HOT
 function drawBreedBar() {
   const p = ranch.open;
-  if (p < 0 || p >= INTAKE) return;
+  if (p < 0 || (p >= INTAKE && p < PLOT0)) return;
   let state = 0;
   let m = 0;
-  if (keeps(p)) {
+  if (p >= PLOT0) {
+    const k = p - PLOT0;
+    const c = crops.plotCrop[k];
+    state = c < 0 ? 0 : ripe(k) ? 2 : 1;
+    m = c < 0 ? 0 : Math.round(Math.min(1, crops.plotT[k] / growOf(c)) * 100);
+  } else if (keeps(p)) {
     const mode = ranch.mode[p];
     const full = mode === TRIM ? allGrown(p) : sustain.store[p] >= capOf(mode);
     state = full ? 2 : producing(p) ? 1 : 0;
@@ -329,6 +372,12 @@ function drawFeedHud() {
   if (f !== shown.feedAct) {
     shown.feedAct = f;
     el.act.classList.toggle('is-feed', f);
+  }
+  // A ripe wild patch in reach (4c.1): the action picks it (after the pop tap and feed).
+  const pk = crops.actPick && !f && !shown.act;
+  if (pk !== shown.pick) {
+    shown.pick = pk;
+    el.act.classList.toggle('is-pick', pk);
   }
 }
 
