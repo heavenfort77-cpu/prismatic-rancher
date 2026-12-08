@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-08 (batch 4c.1 built: crops, plots, wild patches, grass feed; all local gates pass; next: 4c.2, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-08 (batch 4c.2 built: the crops that are not bait, plots bought at the counter; all local gates pass; next: 4c.3, or the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -8,7 +8,7 @@ Updated 2026-12-08 (batch 4c.1 built: crops, plots, wild patches, grass feed; al
 3. Gates (Chrome at `/usr/bin/google-chrome`, run one at a time on the small machine; each prints a RESULT line):
    - `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`
    - `node tools/check-runtime.cjs dist/index.html out/runtime` (4 screen sizes)
-   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs`, `check-toot.cjs`, `check-trim.cjs`, `check-crops.cjs` (same argument; an optional second argument runs only the named tests)
+   - `node tools/check-hunt.cjs dist/index.html`, `check-barn.cjs`, `check-feed.cjs`, `check-shop.cjs`, `check-bounty.cjs`, `check-breed.cjs`, `check-sustain.cjs`, `check-toot.cjs`, `check-trim.cjs`, `check-crops.cjs`, `check-treats.cjs` (same argument; an optional second argument runs only the named tests)
    - Every check reads the current save version from `tools/expect.cjs` (SAVE_V): bump it once per save format change.
    - `node tools/check-layout.cjs dist/index.html` (pen, tap pen, counter, board and plot panels at 3 screen sizes; touch buttons and minimap at 2 phone sizes: in view, no overlap)
    - Timing proof (optional): `PR_THROTTLE=6 node tools/check-barn.cjs dist/index.html` slows the page CPU 6x
@@ -22,13 +22,31 @@ Updated 2026-12-08 (batch 4c.1 built: crops, plots, wild patches, grass feed; al
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07).
-- Code: Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
+- Code: Batch 4c.2 pushed to main 2026-12-08 (commits under `## Batch 4c.2`; backup point 80d971e before it). Batch 4c.1 pushed to main 2026-12-08 (game 448d915, checks 5912857, docs in the commit after; backup point f5bec3d before it). 4b.1 at 36834ba (backup a4b93a6). 4b at 3c0b9e3 (backup 749fbc4). 4a at 3d99592 (backup c08143d). 3c at 03f8f14 (backup 50f2d78). 3b.3 at fc9bc09, 3b.2 at 4c50dd6, 3b.1 at 0104473, 3a.1 at fcf42c2 (backup point 77da902 before it).
 - Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796737842-38e6 = Batch 4c.1 at 448d915.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: 4c.2 (brief under `## Next`), then 4c.3, 4d to 4f and batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
+- Next: 4c.3 (brief under `## Next`), 4d to 4f and batch 5 (GDD 12). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
+
+## Batch 4c.2 (crops that are not bait, plots at the counter), 2026-12-08
+Owner "go" 2026-12-08 22:00 on the design note (GDD 14 items 76 to 86, stated in chat at 21:54). Built: a treat row on the pen, post and intake panels (key 4 or its button; colour and count held, charge badge, Give or Load/Loaded, greyed when it cannot be given): a fed pen offers its mode's treat, a hungry or rattling pen or post a Nougat Pumpkin (hunger back to its start: escape up to 80 s later; not feed). Love-Heart Melon: next foal at 2x clock (cap 3). Soda Bean: +1 Fuel on the next 5 drips (cap 10). Rock-Candy Carrot: next 3 horns at 2x (cap 6). Popping Corn: loaded at the intake, next pop x1.5 yields and debris, rounded up. Sprinkle Clover: plot panel third row (key 3) halves the time left, once per growth. Peppermint Leaf: key H (Q is the clamp) or a phone leaf button (shown only with a pip missing and a leaf held): one pip back. Gobstopper Gourd: no effect until 4e. Plots: fourth counter item (key 4), 120 Steaks +40 per plot past 4, up to 8, row west to x -37.5 (yard box to x -41); soil mesh rebuilt only on a purchase or load (still 1 draw call). Short screens (max height 430): store and treat rows side by side (measured: stacked, the tap pen panel ended at 406 of 390). Code: new leaf module `src/treats.js` (charges, corn); giving in `feed.js` (`treatFor`, `canGive`, `giveTreat`); effects in `breed.js`, `sustain.js`, `harvester.js`, `hunt.js` (leaf); plots and clover in `crops.js`; plot item in `shop.js`; panel in `ranchhud.js`. Switch `CONFIG.treats.enabled`. Save v14 (v13: 4 plots, no charges). Event names 'treat', 'leaf' added.
+Check changes on purpose: SAVE_V 14; check-crops plot panel now shows the Fertilise row; check-layout adds the intake panel, the Toot Tap and leaf buttons (proven: leaf moved onto the cork button fails 18 of 20, both phone sizes).
+Economy: no existing price or yield changed and the econ bot buys only waders, pens and the belt, so `econ-run` was not run; plot price and treat strengths are placeholders for 4c.3.
+
+Gates, final 4c.2 build (one run, bundle md5 dbee5a3bd319cbcc79678983ca2fcb14, out/4c2-final.log, local; check-treats and the full mutation list rerun after two tests were strengthened, game bundle unchanged by md5, out/4c2-rerun.log):
+| Gate | Result |
+|---|---|
+| Static / hot | PASS, 33 files, 0 fails, 0 warns / PASS, 252 HOT functions |
+| Runtime, 4 sizes | PASS 4 of 4 |
+| Hunt / barn / feed / shop / bounty / breed / sustain / toot / trim / crops | PASS 45 of 45 / 48 of 48 / 34 of 34 / 30 of 30 / 26 of 26 / 53 of 53 / 31 of 31 / 33 of 33 / 46 of 46 / 47 of 47 |
+| Treats (new, `check-treats.cjs`): melon 2x foal and charge used, plain pen waits, row (colour, count, Give, badge), key 4, save, cap 3, none held, tap Give; soda row, 5 charges, drip 1+1, used charge saves, 9, cap 10; carrot row, 2x horn, plain pen waits, no effect in a tap pen, cap 6; pumpkin at a rattling pen (hunger 0, still hungry, no escape 20 s on), fed pen offers its mode treat, post rows, post pumpkin; corn Load/Loaded, saved, pop x1.5 yields and debris; clover row, half the time left, once per growth, ripe greyed, resow clears, empty greyed; leaf H, button, pips full and none held hidden; counter Plot 120, 160, affordability, 8th 240 then Max, plot 8 x -37.5, yard, plot 5 panel and sow, unbought plot 6 no panel; v14 round trip, bad values, owned clamp, v13 migration, new run; monitor | PASS 60 of 60 (rerun; first run 58 of 58 before the two added tests) |
+| Layout | PASS 20 of 20 (intake panel, Toot Tap and leaf buttons added) |
+| Minimap | PASS 18 of 18 at laptop and phone landscape |
+| Context map | PASS 15 of 15 |
+| Mutation checks (`tools/mutations-4c2.json`) | 25 of 25 caught (rerun; first full run 23 of 25: carrot-speeds-tap missed, no tap pen with carrot charges, test added; treat-no-save missed because the mutation ran the melon test, where a foal saves anyway; pointed at the soda test, which checks a used charge saves) |
+| Bot perf | PASS: hub calls 44 tris 108,680; yard calls 41 tris 107,804; heavy (bog) calls 30 tris 104,096; programs 2, 0 new in play; geometries 55; heap -0.05 MB visit 2 to 10; 0 long frames. Software GPU: fps not gated. One check-treats run overlapped the start of this run (rule 15 slip; counts and memory are not load-sensitive, long frames 0) |
 
 ## Batch 4c.1 (crops, plots, wild patches, grass feed), 2026-12-08
 4c split (stated, GDD 12): 4c.1 crops, plots, patches, grass feed; 4c.2 non-bait crop effects and buying plots; 4c.3 econ bot keeps pens and feeds grass, one econ run and tuning. Built (stated assumptions GDD 14 items 67 to 75): all 28 crops held as counts (`src/crops.js`, a leaf module); a crop is found on its first wild pick, grass from the start; 50 wild patches (2 per meadow or bog crop, grass 4) placed once on a golden-angle spiral in their ring, 6 units clear of pools and posts; the action picks a ripe patch within 1.6 m (after the pop tap and feed, before the net; pink leaf action button), banking 2 (grass 3), regrowing in 240 s. 4 plots west of the barn (x -9.5 to -21.5, z -1.5; front point 2.5 south): key or tap 1 picks the next found crop, 2 harvests (banks, sows again), plants or replants; grass 120 s for 3, others 300 s for 2; bar full yellow when ripe. The feed bin holds the grass count, no free refill; a new run starts with 6 grass and plots 1 and 2 sown with grass. Pen panel capped at 240 px (long crop names wrap; measured: plot panel hit the minimap at phone portrait before). Yard box extended west over the plots. Save v13 (v12: bin portions become grass). Switch `CONFIG.crops.enabled`.
@@ -145,6 +163,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-08 22:00: "go" on the 4c.2 design note (GDD 14 items 76 to 86 as stated at 21:54); repo access granted for this session after the first attach was refused.
 - 2026-12-08 21:15: "go" after 4b.1: build 4c (play report not in; 4c split 4c.1 to 4c.3 stated).
 - 2026-12-08 19:54: "Build batch 4b.1 ... If my play report has come in, do its fixes first ... Don't ask me for the phone perf meter." No report in that message: 4b.1 built first (stated).
 - 2026-12-08 17:26: "do it": build 4b now, not after the play report (stated in chat).
@@ -171,8 +190,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used for batch 1). Needs a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
 - First: fixes from the owner's play report, when it comes.
-- Batch 4c.2 brief (GDD 7, 12): the non-bait crops' effects (Sprinkle Clover faster plots, Nougat Pumpkin delays escapes, Soda Bean more tap fuel, Rock-Candy Carrot faster horns, Love-Heart Melon shorter breeding, Peppermint Leaf refills a pip in the field, Gobstopper Gourd waits for workers 4e, Popping Corn bigger pop) and buying plots at the counter (Sparkle-Steaks, GDD 14 item 7). Design note first (how each is used: fed at a pen panel, eaten in the field). Read: this file, GDD 7, 12, 14 items 67 to 75, `src/crops.js`.
-- Then 4c.3: econ bot keeps pens (breed, tap, trim), feeds grass, tends plots; one `econ-run`; tuning.
+- Batch 4c.3 brief (GDD 12): the econ bot keeps pens (breed, tap, trim), feeds them grass, tends plots and buys plots; one `econ-run`; tune plot prices, crop growth and yields, treat strengths (GDD 14 items 71, 77 to 85). Read: this file, GDD 12, 14 items 67 to 86, `src/testbot.js` econ part.
 - Then 4d kettle, 4e workers (trim job pays plain), 4f away progress (GDD 12).
 
 ## Notes for later batches
@@ -192,6 +210,7 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 - Readability (4b.1): a grown horn on a gold unicorn reads only by its size (same gold); the trim hop barely shows from the top-down camera (`out/shot-trim-pair.png`, local). Colour is `CONFIG.sustain.hornColor`; the art pass makes the real gag.
 - Project GLOSSARY not yet updated for 4c.1: 'Feed bin' still says it refills for free (now the grass bin, no refill); add 'Found crop' (picked once in the wild, then sowable). Fold into the next glossary edit.
 - Plots are not on the minimap; wild patches neither (4c.1).
+- 4c.2: treat charges and loaded corn show only on the panels (no world mark until the art pass). The leaf button is phone-only like the other tools; desktop uses key H (no on-screen hint yet). The Project GLOSSARY needs 'Treat row', 'Charge' (treat charges), 'Fertilise', 'Loaded corn'.
 - Not drawn yet: tap tank in the pen (no world mark in 4a), bounty board (box), trait marks as real icons, foal-ready mark, trait book, upgrade counter prop, goblin and cocolito in the ranch scene, animation.
 - Content not yet designed (deferred, GDD 13): other unicorn types (5 per ring), the 25+ trait list (spice variants depend on it), Elder designs, audio details, the bog's toxic fog.
 - Not yet checked on a real phone: `art/felt-plush-chibi/plush_lighting_test.html`.
