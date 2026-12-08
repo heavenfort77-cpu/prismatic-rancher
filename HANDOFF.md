@@ -113,6 +113,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-08 13:37 to 16:10, grill of the test plan: owner plays 2b to 4a cold now (10 min, 5 yes/no questions); real fps deferred: counts, memory and calls gated each batch, the Mac runner and one phone run at the art pass (breaks rule 23 until then, owner's call); econ bot learns to keep pens at 4c; gates stay on this session machine, not CI (owner's call over the CI lesson); 4b design now, 4b code after the play report, its fixes first. Horn trim becomes a real action (batch 4b.1, after 4b): each unicorn holds one grown horn and stops regrowing until trimmed; the trim tap works like the pop tap (hit x1.5, miss plain); the box hops and a pooled horn chip flies now, the real gag at the art pass; the auto process is the worker's trim job (4e), paying the plain amount. The 4a bin and its cap of 6 go away in 4b.1.
 - 2026-12-08 12:21: "attach ... and go": build 4a (split 4a to 4f stated in chat, GDD 12).
 - 2026-12-08 12:20: phone `?perf=1` yard meter line dropped ("no graphics, what to tell"); do not ask for it again.
 - 2026-12-08 10:51: "attach ... and clone it" after "continue": build 3c now; phone gate stays open (stated).
@@ -135,7 +136,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used for batch 1). Needs a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
 - Batch 4b brief (GDD 5, 12): Toot Tap in the field. Bloated unicorns (a wild share); a net or clamp on one sets off the balloon rocket; the Toot Tap corks it; it pops after a warning (tell at least 0.4 s); net and tie before the pop keeps a small fuel canister (Rainbow Fuel). Read: this file, GDD 5 (catching), 12, 14, ADR 0004. Box-and-shape art. State assumptions in GDD 14 before building. Gates as in 4a; mutation per change; save v11 if anything new is saved.
-- Then 4c crops (Cotton Candy Grass replaces the feed bin), 4d kettle, 4e workers, 4f away progress (GDD 12).
+- Then 4b.1 horn trim action (owner grill 2026-12-08, Owner decisions), 4c crops (Cotton Candy Grass replaces the feed bin; econ bot learns to keep pens), 4d kettle, 4e workers (trim job pays plain), 4f away progress (GDD 12).
+- Before 4b code: the owner's play report (2b to 4a cold); its fixes go first.
 
 ## Notes for later batches
 - Animation (after the loop is approved): rigid parts with one pivot per moving part (sprites already come from parts lists), planted-feet walk with two-bone IK, loopable idle, and the break_apart clip pattern for the harvester's piñata pop (from the turnaround-to-cutaway skill). Not used: its film, CI rendering and GLB LODs.
