@@ -1,0 +1,142 @@
+[
+ {
+  "name": "buy-when-short",
+  "file": "shop.js",
+  "from": "  if (k < 0 || k >= ITEMS || maxed(k) || !affordable(k)) return false;",
+  "to": "  if (k < 0 || k >= ITEMS || maxed(k)) return false;",
+  "check": "check-shop.cjs",
+  "args": [
+   "testShort"
+  ]
+ },
+ {
+  "name": "buy-for-free",
+  "file": "shop.js",
+  "from": "  spendResource(priceKind(k), price(k));\n",
+  "to": "",
+  "check": "check-shop.cjs",
+  "args": [
+   "testWaders"
+  ]
+ },
+ {
+  "name": "spend-not-ledgered",
+  "file": "ranch.js",
+  "from": "  ranch.spent[kind] += amount;\n",
+  "to": "",
+  "check": "check-shop.cjs",
+  "args": [
+   "testWaders"
+  ]
+ },
+ {
+  "name": "waders-do-nothing",
+  "file": "mud.js",
+  "from": "  return shop.waders ? M.wadersSlow : M.slow;",
+  "to": "  return M.slow;",
+  "check": "check-shop.cjs",
+  "args": [
+   "testMud"
+  ]
+ },
+ {
+  "name": "mud-does-nothing",
+  "file": "mud.js",
+  "from": "  if (!inMud(x, z)) return 1;",
+  "to": "  return 1;",
+  "check": "check-shop.cjs",
+  "args": [
+   "testMud"
+  ]
+ },
+ {
+  "name": "pen-price-flat",
+  "file": "shop.js",
+  "from": "S.penPrice + S.penStep * Math.max",
+  "to": "S.penPrice + 0 * Math.max",
+  "check": "check-shop.cjs",
+  "args": [
+   "testPens"
+  ]
+ },
+ {
+  "name": "seventh-pen",
+  "file": "shop.js",
+  "from": "  if (k === PEN) return ranch.pens >= P.max;",
+  "to": "  if (k === PEN) return ranch.pens > P.max;",
+  "check": "check-shop.cjs",
+  "args": [
+   "testPens"
+  ]
+ },
+ {
+  "name": "belt-capacity-ignored",
+  "file": "harvester.js",
+  "from": "  if (!H.enabled || beltFull()) return false;",
+  "to": "  if (!H.enabled || harv.phase !== IDLE) return false;",
+  "check": "check-shop.cjs",
+  "args": [
+   "testBelt"
+  ]
+ },
+ {
+  "name": "waiting-never-rides",
+  "file": "harvester.js",
+  "from": "  harv.qVersion++;\n  startRide(c, b);",
+  "to": "  harv.qVersion++;",
+  "check": "check-shop.cjs",
+  "args": [
+   "testBelt"
+  ]
+ },
+ {
+  "name": "belt-not-saved",
+  "file": "shop.js",
+  "from": "  return { waders: shop.waders, belt: shop.belt };",
+  "to": "  return { waders: shop.waders, belt: 1 };",
+  "check": "check-shop.cjs",
+  "args": [
+   "testBelt"
+  ]
+ },
+ {
+  "name": "queue-not-saved",
+  "file": "harvester.js",
+  "from": "  for (let i = 0; i < harv.queued; i++) queue.push(",
+  "to": "  for (let i = 0; i < 0; i++) queue.push(",
+  "check": "check-shop.cjs",
+  "args": [
+   "testBelt"
+  ]
+ },
+ {
+  "name": "no-notice-card",
+  "file": "ranchhud.js",
+  "from": "  show(el.notice, shop.notice >= 0);",
+  "to": "  show(el.notice, false);",
+  "check": "check-shop.cjs",
+  "args": [
+   "testWaders"
+  ]
+ },
+ {
+  "name": "key3-sends-at-pen",
+  "file": "main.js",
+  "from": "  if (pick > 2) return;\n",
+  "to": "",
+  "check": "check-shop.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "waders-buyable-twice",
+  "file": "shop.js",
+  "from": "  if (k === WADERS) return shop.waders === 1;",
+  "to": "  if (k === WADERS) return false;",
+  "check": "check-shop.cjs",
+  "args": [
+   "testWaders"
+  ]
+ }
+]
