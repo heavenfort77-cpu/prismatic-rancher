@@ -240,7 +240,7 @@ async function testShare() {
 async function testSave() {
   await startAt(60, 0, { corks: 1, canisters: 2, canisterFuel: 9 });
   const s = await ev(() => { localStorage.removeItem('prismatic-rancher.save'); dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('prismatic-rancher.save')); });
-  check('save v11 keeps corks and canisters', s.v === 11 && s.corks === 1 && s.canisters === 2 && s.canisterFuel === 9, JSON.stringify({ corks: s.corks, canisters: s.canisters, canisterFuel: s.canisterFuel }));
+  check('save v12 keeps corks and canisters', s.v === 12 && s.corks === 1 && s.canisters === 2 && s.canisterFuel === 9, JSON.stringify({ corks: s.corks, canisters: s.canisters, canisterFuel: s.canisterFuel }));
   await startAt(60, 0, { corks: 1, canisters: 2, canisterFuel: 9 });
   const h = await hunt();
   check('a v11 save restores them', h.corks === 1 && h.canisters === 2 && h.canisterFuel === 9);

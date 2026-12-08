@@ -1,0 +1,232 @@
+[
+ {
+  "name": "horn-keeps-regrowing",
+  "file": "sustain.js",
+  "from": "      if (!on || !grows(i, m)) continue;",
+  "to": "      if (!on) continue;",
+  "check": "check-trim.cjs",
+  "args": [
+   "testGrow"
+  ]
+ },
+ {
+  "name": "trim-uses-tap-time",
+  "file": "sustain.js",
+  "from": "  return m === TAP ? S.tapTime : S.trimTime;",
+  "to": "  return S.tapTime;",
+  "check": "check-trim.cjs",
+  "args": [
+   "testGrow"
+  ]
+ },
+ {
+  "name": "sweep-without-horn",
+  "file": "sustain.js",
+  "from": "ranch.mode[p] === TRIM && grownIn(p) > 0;",
+  "to": "ranch.mode[p] === TRIM;",
+  "check": "check-trim.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "growing-shows-empty",
+  "file": "ranchhud.js",
+  "from": "(n > 0 ? 'trimTap' : 'growing')",
+  "to": "(n > 0 ? 'trimTap' : 'empty')",
+  "check": "check-trim.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "bar-not-full-all-grown",
+  "file": "ranchhud.js",
+  "from": "mode === TRIM ? allGrown(p) :",
+  "to": "mode === TRIM ? false :",
+  "check": "check-trim.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "sweep-auto-trims",
+  "file": "sustain.js",
+  "from": "  if (sustain.sweepT >= S.sweep) sustain.sweepT -= S.sweep;",
+  "to": "  if (sustain.sweepT >= S.sweep) {\n    sustain.sweepT -= S.sweep;\n    trimTap(p);\n  }",
+  "check": "check-trim.cjs",
+  "args": [
+   "testSweep"
+  ]
+ },
+ {
+  "name": "hit-not-paid",
+  "file": "sustain.js",
+  "from": "amountOf(i, TRIM) * (hit ? S.hitMult : 1)",
+  "to": "amountOf(i, TRIM) * 1",
+  "check": "check-trim.cjs",
+  "args": [
+   "testHit"
+  ]
+ },
+ {
+  "name": "miss-pays-hit",
+  "file": "sustain.js",
+  "from": "amountOf(i, TRIM) * (hit ? S.hitMult : 1)",
+  "to": "amountOf(i, TRIM) * S.hitMult",
+  "check": "check-trim.cjs",
+  "args": [
+   "testHit"
+  ]
+ },
+ {
+  "name": "zone-too-wide",
+  "file": "sustain.js",
+  "from": "const hit = sustain.mark >= S.zoneFrom && sustain.mark <= S.zoneTo;",
+  "to": "const hit = sustain.mark >= S.zoneFrom - 0.5 && sustain.mark <= S.zoneTo;",
+  "check": "check-trim.cjs",
+  "args": [
+   "testHit"
+  ]
+ },
+ {
+  "name": "tap-trims-both",
+  "file": "sustain.js",
+  "from": "  sustain.horn[i] = 0;\n  sustain.clock[i] = 0;\n  bankResource(SHRAP, n);",
+  "to": "  sustain.horn[p * P.slots] = sustain.horn[p * P.slots + 1] = 0;\n  sustain.clock[i] = 0;\n  bankResource(SHRAP, n);",
+  "check": "check-trim.cjs",
+  "args": [
+   "testHit"
+  ]
+ },
+ {
+  "name": "sweep-not-restarted",
+  "file": "sustain.js",
+  "from": "  sustain.sweepT = sustain.mark = 0;\n  sustain.hop[i]",
+  "to": "  sustain.hop[i]",
+  "check": "check-trim.cjs",
+  "args": [
+   "testHit"
+  ]
+ },
+ {
+  "name": "trim-not-saved",
+  "file": "sustain.js",
+  "from": "  launchChip(i);\n  sustain.dirty = true;",
+  "to": "  launchChip(i);",
+  "check": "check-trim.cjs",
+  "args": [
+   "testHit"
+  ]
+ },
+ {
+  "name": "hit-rounds-down",
+  "file": "sustain.js",
+  "from": "const n = Math.round(amountOf(i, TRIM)",
+  "to": "const n = Math.floor(amountOf(i, TRIM)",
+  "check": "check-trim.cjs",
+  "args": [
+   "testAmounts"
+  ]
+ },
+ {
+  "name": "no-chip",
+  "file": "sustain.js",
+  "from": "  launchChip(i);\n",
+  "to": "",
+  "check": "check-trim.cjs",
+  "args": [
+   "testGag"
+  ]
+ },
+ {
+  "name": "no-hop",
+  "file": "sustain.js",
+  "from": "  sustain.hop[i] = S.hopTime;\n",
+  "to": "",
+  "check": "check-trim.cjs",
+  "args": [
+   "testGag"
+  ]
+ },
+ {
+  "name": "mesh-never-hidden",
+  "file": "sustain.js",
+  "from": "  horns.visible = chipsLive > 0 || anyHorn();",
+  "to": "  horns.visible = true;",
+  "check": "check-trim.cjs",
+  "args": [
+   "testGag"
+  ]
+ },
+ {
+  "name": "button-does-not-trim",
+  "file": "sustain.js",
+  "from": "  if (ranch.mode[p] === TRIM) return trimTap(p);\n",
+  "to": "",
+  "check": "check-trim.cjs",
+  "args": [
+   "testRoutes"
+  ]
+ },
+ {
+  "name": "send-keeps-horn",
+  "file": "sustain.js",
+  "from": "        if (sustain.horn[i]) dropHorn(i);\n",
+  "to": "",
+  "check": "check-trim.cjs",
+  "args": [
+   "testRoutes"
+  ]
+ },
+ {
+  "name": "switch-loses-horns",
+  "file": "sustain.js",
+  "from": "      if (sustain.lastMode[p] === TRIM) bankHorns(p);\n",
+  "to": "",
+  "check": "check-trim.cjs",
+  "args": [
+   "testMode"
+  ]
+ },
+ {
+  "name": "horns-not-saved",
+  "file": "sustain.js",
+  "from": "store: Array.from(sustain.store), horn: Array.from(sustain.horn) };",
+  "to": "store: Array.from(sustain.store) };",
+  "check": "check-trim.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "held-horn-clock-loaded",
+  "file": "sustain.js",
+  "from": "cap > 0 && !sustain.horn[i] ? Math.max",
+  "to": "cap > 0 ? Math.max",
+  "check": "check-trim.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "v11-bin-lost",
+  "file": "sustain.js",
+  "from": "    if (ok && ranch.mode[p] === TRIM) oldBin +=",
+  "to": "    if (false) oldBin +=",
+  "check": "check-trim.cjs",
+  "args": [
+   "testMigrate"
+  ]
+ },
+ {
+  "name": "v11-not-migrated",
+  "file": "save.js",
+  "from": "if (s.v >= 2 && s.v <= 11)",
+  "to": "if (s.v >= 2 && s.v <= 10)",
+  "check": "check-trim.cjs",
+  "args": [
+   "testMigrate"
+  ]
+ }
+]

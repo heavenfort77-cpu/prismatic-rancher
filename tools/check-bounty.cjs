@@ -82,7 +82,7 @@ async function testPen() {
   check('hand-in from a pen: one green taken, Fuel +12', r.slots.slice(0, 4).join() === '1,-1,3,-1' && r.res.join() === '13,1,1' && b.paid.join() === '12,0,0', JSON.stringify({ slots: r.slots.slice(0, 4), res: r.res }));
   check('the row empties (Soon) and its Company notice card shows', b.color[0] === -1 && (await text('btnHarv0')) === 'Soon' && !(await hidden('#notice')) && (await text('notice')).startsWith('Bounty filled'));
   const s = await savedNow();
-  check('a hand-in saves the board and the pen', !!s && s.v === 11 && !!s.bounty && s.bounty.rows[0][0] === -1 && s.ranch.slots[1] === -1 && s.ranch.res[0] === 13);
+  check('a hand-in saves the board and the pen', !!s && s.v === 12 && !!s.bounty && s.bounty.rows[0][0] === -1 && s.ranch.slots[1] === -1 && s.ranch.res[0] === 13);
   await waitGame(3.2);
   check('the notice card goes after 3 s', await hidden('#notice'));
 }

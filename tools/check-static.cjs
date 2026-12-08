@@ -27,6 +27,12 @@ const textKeys = new Set();
 const textBlock = configSrc.slice(configSrc.indexOf('text: Object.freeze({'));
 for (const m of textBlock.matchAll(/^\s{4}([a-zA-Z]+):/gm)) textKeys.add(m[1]);
 
+// Perf event names (perf.js EVENTS): a markEvent name outside the list logs as '?' before a long frame.
+const perfSrc = fs.readFileSync(path.join(path.dirname(files[0] || 'src/x'), 'perf.js'), 'utf8');
+const evMatch = perfSrc.match(/const EVENTS = \[([^\]]*)\]/);
+const eventNames = new Set(evMatch ? [...evMatch[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]) : []);
+if (!evMatch) fails.push('perf.js: EVENTS list not found');
+
 for (const file of files) checkFile(file);
 
 function checkFile(file) {
@@ -56,6 +62,7 @@ function checkFile(file) {
   }
   walk.simple(ast, { CallExpression(n) {
     if (n.callee.name === 't' && n.arguments[0] && n.arguments[0].type === 'Literal' && !textKeys.has(n.arguments[0].value)) fails.push(`${base}: t('${n.arguments[0].value}') has no CONFIG.text key at line ${n.loc.start.line}`);
+    if (n.callee.name === 'markEvent' && n.arguments[0] && n.arguments[0].type === 'Literal' && !eventNames.has(n.arguments[0].value)) fails.push(`${base}: markEvent('${n.arguments[0].value}') is not in perf.js EVENTS at line ${n.loc.start.line}`);
     if (n.callee.name === 'setInterval') warns.push(`${base}: setInterval at line ${n.loc.start.line}`);
   } });
 }

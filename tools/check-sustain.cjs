@@ -1,14 +1,15 @@
-// Tap and trim check (Batch 4a): tap pens fill a Fuel tank, trim pens fill a Shrapnel bin, per
-// fed unicorn; rarity, size, Fizz and Spike amounts; full stores stop; hunger and the pause menu
+// Tap check (Batch 4a; trim pens moved to check-trim.cjs in 4b.1, when the bin went): tap pens
+// fill a Fuel tank per fed unicorn; rarity, size and Fizz amounts; a full tank stops; hunger and the pause menu
 // stop the clocks without a reset; one unicorn alone still produces; the pen panel's third row
 // (store and Collect, key 3 or tap) and bar; a mode switch banks the store; key 3 elsewhere does
-// nothing; tap pens never breed; save v10 round trip, bad saved data, v9 migration, new run.
+// nothing; tap pens never breed; switching to and from trim banks; save round trip, bad saved
+// data, v9 migration, new run.
 // Every step runs under the invariant monitor, and a planted break proves the monitor fires.
 // Usage: node tools/check-sustain.cjs dist/index.html [testA,testB]
 // Expected values come from the stated 4a assumptions (GDD 14 items 46 to 52), not from CONFIG:
-// a drip of Fuel per 120 s and a horn per 180 s of play per fed unicorn; tank 10, bin 6; per
-// drip or horn 1, 2 from blue to pink, 3 for black, bone-white, silver and gold; Fizz +1 Fuel
-// per drip, Spike +1 Shrapnel per horn; a big type x2.
+// a drip of Fuel per 120 s and a horn per 180 s of play per fed unicorn; tank 10; per drip or
+// horn 1, 2 from blue to pink, 3 for black, bone-white, silver and gold; Fizz +1 Fuel per drip;
+// a big type x2. A trim pen holds grown horns, banked plain on a mode switch (4b.1).
 // Gene: trait bits 0 to 6 (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow), generation << 7, bred 4096.
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -24,7 +25,6 @@ const INTAKE_AT = { x: 4.6, z: 12 };
 const TAP = 120;
 const TRIM = 180;
 const TANK = 10;
-const BIN = 6;
 
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
@@ -88,28 +88,16 @@ async function testTap() {
   check('a tap pen of two never breeds', (await ev(() => window.__game.breed())).births === 0);
 }
 
-async function testTrim() {
-  await startAt(FAR, { ranch: { slots: slots([0, 0]), modes: modes([2]), genes: fill(14, [T.spike, 0]), res: [0, 0, 1] }, sustain: { clock: [TRIM - 2, TRIM - 2] } });
-  await waitGame(3);
-  const k = await kept();
-  check('a fed trim pen: one Shrapnel per horn per 180 s, Spike +1, into the bin', k.store[0] === 3 && (await ranch()).res[2] === 1, JSON.stringify(k.store));
-  await startAt(FAR, { ranch: { slots: slots([0, 0]), modes: modes([2]) }, sustain: { clock: [TAP + 10, TAP + 10] } });
-  await waitGame(1);
-  check('a horn takes 180 s, not the tap time', (await kept()).store[0] === 0);
-}
-
 async function testAmounts() {
   const ta = TAP - 1;
-  const tr = TRIM - 1;
   await startAt(FAR, {
-    ranch: { slots: slots([4, 8, 7, 11, 0, 4, 0, 11]), big: fill(12, [0, 0, 0, 0, 1, 1, 1, 0]), genes: fill(14, [0, 0, 0, 0, 0, T.fizz, T.spike, 0]), modes: modes([1, 1, 1, 2]) },
-    sustain: { clock: [ta, ta, ta, ta, ta, ta, tr, tr] },
+    ranch: { slots: slots([4, 8, 7, 11, 0, 4]), big: fill(12, [0, 0, 0, 0, 1, 1]), genes: fill(14, [0, 0, 0, 0, 0, T.fizz]), modes: modes([1, 1, 1]) },
+    sustain: { clock: [ta, ta, ta, ta, ta, ta] },
   });
   await waitGame(2);
   const k = await kept();
   check('blue 2 + black 3; pink 2 + gold 3 per drip', k.store[0] === 5 && k.store[1] === 5, JSON.stringify(k.store));
   check('big red 2 + big blue with Fizz (2+1)x2 = 6', k.store[2] === 8, String(k.store[2]));
-  check('trim: big red with Spike (1+1)x2 = 4 + gold 3, capped at the bin of 6', k.store[3] === BIN, String(k.store[3]));
 }
 
 async function testCap() {
@@ -159,11 +147,11 @@ async function testPanel() {
   await setHunger(0, 0, 0);
   await waitGame(0.3);
   check('a hungry tap pen greys the bar', await has('penBar', 'is-off'));
-  await startAt(GATE, { ranch: { slots: slots([0, 3]), modes: modes([2]), res: [0, 0, 1] }, sustain: { store: [BIN] } });
+  await startAt(GATE, { ranch: { slots: slots([0, 3]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [TANK] } });
   await waitGame(0.2);
-  check('a full bin: the bar full and yellow, label Horn bin', (await has('penBar', 'is-held')) && (await barM()) === '1' && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Horn bin');
+  check('a full tank: the bar full and yellow', (await has('penBar', 'is-held')) && (await barM()) === '1');
   await tapBtn('btnHarv2');
-  check('tapping Collect banks the bin into Horn-Shrapnel', (await ranch()).res[2] === 1 + BIN && (await kept()).store[0] === 0);
+  check('tapping Collect banks the tank into Rainbow Fuel', (await ranch()).res[0] === TANK && (await kept()).store[0] === 0);
 }
 
 async function testMode() {
@@ -178,10 +166,10 @@ async function testMode() {
   await waitGame(TRIM + 1);
   await ev(() => window.__game.fast(1));
   await waitGame(0.1);
-  check('the trim pen grows horns (one each)', (await kept()).store[0] === 2, JSON.stringify((await kept()).store));
+  check('the trim pen grows horns (one each, no bin)', (await kept()).horn.slice(0, 2).join() === '1,1' && (await kept()).store[0] === 0, JSON.stringify((await kept()).horn.slice(0, 2)));
   await tapBtn('btnModeBreed');
   const b = await ranch();
-  check('switching to breed banks the bin as Shrapnel; the breed row returns', b.res[2] === 2 && (await kept()).store[0] === 0 && (await hidden('penRow2')) && (await text('penFade')) !== '', JSON.stringify(b.res));
+  check('switching to breed banks the grown horns plain as Shrapnel; the breed row returns', b.res[2] === 2 && (await kept()).horn.slice(0, 2).join() === '0,0' && (await hidden('penRow2')) && (await text('penFade')) !== '', JSON.stringify(b.res));
 }
 
 async function testElsewhere() {
@@ -206,14 +194,14 @@ async function testSend() {
 async function testSave() {
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5]), modes: modes([1, 2]) }, sustain: { clock: [40, 50, 70, 0], store: [6, 2] } });
   const k = await kept();
-  check('version 10 save restores clocks and stores', near(k.clock[0], 40, 0.5) && near(k.clock[2], 70, 0.5) && k.store[0] === 6 && k.store[1] === 2, JSON.stringify(k));
+  check('version 10 save restores clocks and the tank; a trim bin is banked as Shrapnel (4b.1)', near(k.clock[0], 40, 0.5) && near(k.clock[2], 70, 0.5) && k.store[0] === 6 && k.store[1] === 0 && (await ranch()).res[2] === 2, JSON.stringify(k.store));
   const s = await ev(() => { localStorage.removeItem('prismatic-rancher.save'); dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('prismatic-rancher.save')); });
-  check('a save keeps clocks and stores', !!s && s.v === 11 && !!s.sustain && s.sustain.store[0] === 6 && near(s.sustain.clock[2], 70, 0.5));
+  check('a save keeps clocks and stores', !!s && s.v === 12 && !!s.sustain && s.sustain.store[0] === 6 && near(s.sustain.clock[2], 70, 0.5));
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5, -1, 1]), modes: modes([1, 2, 0]) }, sustain: { clock: [-5, 999, 999, 40, 'x'], store: [50, -3, 4, 1] } });
   const b = await kept();
   // Pen 0 (tap): -5 reads 0; 999 reads 120, held there by the full tank (50 reads 10). Pen 1 (trim):
-  // 999 reads 180, so that horn grows on the first step into the bin (-3 read 0): 2 (blue step).
-  check('bad saved data: clocks and stores clamped, a breed pen holds no store, empty slots at 0', b.clock[0] === 0 && b.clock[1] === TAP && b.clock[2] < 1 && b.clock[3] === 0 && b.clock[4] === 0 && b.store[0] === TANK && b.store[1] === 2 && b.store[2] === 0 && b.store[3] === 0, JSON.stringify(b));
+  // 999 reads 180, so that horn grows on the first step and is held (clock 0); -3 banks nothing.
+  check('bad saved data: clocks and stores clamped, a breed pen holds no store, empty slots at 0', b.clock[0] === 0 && b.clock[1] === TAP && b.clock[2] === 0 && b.horn[2] === 1 && b.clock[3] === 0 && b.clock[4] === 0 && b.store[0] === TANK && b.store[1] === 0 && b.store[2] === 0 && b.store[3] === 0, JSON.stringify(b));
   await startAt(FAR, { ranch: { slots: slots([2, 5]), modes: [0, 0, 0, 0, 0, 0], res: [1, 2, 3] }, breed: { clock: [100] } }, 9);
   const m = await kept();
   check('version 9 save migrates: empty stores, clocks at 0, breed clock and resources kept', m.store.every((x) => x === 0) && m.clock.every((c) => c === 0) && (await ranch()).res.join() === '1,2,3' && near((await ev(() => window.__game.breed())).clock[0], 100, 0.5));
@@ -231,7 +219,7 @@ async function testSave() {
   await page.goto('file://' + file + '?test&tier=medium&nounicorns');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   const only = process.argv[3] ? process.argv[3].split(',') : null;
-  for (const t of [testTap, testTrim, testAmounts, testCap, testHunger, testPanel, testMode, testElsewhere, testSend, testSave]) if (!only || only.includes(t.name)) await t();
+  for (const t of [testTap, testAmounts, testCap, testHunger, testPanel, testMode, testElsewhere, testSend, testSave]) if (!only || only.includes(t.name)) await t();
   await collectViolations();
   check('invariants held through every step, every run', seenViolations.length === 0, seenViolations.slice(0, 3).join(' | '));
   await startAt(FAR, {});

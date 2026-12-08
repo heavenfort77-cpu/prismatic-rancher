@@ -272,7 +272,7 @@ async function testPosts() {
   const p = await posts();
   check('drop-off: newest cart catch first, cart empties', p.held[0] === 7 && p.big[0] === 1 && p.held[1] === 2 && (await hunt()).cart === 0 && (await text('btnHarv0')) === 'Fetch', JSON.stringify(p.held.slice(0, 2)));
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('a drop-off saves the post', !!saved && !!saved.posts && saved.v === 11 && saved.posts.held[0] === 7 && saved.posts.held[1] === 2 && saved.cart.length === 0);
+  check('a drop-off saves the post', !!saved && !!saved.posts && saved.v === 12 && saved.posts.held[0] === 7 && saved.posts.held[1] === 2 && saved.cart.length === 0);
   await collectViolations();
   await ev(() => window.__game.continueRun());
   await waitGame(0.1);
@@ -295,7 +295,7 @@ async function testSaveLoad() {
   check('version 5 save restores pens, intake, resources, rider, debris pay and posts', r.pens === 5 && r.slots.slice(0, 4).join() === '6,-1,-1,2' && r.big[3] === 1 && r.slots[INTAKE_SLOT] === 3 && r.res.join() === '5,6,7' && r.harvests === 2 && h.phase === RIDE && h.color === 2 && h.big === 1 && h.debris === 3 && h.owed === 15 && (await floorPay()).join() === '4,5,6' && Math.abs(h.speed - 0.82) < 1e-6 && p.held.slice(0, 4).join() === '1,-1,-1,4' && p.big[3] === 1, JSON.stringify({ r, h, p }));
   await walkTo(0, 10);
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('entering the barn writes them all', saved.v === 11 && saved.ranch.res.join() === '5,6,7' && saved.ranch.slots.slice(0, 4).join() === '6,-1,-1,2' && saved.ranch.intake[0] === 3 && saved.harv.rider.color === 2 && saved.harv.debris === 3 && saved.harv.pay.join() === '0,4,1,5,2,6' && saved.posts.held.slice(0, 4).join() === '1,-1,-1,4');
+  check('entering the barn writes them all', saved.v === 12 && saved.ranch.res.join() === '5,6,7' && saved.ranch.slots.slice(0, 4).join() === '6,-1,-1,2' && saved.ranch.intake[0] === 3 && saved.harv.rider.color === 2 && saved.harv.debris === 3 && saved.harv.pay.join() === '0,4,1,5,2,6' && saved.posts.held.slice(0, 4).join() === '1,-1,-1,4');
   await startAt(0, 20, { ranch: { pens: 2, slots: [1, -1, -1, 4], res: [1, 2, 3], harvests: 1 }, harv: { debris: 2 }, nets: 4 }, 4);
   const r4 = await ranch();
   const h4 = await harv();

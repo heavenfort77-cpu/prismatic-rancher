@@ -87,7 +87,7 @@ async function testWaders() {
   await fast(1);
   check('the notice card goes after 4 s', await hidden('#notice'));
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('a purchase saves waders and the ledger', !!saved && saved.v === 11 && saved.shop.waders === 1 && saved.ranch.spent.join() === '0,0,20' && saved.ranch.res.join() === '30,30,10');
+  check('a purchase saves waders and the ledger', !!saved && saved.v === 12 && saved.shop.waders === 1 && saved.ranch.spent.join() === '0,0,20' && saved.ranch.res.join() === '30,30,10');
 }
 
 async function testPens() {
