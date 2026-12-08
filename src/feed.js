@@ -122,17 +122,30 @@ export function stepFeed(dt, pl, actions) {
     crops.version++;
     feed.carry++;
   } else {
-    const u = openUnit();
-    feed.food[u] = F.full;
-    feed.hungry[u] = 0;
-    setPhase(u, FED);
+    feedUnit(openUnit());
     feed.carry--;
-    feed.feeds++;
-    markEvent('feed');
   }
   feed.version++;
   feed.dirty = true;
   return actions - 1;
+}
+
+// One portion fed to hunger unit u: full again. The econ bot (testbot.js) calls it directly
+// for its yard chores, after taking the grass from the bin itself.
+export function feedUnit(u) {
+  feed.food[u] = F.full;
+  feed.hungry[u] = 0;
+  setPhase(u, FED);
+  feed.feeds++;
+  feed.version++;
+  feed.dirty = true;
+  markEvent('feed');
+}
+
+// True when hunger unit u holds a unicorn and would take a portion now (half its food or less).
+// HOT
+export function wantsFeed(u) {
+  return F.enabled && occupied(u) && feed.food[u] <= F.full * F.topUp;
 }
 
 // HOT

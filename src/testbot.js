@@ -7,6 +7,10 @@
 // taps the pop, collects the debris and buys at the counter as soon as it can. Yard chores
 // (hand-in, send, buy) are called directly at the barn; the few seconds of walking between
 // the board, the gates and the counter are not played (stated in the tuning report).
+// 4c.3: it keeps pens 0 to 2 (trim, tap, breed) and harvests the rest; at each yard visit it
+// feeds the kept pens grass from the bin, harvests and resows every plot with grass, collects
+// the tap tank, walks to the trim pen and trims grown horns with the trim tap (half in the
+// sweet zone), and buys a plot only after a kept pen went unfed for want of grass.
 import { CONFIG } from './config.js';
 import { input } from './input.js';
 import { ranch, penFilled, placeInPen } from './ranch.js';
@@ -14,8 +18,13 @@ import { harv, trySend, nearestDebris, IDLE, TAP } from './harvester.js';
 import { hunt } from './hunt.js';
 import { groundNets } from './nets.js';
 import { pool, FREE, TANGLED, FLEE } from './unicorns.js';
-import { buy, maxed, WADERS, PEN, BELT } from './shop.js';
+import { buy, maxed, WADERS, PEN, BELT, PLOT } from './shop.js';
 import { bounty, handIn, canHandIn, SLOTS } from './bounty.js';
+import { feed, feedUnit, wantsFeed } from './feed.js';
+import { crops, ripe, plotPick } from './crops.js';
+import { sustain, collect, grownIn, BREED, TAP as TAP_MODE, TRIM } from './sustain.js';
+import { breed } from './breed.js';
+import { penX, gateZ } from './yard.js';
 
 const RADIUS = 160;
 let mode = 'off';
@@ -55,6 +64,11 @@ const AROUND = 48;
 const GATE_ANGLE = Math.atan2(32, -32);
 // Pop-tap skill: share of pops the bot taps in the sweet zone (an average player; a miss pays normal).
 const TAP_HIT = 0.5;
+// 4c.3: kept pens and their modes (pen index = position); pens past these are harvested.
+const KEEP = [TRIM, TAP_MODE, BREED];
+const TRIM_PEN = 0;
+const TAP_PEN = 1;
+const GRASS = CONFIG.crops.grass;
 
 export function setAutoBot(m) {
   mode = m === 'run' || m === 'hunt' || m === 'yard' || m === 'econ' ? m : 'off';
@@ -69,6 +83,11 @@ export function setAutoBot(m) {
   E.ring = TRIP_RINGS[0];
   E.arrived = false;
   E.angle = 0;
+  E.short = 0;
+  E.unfed = false;
+  E.trims = -1;
+  E.trimHit = false;
+  E.grassMin = 1e9;
   waypoint = 0;
   input.bot.active = mode !== 'off';
   fireTimer = 0;
@@ -138,15 +157,16 @@ function stepYard(pl) {
   b.aimX = b.x;
   b.aimZ = b.z;
   if (penFilled() < 2) placeInPen((Math.random() * 7) | 0, Math.random() < 0.2);
-  if (harv.phase === IDLE) sendFirst();
+  if (harv.phase === IDLE) sendFirst(0);
   const H = CONFIG.harvester;
   if (harv.phase === TAP && harv.mark > H.zoneFrom + 0.02 && harv.mark < H.zoneTo - 0.02) input.actions++;
 }
 
-// Sends the first penned unicorn (pens, then the intake) when the conveyor takes it.
+// Sends the first penned unicorn from pen slot `from` on (pens, then the intake) when the
+// conveyor takes it. Yard mode sends from slot 0; the econ bot skips its kept pens (4c.3).
 // HOT
-function sendFirst() {
-  for (let i = 0; i < ranch.pens * CONFIG.pens.slots; i++) {
+function sendFirst(from) {
+  for (let i = from; i < ranch.pens * CONFIG.pens.slots; i++) {
     if (ranch.slotColor[i] >= 0 && trySend(i)) return;
   }
   const base = CONFIG.pens.max * CONFIG.pens.slots;
@@ -344,7 +364,7 @@ function yard(pl, dt) {
     const kind = bounty.kind[k];
     if (handIn(k)) note(3, c, kind);
   }
-  if (harv.phase === IDLE) sendFirst();
+  if (harv.phase === IDLE) sendFirst(KEEP.length * CONFIG.pens.slots);
   const H = CONFIG.harvester;
   if (harv.phase === TAP && E.pops !== harv.pops) {
     E.pops = harv.pops;
@@ -352,12 +372,16 @@ function yard(pl, dt) {
   }
   // A hit taps inside the sweet zone; a miss taps early (the first harvest waits for a tap).
   if (harv.phase === TAP && (E.tapThis ? harv.mark > H.zoneFrom + 0.02 && harv.mark < H.zoneTo - 0.02 : harv.mark > 0.1 && harv.mark < H.zoneFrom - 0.1)) input.actions++;
+  keepChores();
+  const horns = grownIn(TRIM_PEN) > 0;
   if (nearestDebris(pl.x, pl.z, tmpD)) steer(pl, tmpD.x, tmpD.z, true);
+  else if (horns) trimHorns(pl);
   else steer(pl, 14, 8, false);
   tryBuy(WADERS);
   tryBuy(PEN);
   tryBuy(BELT);
-  const busy = harv.phase !== IDLE || harv.queued > 0 || harv.debris > 0 || penHolds();
+  if (E.unfed) tryBuy(PLOT);
+  const busy = harv.phase !== IDLE || harv.queued > 0 || harv.debris > 0 || penHolds() || horns;
   if (busy && E.yardT < 240) return;
   E.phase = ROAM;
   E.tripT = 0;
@@ -367,9 +391,51 @@ function yard(pl, dt) {
   E.angle = Math.random() * Math.PI * 2;
 }
 
+// Yard chores for the kept pens and plots (4c.3): modes set once, kept pens fed while grass
+// lasts (a pen left unfed marks the bot short of grass, so it buys a plot), every plot harvested
+// and resown with grass, the tap tank collected.
+// HOT
+function keepChores() {
+  for (let p = 0; p < KEEP.length && p < ranch.pens; p++) {
+    if (ranch.mode[p] !== KEEP[p]) {
+      ranch.mode[p] = KEEP[p];
+      ranch.version++;
+      ranch.dirty = true;
+    }
+    if (!wantsFeed(p)) continue;
+    if (crops.store[GRASS] <= 0) {
+      if (!E.unfed) E.short++;
+      E.unfed = true;
+      continue;
+    }
+    crops.store[GRASS]--;
+    crops.version++;
+    feedUnit(p);
+  }
+  for (let k = 0; k < crops.owned; k++) if (ripe(k) || crops.plotCrop[k] < 0) plotPick(k, 2);
+  if (crops.store[GRASS] < E.grassMin) E.grassMin = crops.store[GRASS];
+  if (sustain.store[TAP_PEN] > 0) collect(TAP_PEN);
+}
+
+// Walks to the trim pen's gate and takes the trim tap: half the horns inside the sweet zone,
+// the rest early (a miss pays the plain amount).
+// HOT
+function trimHorns(pl) {
+  steer(pl, penX(TRIM_PEN), gateZ(), false);
+  if (sustain.sweepPen !== TRIM_PEN) return;
+  if (E.trims !== sustain.trims) {
+    E.trims = sustain.trims;
+    E.trimHit = Math.random() < TAP_HIT;
+  }
+  const S = CONFIG.sustain;
+  const m = sustain.mark;
+  if (E.trimHit ? m > S.zoneFrom + 0.02 && m < S.zoneTo - 0.02 : m > 0.1 && m < S.zoneFrom - 0.1) input.pick = 3;
+}
+
+// Unicorns waiting to be harvested (pens past the kept ones, and the intake).
 // HOT
 function penHolds() {
-  for (let i = 0; i < ranch.pens * CONFIG.pens.slots; i++) if (ranch.slotColor[i] >= 0) return true;
+  for (let i = KEEP.length * CONFIG.pens.slots; i < ranch.pens * CONFIG.pens.slots; i++) if (ranch.slotColor[i] >= 0) return true;
   const base = CONFIG.pens.max * CONFIG.pens.slots;
   for (let k = 0; k < CONFIG.intake.slots; k++) if (ranch.slotColor[base + k] >= 0) return true;
   return false;
@@ -378,10 +444,14 @@ function penHolds() {
 function tryBuy(k) {
   if (maxed(k)) return;
   const before = ranch.spent[0] + ranch.spent[1] + ranch.spent[2];
-  if (buy(k)) note(2, k, ranch.spent[0] + ranch.spent[1] + ranch.spent[2] - before);
+  if (!buy(k)) return;
+  note(2, k, ranch.spent[0] + ranch.spent[1] + ranch.spent[2] - before);
+  if (k === PLOT) E.unfed = false;
 }
 
 // Test hook: the economy bot's state and log.
 export function econInfo() {
-  return { phase: E.phase, leg: E.leg, trip: E.trip, t: E.t, catches: E.catches, ring: E.ring, log: E.log.slice(), res: Array.from(ranch.res), spent: Array.from(ranch.spent), pens: ranch.pens, harvests: ranch.harvests, filled: bounty.filled };
+  return { phase: E.phase, leg: E.leg, trip: E.trip, t: E.t, catches: E.catches, ring: E.ring, log: E.log.slice(), res: Array.from(ranch.res), spent: Array.from(ranch.spent), pens: ranch.pens, harvests: ranch.harvests, filled: bounty.filled,
+    escapes: feed.escapes, feeds: feed.feeds, short: E.short, grass: crops.store[GRASS], grassMin: E.grassMin === 1e9 ? -1 : E.grassMin, reaps: crops.harvests, plots: crops.owned,
+    tapMade: sustain.made, sustainBanked: sustain.collected, trims: sustain.trims, births: breed.births };
 }

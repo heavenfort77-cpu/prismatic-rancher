@@ -924,11 +924,11 @@ export const CONFIG = Object.freeze({
       '#ff8fc8', '#d9b48a', '#9fe3ff', '#ff9e5e', '#ff5c8a', '#8ff0b0', '#a06cff', '#fff3a0']),
     // Crop id of Cotton Candy Grass (the pen feed).
     grass: 0,
-    // Play seconds for a plot to ripen: grass, and every other crop (4c.1 assumption).
-    grassGrow: 120,
+    // Play seconds for a plot to ripen: grass, and every other crop (4c.1 assumption). 4c.3 econ runs: grass 120 s for 3 gave about 4x what 3 kept pens eat (grass piled to 136); 240 s for 2 aims at the 4 starting plots covering 3 eagerly fed kept pens (at most 1.5 portions a minute) about 1.3x.
+    grassGrow: 240,
     grow: 300,
     // Portions a ripe plot gives: grass, and every other crop.
-    grassYield: 3,
+    grassYield: 2,
     yield: 2,
     // Grass a new run starts with (the old bin held 4), and plots that start sown with grass.
     startGrass: 6,
