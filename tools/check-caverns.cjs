@@ -260,16 +260,17 @@ async function testPost() {
   await waitGame(0.1);
   const p = await ev(() => window.__game.posts());
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('drop-off at post 4: held in its first slot, saved', p.held[6] === 8 && p.big[6] === 1 && saved.posts.held[6] === 8 && saved.posts.held.length === 8, JSON.stringify(p.held));
+  // 5b.1: post 5 makes 10 post slots and 11 hunger units (6 pens + 5 posts).
+  check('drop-off at post 4: held in its first slot, saved', p.held[6] === 8 && p.big[6] === 1 && saved.posts.held[6] === 8 && saved.posts.held.length === 10, JSON.stringify(p.held));
   await ev((u) => window.__game.setHunger(u, 0, 1), UNIT_POST4);
   await waitGame(0.1);
   const f = await ev(() => window.__game.feed());
-  check('post 4 has its own hunger unit (9) and goes hungry', f.food.length === 10 && f.phase[UNIT_POST4] !== 0, JSON.stringify(f.phase));
+  check('post 4 has its own hunger unit (9) and goes hungry', f.food.length === 11 && f.phase[UNIT_POST4] !== 0, JSON.stringify(f.phase));
   // A v19 save written by the 3-post build: post 4 empty and fed, the others kept.
   await start(FAR, { posts: { held: [3, -1, -1, -1, 5, -1], big: [0, 0, 0, 0, 1, 0], genes: [0, 0, 0, 0, 0, 0] }, feed: { carry: 0, food: [240, 240, 240, 240, 240, 240, 240, 240, 0], hungry: [0, 0, 0, 0, 0, 0, 0, 0, 30] } }, 19);
   const p2 = await ev(() => window.__game.posts());
   const f2 = await ev(() => window.__game.feed());
-  check('a v19 save with 3 posts loads: posts 1 to 3 kept, post 4 empty and fed', p2.held.join() === '3,-1,-1,-1,5,-1,-1,-1' && p2.big[4] === 1 && f2.phase[8] !== 0 && f2.phase[UNIT_POST4] === 0, JSON.stringify({ held: p2.held, phase: f2.phase }));
+  check('a v19 save with 3 posts loads: posts 1 to 3 kept, post 4 empty and fed', p2.held.join() === '3,-1,-1,-1,5,-1,-1,-1,-1,-1' && p2.big[4] === 1 && f2.phase[8] !== 0 && f2.phase[UNIT_POST4] === 0, JSON.stringify({ held: p2.held, phase: f2.phase }));
   await start({ x: 0, z: 380 });
   await waitGame(0.3);
   const m = (await ev(() => window.__game.minimap())).marks;

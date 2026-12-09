@@ -220,9 +220,10 @@ async function testSave() {
   check('v20 save migrates: earmuffs kept, no suit', (await shop()).earmuffs === 1 && (await shop()).suit === 0 && (await ev(() => window.__game.ranch())).res[2] === 7);
   await start(HOT, gear(false));
   await waitGame(1);
-  await ev(() => window.__game.continueRun());
-  await waitGame(0.1);
-  check('heat is not saved: a reload starts at 0', (await heat()).value < 0.02);
+  // Read in the same call as the reload, before any step can warm it again.
+  const before = (await heat()).value;
+  const after = await ev(() => { window.__game.continueRun(); return window.__game.heat().value; });
+  check('heat is not saved: a reload starts at 0', before > 0.05 && after === 0, before.toFixed(3) + ' -> ' + after);
 }
 
 (async () => {
