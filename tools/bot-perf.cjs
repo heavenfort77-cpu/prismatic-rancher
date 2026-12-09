@@ -10,6 +10,7 @@
 // Without --gpu this runs on a software GPU: counts and correctness gate, fps does NOT.
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
+const { SAVE_V } = require('./expect.cjs');
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
 const realGpu = process.argv.includes('--gpu');
@@ -24,6 +25,8 @@ const GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--d
 const ARGS = [...(realGpu ? GPU : SOFT), '--enable-precise-memory-info', '--js-flags=--expose-gc'];
 const BOUNDARY = 160;
 const CAVE_R = 400;
+// Cake Volcano (5b.2): visits start here with the suit owned, so heat does not end them.
+const VOLCANO_R = 560;
 const HEAP_LIMIT_MB = 0.5;
 const fails = [];
 
@@ -49,11 +52,24 @@ async function startAt(page, x, z) {
 // pressure, which showed as heap growth (heap-ladder: run 0.110 vs run-inpage 0.019 MB/visit).
 // The harness only reads state here. Hub: standing at the barn. Heavy: hunting the bog edge.
 async function runPhase(page, mode) {
-  await page.evaluate((m) => window.__game.autoBot(m === 'heavy' ? 'hunt' : m === 'cave' ? 'cave' : m === 'yard' ? 'yard' : 'off'), mode);
+  await page.evaluate((m) => window.__game.autoBot(m === 'heavy' ? 'hunt' : m === 'cave' ? 'cave' : m === 'volcano' ? 'volcano' : m === 'yard' ? 'yard' : 'off'), mode);
   for (;;) {
     const s = await page.evaluate(() => window.__game.state());
     if (s.t >= 26) return s;
     await page.waitForTimeout(100);
+  }
+}
+
+// Streaming builds one chunk per step, so just after the player crosses a chunk edge a row of
+// chunks is queued for a few steps (measured: backlogs of at most 0.05 s of game time in a volcano
+// visit). A single read can land in that window. Behind means not caught up within 0.5 s of game
+// time after the phase: the world state at the first caught-up read, or the last read.
+async function caughtUp(page) {
+  const t0 = (await page.evaluate(() => window.__game.state())).t;
+  for (;;) {
+    const s = await page.evaluate(() => window.__game.state());
+    if ((s.world.loaded === s.world.slots && s.world.queued <= 2) || s.t - t0 > 0.5) return s.world;
+    await page.waitForTimeout(20);
   }
 }
 
@@ -166,9 +182,33 @@ function printDiff(a, b) {
     console.log(line('cave' + (v + 1), st, `ring ${end.ring} chambers ${ch} chunks ${end.world.loaded}/${end.world.slots} unicorns ${await page.evaluate(() => window.__game.unicorns().length)}`));
     gateCounts('cave' + (v + 1), st, P);
     if (end.ring !== 2) fails.push(`cave${v + 1}: not in the caverns (ring ${end.ring})`);
-    if (end.world.loaded !== end.world.slots || end.world.queued > 2) fails.push(`cave${v + 1}: streaming fell behind (${JSON.stringify(end.world)})`);
+    const cw = await caughtUp(page);
+    if (cw.loaded !== cw.slots || cw.queued > 2) fails.push(`cave${v + 1}: streaming fell behind (${JSON.stringify(cw)})`);
   }
   if (caves[2].memory.geometries !== caves[0].memory.geometries || caves[2].memory.textures !== caves[0].memory.textures) fails.push(`cave GPU memory grew: geo ${caves[0].memory.geometries}->${caves[2].memory.geometries}`);
+
+  // Cake Volcano (5b.2): 3 hunting visits running circles round the Elder (suit owned), which blasts
+  // and stamps craters; pips are kept topped up so a hit never ends a visit in a faint.
+  const volcs = [];
+  for (let v = 0; v < 3; v++) {
+    await page.evaluate(([x, z, sv]) => {
+      localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: sv, x, z, savedAt: 0, shop: { waders: 1, earmuffs: 1, suit: 1 } }));
+      window.__game.continueRun();
+    }, [VOLCANO_R, 0, SAVE_V]);
+    await page.evaluate(() => { window.__volcPips = setInterval(() => window.__game.setPips(3), 200); });
+    const end = await runPhase(page, 'volcano');
+    const st = await snapshot(page);
+    await page.evaluate(() => clearInterval(window.__volcPips));
+    volcs.push(st);
+    const el = await page.evaluate(() => window.__game.elder());
+    console.log(line('volc' + (v + 1), st, `ring ${end.ring} elder ${el.on ? 'on' : 'off'} blasts ${el.blasts} hits ${el.hits} craters ${el.live} unicorns ${await page.evaluate(() => window.__game.unicorns().length)}`));
+    gateCounts('volc' + (v + 1), st, P);
+    if (end.ring !== 3) fails.push(`volc${v + 1}: not in the volcano (ring ${end.ring})`);
+    if (el.blasts < 1 || el.stamped < 1) fails.push(`volc${v + 1}: the Elder did not blast (blasts ${el.blasts}, craters ${el.stamped})`);
+    const vw = await caughtUp(page);
+    if (vw.loaded !== vw.slots || vw.queued > 2) fails.push(`volc${v + 1}: streaming fell behind (${JSON.stringify(vw)})`);
+  }
+  if (volcs[2].memory.geometries !== volcs[0].memory.geometries || volcs[2].memory.textures !== volcs[0].memory.textures) fails.push(`volcano GPU memory grew: geo ${volcs[0].memory.geometries}->${volcs[2].memory.geometries}`);
 
   const visits = [];
   for (let v = 0; v < VISITS; v++) {
@@ -181,7 +221,8 @@ function printDiff(a, b) {
     const live = await page.evaluate(() => window.__game.unicorns().length);
     if (v === 0 || v === VISITS - 1) console.log(line('heavy' + (v + 1), st, `ring ${end.ring} props ${end.props} chunks ${end.world.loaded}/${end.world.slots} queued ${end.world.queued} unicorns ${live} nets ${hs.nets} cart ${hs.cart}`));
     gateCounts('heavy' + (v + 1), st, P);
-    if (end.world.loaded !== end.world.slots || end.world.queued > 2) fails.push(`heavy${v + 1}: streaming fell behind (${JSON.stringify(end.world)})`);
+    const hw = await caughtUp(page);
+    if (hw.loaded !== hw.slots || hw.queued > 2) fails.push(`heavy${v + 1}: streaming fell behind (${JSON.stringify(hw)})`);
   }
   const a = visits[1];
   const c = visits[visits.length - 1];

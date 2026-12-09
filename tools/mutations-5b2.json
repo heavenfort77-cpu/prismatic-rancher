@@ -1,0 +1,280 @@
+[
+ {
+  "name": "appear-too-near",
+  "file": "elder.js",
+  "from": "  const arc = E.appearMin + Math.random()",
+  "to": "  const arc = 20 + Math.random()",
+  "check": "check-elder.cjs",
+  "args": [
+   "testAppear"
+  ]
+ },
+ {
+  "name": "elder-everywhere",
+  "file": "elder.js",
+  "from": "  if (ringAt(pl.x, pl.z) !== RING_VOLCANO) {\n    if (elder.on || craters.live > 0) {",
+  "to": "  if (ringAt(pl.x, pl.z) > RING_VOLCANO) {\n    if (elder.on || craters.live > 0) {",
+  "check": "check-elder.cjs",
+  "args": [
+   "testAppear"
+  ]
+ },
+ {
+  "name": "closes-nearer",
+  "file": "elder.js",
+  "from": "Math.max(0, d - E.keepAway)",
+  "to": "Math.max(0, d - 4)",
+  "check": "check-elder.cjs",
+  "args": [
+   "testMove"
+  ]
+ },
+ {
+  "name": "walks-fast",
+  "file": "elder.js",
+  "from": "  let step = E.walk * dt;",
+  "to": "  let step = E.walk * 1.5 * dt;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testMove"
+  ]
+ },
+ {
+  "name": "elder-no-body",
+  "file": "craters.js",
+  "from": "    if (elderBody.on) pushOut(body, elderBody.x, elderBody.z, E.radius + r);",
+  "to": "    if (false) pushOut(body, elderBody.x, elderBody.z, E.radius + r);",
+  "check": "check-elder.cjs",
+  "args": [
+   "testMove"
+  ]
+ },
+ {
+  "name": "first-blast-early",
+  "file": "elder.js",
+  "from": "    elder.clock = E.firstBlast;",
+  "to": "    elder.clock = 1;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testBlast"
+  ]
+ },
+ {
+  "name": "tell-short",
+  "file": "elder.js",
+  "from": "  startTell(pl.x, pl.z, E.tell);",
+  "to": "  startTell(pl.x, pl.z, 0.5);",
+  "check": "check-elder.cjs",
+  "args": [
+   "testBlast"
+  ]
+ },
+ {
+  "name": "gap-short",
+  "file": "elder.js",
+  "from": "  elder.clock = E.gapMin + Math.random()",
+  "to": "  elder.clock = 2 + Math.random()",
+  "check": "check-elder.cjs",
+  "args": [
+   "testBlast"
+  ]
+ },
+ {
+  "name": "walks-in-tell",
+  "file": "elder.js",
+  "from": "  if (elder.phase === TELL) step = 0;\n",
+  "to": "",
+  "check": "check-elder.cjs",
+  "args": [
+   "testBlast"
+  ]
+ },
+ {
+  "name": "blast-never-hits",
+  "file": "elder.js",
+  "from": "  if (pl.down <= 0 && d2 <=",
+  "to": "  if (pl.down <= 0 && pl.x > 1e9 && d2 <=",
+  "check": "check-elder.cjs",
+  "args": [
+   "testBlast"
+  ]
+ },
+ {
+  "name": "downed-hit",
+  "file": "elder.js",
+  "from": "  if (pl.down <= 0 && d2 <=",
+  "to": "  if (d2 <=",
+  "check": "check-elder.cjs",
+  "args": [
+   "testDodge"
+  ]
+ },
+ {
+  "name": "blast-radius-big",
+  "file": "elder.js",
+  "from": "d2 <= E.blastRadius * E.blastRadius",
+  "to": "d2 <= 36",
+  "check": "check-elder.cjs",
+  "args": [
+   "testDodge"
+  ]
+ },
+ {
+  "name": "blast-follows-player",
+  "file": "elder.js",
+  "from": "    if (elder.tellLeft <= 1e-9) blast(pl);",
+  "to": "    if (elder.tellLeft <= 1e-9) {\n      elder.bx = pl.x;\n      elder.bz = pl.z;\n      blast(pl);\n    }",
+  "check": "check-elder.cjs",
+  "args": [
+   "testDodge"
+  ]
+ },
+ {
+  "name": "no-throw",
+  "file": "elder.js",
+  "from": "  elder.thrown += blastThrow(elder.bx, elder.bz, E.blastRadius);",
+  "to": "  elder.thrown += 0;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testThrow"
+  ]
+ },
+ {
+  "name": "no-crater",
+  "file": "elder.js",
+  "from": "  addCrater(elder.bx, elder.bz);\n",
+  "to": "",
+  "check": "check-elder.cjs",
+  "args": [
+   "testCraters"
+  ]
+ },
+ {
+  "name": "crater-no-collide",
+  "file": "world.js",
+  "from": "  collideCraters(body, r);\n",
+  "to": "",
+  "check": "check-elder.cjs",
+  "args": [
+   "testCraters"
+  ]
+ },
+ {
+  "name": "crater-no-push-at-stamp",
+  "file": "elder.js",
+  "from": "  collideCraters(pl, PR);\n",
+  "to": "",
+  "check": "check-elder.cjs",
+  "args": [
+   "testBlast"
+  ]
+ },
+ {
+  "name": "pool-no-reuse",
+  "file": "craters.js",
+  "from": "  craters.head = (k + 1) % N;",
+  "to": "  craters.head = Math.min(k + 1, N - 1);",
+  "check": "check-elder.cjs",
+  "args": [
+   "testCraters"
+  ]
+ },
+ {
+  "name": "crater-near-post",
+  "file": "elder.js",
+  "from": "  const min = E.craterRadius + E.craterClear;",
+  "to": "  const min = E.craterClear;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testCraters"
+  ]
+ },
+ {
+  "name": "crater-on-patches",
+  "file": "elder.js",
+  "from": "  for (let i = 0; i < PATCHES; i++) {",
+  "to": "  for (let i = 0; i < 0; i++) {",
+  "check": "check-elder.cjs",
+  "args": [
+   "testCraters"
+  ]
+ },
+ {
+  "name": "leave-keeps-craters",
+  "file": "elder.js",
+  "from": "  elder.seen = false;\n  clearCraters();",
+  "to": "  elder.seen = false;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testReset"
+  ]
+ },
+ {
+  "name": "no-leave",
+  "file": "elder.js",
+  "from": "    if (elder.on || craters.live > 0) {\n      leave();\n      elder.resets++;\n    }\n    return;",
+  "to": "    return;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testReset"
+  ]
+ },
+ {
+  "name": "reload-keeps-elder",
+  "file": "elder.js",
+  "from": "export function resetElder() {\n  leave();",
+  "to": "export function resetElder() {",
+  "check": "check-elder.cjs",
+  "args": [
+   "testReset"
+  ]
+ },
+ {
+  "name": "faint-keeps-elder",
+  "file": "elder.js",
+  "from": "  if (ringAt(pl.x, pl.z) !== RING_VOLCANO) {\n    leave();\n    elder.resets++;\n  }\n}",
+  "to": "}",
+  "check": "check-elder.cjs",
+  "args": [
+   "testReset"
+  ]
+ },
+ {
+  "name": "ping-on-screen",
+  "file": "elder.js",
+  "from": "    on = m > 1 && dx * dx + dz * dz <= E.pingRange * E.pingRange;",
+  "to": "    on = dx * dx + dz * dz <= E.pingRange * E.pingRange;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testPing"
+  ]
+ },
+ {
+  "name": "ping-no-range",
+  "file": "elder.js",
+  "from": "    on = m > 1 && dx * dx + dz * dz <= E.pingRange * E.pingRange;",
+  "to": "    on = m > 1;",
+  "check": "check-elder.cjs",
+  "args": [
+   "testPing"
+  ]
+ },
+ {
+  "name": "monitor-blind",
+  "file": "elder.js",
+  "from": "    if (elder.told < E.tell - 1e-6) elder.badBlasts++;\n",
+  "to": "",
+  "check": "check-elder.cjs",
+  "args": [
+   "testAppear"
+  ]
+ },
+ {
+  "name": "streaming-stalls",
+  "file": "config.js",
+  "from": "    buildsPerFrame: 1,",
+  "to": "    buildsPerFrame: 0,",
+  "check": "bot-perf.cjs",
+  "args": []
+ }
+]
