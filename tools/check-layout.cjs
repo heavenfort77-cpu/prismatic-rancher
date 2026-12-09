@@ -7,7 +7,7 @@
 // minimap are all in view and overlap none of each other (4b added the Toot Tap button; 4c.2 the
 // Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
 // now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item;
-// 4d adds the kettle panel; 4e the goblin shed panel with its snack bar; 4g.1 the workshop panel; 4g.2 the troll den panel).
+// 4d adds the kettle panel; 4e the goblin shed panel with its snack bar; 4g.1 the workshop panel; 4g.2 the troll den panel; 4g.3 the orc hut panel).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -31,6 +31,8 @@ const PANELS = [
   ['workshop', { x: 17.5, z: 7.4, shop: { waders: 1 }, machine: { owned: [1, 0], on: [1, 0] }, ranch: { res: [200, 0, 0] } }],
   // 4g.2: the troll den, bog open, hired, three rows.
   ['troll den', { x: 22.5, z: 7.6, shop: { waders: 1 }, troll: { hired: 1, on: [1, 0] }, ranch: { res: [0, 400, 0] } }],
+  // 4g.3: the orc hut, bog open, hired, four rows.
+  ['orc hut', { x: 27.5, z: 7.6, shop: { waders: 1 }, orc: { hired: 1, on: [1, 0, 1] }, ranch: { res: [0, 0, 400] } }],
 ];
 const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause'];
 const results = [];

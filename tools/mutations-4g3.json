@@ -1,0 +1,192 @@
+[
+ {
+  "name": "hire-ignores-bog",
+  "file": "orc.js",
+  "from": "if (!O.enabled || !orcOpen() || pick < 1 || pick > 1 + SWITCHES) return false;",
+  "to": "if (!O.enabled || pick < 1 || pick > 1 + SWITCHES) return false;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "hire-free",
+  "file": "orc.js",
+  "from": "    spendResource(O.priceKind, O.price);\n",
+  "to": "",
+  "check": "check-orc.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "hire-unaffordable",
+  "file": "orc.js",
+  "from": "if (orc.hired || ranch.res[O.priceKind] < O.price) return false;",
+  "to": "if (orc.hired) return false;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "switch-not-saved",
+  "file": "orc.js",
+  "from": "  const d = orc.dirty;\n  orc.dirty = false;\n  return d;",
+  "to": "  orc.dirty = false;\n  return false;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "escapee-not-marked",
+  "file": "feed.js",
+  "from": "  markEscapee(ui);\n",
+  "to": "",
+  "check": "check-orc.cjs",
+  "args": [
+   "testStray"
+  ]
+ },
+ {
+  "name": "chases-wild",
+  "file": "orc.js",
+  "from": "if (u.esc !== 1 || u.state === FREE || u.state === TANGLED) continue;",
+  "to": "if (u.state === FREE || u.state === TANGLED) continue;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testStray"
+  ]
+ },
+ {
+  "name": "gene-lost",
+  "file": "orc.js",
+  "from": "  orc.heldGene = u.gene;\n",
+  "to": "  orc.heldGene = 0;\n",
+  "check": "check-orc.cjs",
+  "args": [
+   "testStray"
+  ]
+ },
+ {
+  "name": "never-gives-up",
+  "file": "orc.js",
+  "from": "if (!stillThere(i) || orc.chaseT > O.chaseMax) {",
+  "to": "if (orc.chaseT > O.chaseMax * 100) {",
+  "check": "check-orc.cjs",
+  "args": [
+   "testGiveUp"
+  ]
+ },
+ {
+  "name": "chase-without-room",
+  "file": "orc.js",
+  "from": "if (orc.on[STRAYS] === 1 && freeRoom() > 0 && findStray()) return;",
+  "to": "if (orc.on[STRAYS] === 1 && findStray()) return;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testNoRoom"
+  ]
+ },
+ {
+  "name": "feed-empty-bin",
+  "file": "orc.js",
+  "from": "if (orc.on[POSTS] === 1 && crops.store[GRASS] > 0 && (findPost(RATTLE) || findPost(HUNGRY))) return;",
+  "to": "if (orc.on[POSTS] === 1 && (findPost(RATTLE) || findPost(HUNGRY))) return;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "feed-free",
+  "file": "orc.js",
+  "from": "      crops.store[GRASS]--;\n",
+  "to": "",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "hungry-before-rattle",
+  "file": "orc.js",
+  "from": "(findPost(RATTLE) || findPost(HUNGRY))",
+  "to": "(findPost(HUNGRY) || findPost(RATTLE))",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "patch-before-post",
+  "file": "orc.js",
+  "from": "  if (orc.on[POSTS] === 1 && crops.store[GRASS] > 0 && (findPost(RATTLE) || findPost(HUNGRY))) return;\n  if (orc.on[PATCHES] === 1 && findPatch()) return;",
+  "to": "  if (orc.on[PATCHES] === 1 && findPatch()) return;\n  if (orc.on[POSTS] === 1 && crops.store[GRASS] > 0 && (findPost(RATTLE) || findPost(HUNGRY))) return;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPost"
+  ]
+ },
+ {
+  "name": "picks-unfound",
+  "file": "crops.js",
+  "from": "if (crops.patchT[i] > 0 || !crops.found[pCrop[i]]) continue;",
+  "to": "if (crops.patchT[i] > 0) continue;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPatch"
+  ]
+ },
+ {
+  "name": "speed-fast",
+  "file": "orc.js",
+  "from": "else if (orc.state === WALK) walk(dt * O.speed);",
+  "to": "else if (orc.state === WALK) walk(dt * O.speed * 1.5);",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPatch"
+  ]
+ },
+ {
+  "name": "no-minimap-dot",
+  "file": "minimap.js",
+  "from": "  return orc.hired === 1 && outOfYard(orc.x, orc.z);",
+  "to": "  return false && outOfYard(orc.x, orc.z);",
+  "check": "check-orc.cjs",
+  "args": [
+   "testPatch"
+  ]
+ },
+ {
+  "name": "waits-and-works",
+  "file": "orc.js",
+  "from": "    } else unload();\n    return;\n  }\n  if (orc.on[STRAYS]",
+  "to": "    } else unload();\n  }\n  if (orc.on[STRAYS]",
+  "check": "check-orc.cjs",
+  "args": [
+   "testWait"
+  ]
+ },
+ {
+  "name": "load-drops-held",
+  "file": "orc.js",
+  "from": "  orc.heldColor = ok ? c : -1;",
+  "to": "  orc.heldColor = -1;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "unhired-keeps-held",
+  "file": "orc.js",
+  "from": "const ok = orc.hired === 1 && Number.isInteger(c)",
+  "to": "const ok = Number.isInteger(c)",
+  "check": "check-orc.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]
