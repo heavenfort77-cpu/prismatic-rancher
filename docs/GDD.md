@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.31, 2026-12-09 (batch 5e.2 built: the old poacher's unlock lines, items 294 to 300. Batch 5 complete. Next: the racecourse). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.33, 2026-12-10 (batches 6a.1 and 6a.2 built: the racecourse's ride race, its bucks and the fart boost, items 301 to 331. Next: 6b, race meets and betting). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -123,6 +123,7 @@ Art for the other unicorn types, the player and the props (after the loop is app
 - Race meets: every 10 minutes of play time (the clock stops while the game is closed), with a bell and a HUD ping 60 s ahead. A meet is two bet races, then one ride race, about 3 minutes; you ride only if you are at the start gate with a rested racer. A missed meet costs nothing; its results are posted on the tote board.
 - Race length: 45 to 60 s, two laps.
 - Unlock: bought at the upgrade counter with Sparkle-Steaks after the bog opens, sold with a Company notice.
+- Batches (panel 2026-12-10, one scope each): 6a.1 the course, the unlock and the ride race (rivals, rails, bumps, Heat, Puff, pay, wear); 6a.2 the bucks (reusing `src/buck.js`), Hush, the fart boost and Fizz; 6b the race meets (bell, ping, every 10 minutes), the two bet races and the tote board. Until 6b a ride race can be started at the gate at any time.
 
 ## 14. Assumptions (owner-confirmed 2026-12-07; any can be overruled)
 1. Every sprite has the same on-screen pixel size, no rotation, and snaps to the pixel grid.
@@ -425,3 +426,34 @@ Art for the other unicorn types, the player and the props (after the loop is app
 298. (5e.2) Whether a Company card is up is worked out from the cards' own state at each play step (`noticeUp()` in ranchhud.js), never a value kept from the last frame.
 299. (5e.2) Monitor: an unlock line showing is one of the four. No save format change (still v25).
 300. (5e.2) Switch: `CONFIG.guide.enabled` covers the lines too.
+301. (6a.1, panel 2026-12-10) Split of the racecourse: 6a.1, 6a.2 and 6b (section 13). The ride race comes first so it can be played before meets and betting are built on it (owner rule 1).
+302. (6a.1) Place: an oval south-west of the yard, centred at (-40, 70): two 62 m straights, bends of 20 m radius to the centre line, 10 m between the rails, one lap 249.7 m, run clockwise from a start line in the middle of the north straight. No wild crop patch lies on it; no props within 2 m. Walkers and wild unicorns cross it freely: the rails hold racers only.
+303. (6a.1) Unlock: a fifth row on the counter (key 5), 400 Sparkle-Steaks (placeholder), shown only while the bog is open (waders owned) and the course is not bought. Company notice (new line): "A grand day out at the races! / Every loser has a second career." The course is drawn, and its gate a yellow flag on the minimap, only once bought.
+304. (6a.1) Gate: standing at (-40, 42) opens a panel: row 1 the racer picked (colour, traits) and Next (key 1), row 2 the races it has left and Race (key 2). Only pen unicorns race (not the intake, cart or posts). Greyed when none can, or while leading the Elder.
+305. (6a.1) A race: five racers, two laps. Three lamps over 3 s, nobody moves; then the stick steers freely between the rails: 9 m/s at full push, 2.8 radians a second of turn, a hard turn costs up to 35% of speed, leaning on a rail costs speed. The keyboard and the phone stick both work; the action button fires the boost (6a.2, item 323).
+306. (6a.1) Heat: top speed 6% higher. Rivals scale to the player's best racer: when any of the player's racers has Heat they run 3% faster. Rival speeds are 95.5, 97, 98.5 and 100% of plain, each up to 1.5% either way every race; they keep inside lanes (3 to 0 m inside the centre line) and move out to pass.
+307. (6a.1) Bumps: racers within 1.8 m are pushed apart, knocked aside (5 m/s, fading) and slowed 15%, with a small hop; not again for 0.6 s. Puff weighs 1.25 (1.5 until 6a.2), so it loses less and moves less. Rivals copy the player's number of traits.
+308. (6a.1) Pay, banked at the finish: first a third of the Fuel and Horn-Shrapnel a harvest of that unicorn would give (no pop tap, rounded up); every other place 1 Fuel. Never Sparkle-Steaks (ADR 0004). The race ends when the player finishes, or 15 s after the last rival (placed last). The result shows 4 s; then the player stands at the gate.
+309. (6a.1) Wear: three races per unicorn, for life (placeholder; three wins pay about what its harvest would in Fuel and Shrapnel, and it is still alive to breed, tap, trim or pop). Wear is counted and saved at the start, so a reload does not win it back. It is carried in the gene number, so it stays with the unicorn everywhere; foals start at none.
+310. (6a.1) While racing the unicorn stays in its pen slot as data: its box is hidden, it cannot escape, and a pen holding only it waits. The rest of the ranch runs on (hunger, foals, workers).
+311. (6a.1) In a race nets, clamps, bait, the Toot Tap and panels are off and the cart is unhitched. The camera pulls back to 1.5x over 0.6 s, never past the loaded land.
+312. (6a.1) Race board, low in the middle: the lamps, then place and lap, then the pay. No words.
+313. (6a.1) Save v26: the course owned (v25 migrates without; a course without waders reads as none) and wear in the genes. A race is not saved: a reload ends it.
+314. (6a.1) Switch `CONFIG.race.enabled`: off, no counter row and no course (the land stays as before).
+315. (6a.1) Code: `src/track.js` (the oval's shape), `src/race.js` (the race), `src/racehud.js` (the board). Perf event 'race'. Monitor: every racer inside the rails and under 1.4x speed, the player on the racer, the racer still in its slot.
+316. (6a.1) Places by rider skill: measured again with 6a.2, item 328.
+317. (6a.1; panel) Open: prices, speeds and wear are placeholders until a bot pass; track pings still show during a race; the minimap shows only the gate flag; no sound until the audio pass; the racers are boxes until the art pass.
+318. (6a.1; panel) The racecourse gets no line from the old poacher (he stays rare, item 294).
+319. (6a.2, panel 2026-12-10) Bucks: every racer bucks every 5 to 8 s (Hush: 10 to 16 s), on the Elder's buck clock (`src/buck.js`). The tell is 0.6 s: the racer leans and an orange ring shows 2.4 m out on the side it will shove to (across the way it faces, not the screen's x axis as on the Elder). The shove lasts 0.35 s.
+320. (6a.2) Counter: steering against the shove for 40% of it. It braces the racer (it barely turns and loses no speed) and adds 20% of a boost. Missed: 60% of its speed lost and a slide of about 2 m. Rivals counter 60% of their own.
+321. (6a.2, found by the bot sweep) As first built, countering cost more than missing: full steering sideways for the shove turned the racer across the track and lost it 35% of its speed, as much as a miss. The same bot placed 2.3 on average never countering and 3.2 always countering. Removed by the brace, the bigger miss and the boost reward (item 320).
+322. (6a.2) The tell alone counts for nothing: the stick has to push during the shove.
+323. (6a.2) Fart boost: charges in 8 s from the start; the action button (it turns green when ready) fires it: 1.5 s at 22% faster (Fizz 32%), speeding up 2.5 times as fast. A bar on the race board shows the charge. No racer ever passes 1.4 times the plain speed (owner rule).
+324. (6a.2) The player's boost gasses every rival within 4 m behind: a quarter of its speed lost. Rivals' boosts gas nobody (there would be no warning, owner fairness rule). Rivals boost 0 to 4 s after theirs is charged.
+325. (6a.2) Monitor: no buck without its full tell. Switches `CONFIG.race.buck.enabled` and `CONFIG.race.boost`. No save change (v26).
+326. (6a.2) Drawn with one more instanced mesh of rings (the mark and the boost puffs), hidden between races.
+327. (6a.2) Traits now all race: Heat top speed, Puff bump weight, Hush fewer bucks, Fizz a stronger boost.
+328. (6a.2, measured by bots, 10 races each, a plain racer) Mean place: a novice (wide lane, 95% push, no counters, no boost) 5.0; poor (20% of bucks countered, no boost) 3.2; middle (half, boosts) 2.5; good (90%, boosts) 1.6. Races 51 to 62 s. A middle rider with a trait, 8 races each: Heat 1.4, Fizz 1.3, Puff 1.1 (at 1.25 weight), Hush 2.6 (at 1.6 times the gap, before it was raised to 2). Puff is too strong and Hush may still be too weak; small samples, left for the bot pass.
+329. (6a.2) The rivals copy the racer's number of traits, so a plain racer meets plain rivals.
+330. (6a.2; panel) Open: a novice was last in every race of the sweep; easing the slowest rival to 92% did not change that and let the middle rider win 7 of 8, so it was put back. If the owner finds it too hard, the first thing to change is `rivalSpeed` as a whole.
+331. (6b, panel design 2026-12-10, not built) Race meets: every 10 minutes of play (never while closed), a HUD ping to the gate 60 s ahead (the bell sound comes with the audio pass). A meet is two bet races, then the ride race. At the tote board beside the gate: pick one of five rival runners (colour, traits, odds 2 to 8 to 1), the stake (5, 10 or 20) and the kind (Fuel or Horn-Shrapnel); the odds are set from each runner's real chance so the average return is 0.9. A bet race runs on the track with the field drawn, about 20 s at the rail (one lap), or is settled at once and posted when the player leaves. Stakes leave the resources when placed, winnings bank at the finish. The ride race then opens for 60 s; outside a meet the gate shows the time to the next one. Saved: the meet clock and the last results.

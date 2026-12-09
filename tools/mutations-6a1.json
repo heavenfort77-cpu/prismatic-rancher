@@ -142,8 +142,8 @@
  {
   "name": "moves-in-countdown",
   "file": "race.js",
-  "from": "    if (race.t <= 1e-9) race.phase = RUN;\n  } else stepField(dt, inp);",
-  "to": "    if (race.t <= 1e-9) race.phase = RUN;\n    stepField(dt, inp);\n  } else stepField(dt, inp);",
+  "from": "    if (race.t <= 1e-9) race.phase = RUN;\n  } else {",
+  "to": "    if (race.t <= 1e-9) race.phase = RUN;\n    stepField(dt, inp);\n  } else {",
   "check": "check-race.cjs",
   "args": [
    "testStart"
