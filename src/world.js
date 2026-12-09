@@ -7,6 +7,7 @@ import { CONFIG } from './config.js';
 import { markEvent } from './perf.js';
 import { nearPost, collidePosts } from './posts.js';
 import { collideYard, inYard } from './yard.js';
+import { collideCraters } from './craters.js';
 import { EDGE, chamberAt, chamberWalls } from './caverns.js';
 
 const W = CONFIG.world;
@@ -384,6 +385,8 @@ export function collide(body, r) {
   collideBarn(body, r);
   collidePosts(body, r);
   collideYard(body, r);
+  // The Elder's craters and body circle (5b.2): nothing while none exist.
+  collideCraters(body, r);
   const d = Math.hypot(body.x, body.z);
   const max = EDGE - r;
   if (d > max) {

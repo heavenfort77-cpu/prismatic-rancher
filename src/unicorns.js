@@ -447,6 +447,34 @@ function rocket(u) {
   paintTell(u);
 }
 
+// An Elder blast (5b.2, GDD 14 item 200) throws every free-roaming wild unicorn inside its ring
+// away from the centre on the balloon rocket's flight; it lands dazed, then flees. Its bloat and
+// cork are kept; tangled (netted, clamped, tied) ones and ones already flying are left. A slapstick
+// gag: nothing is hurt. Returns how many flew.
+// HOT
+export function blastThrow(cx, cz, radius) {
+  let n = 0;
+  for (const u of pool) {
+    if (u.state === FREE || u.state === TANGLED || u.state === ROCKET) continue;
+    const dx = u.x - cx;
+    const dz = u.z - cz;
+    if (dx * dx + dz * dz > radius * radius) continue;
+    const d = Math.hypot(dx, dz);
+    const a = d > 0.01 ? Math.atan2(dx, dz) : Math.random() * Math.PI * 2;
+    u.flyX = Math.sin(a);
+    u.flyZ = Math.cos(a);
+    u.heading = u.want = Math.atan2(-u.flyX, -u.flyZ);
+    u.state = ROCKET;
+    u.timer = TT.rocketTime;
+    u.bait = -1;
+    u.netHits = 0;
+    blasted++;
+    n++;
+  }
+  return n;
+}
+let blasted = 0;
+
 // The tell box is brass while corked (the cork), yellow otherwise (the "!").
 function paintTell(u) {
   tells.setColorAt(u.i, u.bloat === CORKED ? corkC : tellC);
@@ -532,7 +560,7 @@ export function breakTootForTest(i) {
 
 // Rockets and cork pops so far (test hook and perf events).
 export function rocketCounts() {
-  return { rockets, pops };
+  return { rockets, pops, blasted };
 }
 
 // Shared by nets and clamps: the tangle window starts; the gas-jet clock starts (GDD 5).

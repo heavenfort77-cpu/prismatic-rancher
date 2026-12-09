@@ -809,6 +809,51 @@ export const CONFIG = Object.freeze({
     barSteps: 50,
   }),
 
+  elder: Object.freeze({
+    // Feature switch: the Elder Mega-Unicorn in the volcano (batch 5b.2, GDD 14 items 195 to 203). Off: the ring keeps its heat and has no Elder.
+    enabled: VOLCANO_ON && true,
+    // It appears this many metres from the player, along the ring, when the player enters the volcano (GDD 14 item 195).
+    appearMin: 40,
+    appearMax: 50,
+    // Size against a unicorn box (placeholder look until the Elder designs, GDD 13).
+    scale: 3,
+    // Walking speed, metres per second (GDD 14 item 196).
+    walk: 1.4,
+    // It sees the player within this distance: turns toward them and starts the blast clock.
+    seeRange: 35,
+    // It closes on a seen player to this distance and never walks nearer.
+    keepAway: 14,
+    // Circle the player and unicorns collide with, metres.
+    radius: 2.4,
+    // Stays this far inside the volcano's inner and outer edges.
+    bandClear: 4,
+    // Seconds between new wander headings (shortest, longest).
+    wanderMin: 3,
+    wanderMax: 6,
+    // Turn rate, radians per second.
+    turnRate: 1.6,
+    // Play seconds after it first sees the player before the first blast tell starts (GDD 14 item 198: no sooner than 3 s).
+    firstBlast: 3,
+    // Play seconds between blasts while the player is in sight range (shortest, longest), from one blast to the next tell.
+    gapMin: 6,
+    gapMax: 9,
+    // Blast tell: a red ring of the true hit area at the locked spot and the Elder squats and shakes (owner rule: at least 0.4 s; GDD 14 item 198: 1.0 s).
+    tell: 1.0,
+    // Blast hit radius at the locked spot, metres.
+    blastRadius: 3,
+    // Squat (height share) and shake (metres) of the Elder during the tell.
+    squat: 0.75,
+    shake: 0.12,
+    // Crater radius left by a blast (inside the blast ring), metres; the player and wild unicorns cannot walk in.
+    craterRadius: 2.5,
+    // Craters at once (fixed pool, the oldest reused).
+    craters: 12,
+    // A crater's edge stays at least this far from a post or a wild patch centre (so neither is ever blocked), metres.
+    craterClear: 4,
+    // Off-screen edge ping for the Elder within this distance of the player (HUD, wordless).
+    pingRange: 60,
+  }),
+
   sonic: Object.freeze({
     // Feature switch: sonic farts in Rock-Candy Caverns (batch 5a.2, GDD 14 items 155 and 177 to 188). Off: cavern unicorns use gas jets.
     enabled: CAVERNS_ON,
@@ -1112,6 +1157,11 @@ export const CONFIG = Object.freeze({
     // Cake Volcano ground (chocolate cake) and its caramel streaks (placeholders, 5b.1).
     volcano: '#5a3424',
     volcanoStreak: '#c9852e',
+    // Elder Mega-Unicorn body (bone-white) and horn (gold), its blast tell ring and a crater (placeholders, 5b.2).
+    elder: '#efe6d4',
+    elderHorn: '#e8b923',
+    elderTell: '#ff3b3b',
+    crater: '#24120a',
     // Sonic pulse ring and its tell ring (5a.2).
     sonic: '#7fe8ff',
     sonicTell: '#ffffff',

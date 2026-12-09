@@ -77,7 +77,14 @@ export function makeGeometries() {
   const CV = CONFIG.caverns;
   const chamberWall = paint(place(new THREE.BoxGeometry(1, CV.wallHeight, 1), 0, CV.wallHeight / 2, 0), '#ffffff');
   const chamberRoof = paint(place(new THREE.CylinderGeometry(0.5, 0.5, CV.roofThick, 16), 0, 0, 0), '#ffffff');
-  return { chamberWall, chamberRoof, lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, grownHorn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
+  // Elder Mega-Unicorn (5b.2, placeholder): the unicorn's parts, body bone-white, horn gold (scaled per instance); a unit crater disc.
+  const elder = mergeGeometries([
+    paint(place(new THREE.BoxGeometry(0.8, 0.8, 1.3), 0, 0.7, 0), C.elder),
+    paint(place(new THREE.BoxGeometry(0.55, 0.55, 0.55), 0, 1.15, -0.8), C.elder),
+    paint(place(new THREE.ConeGeometry(0.1, 0.4, 6).rotateX(-Math.PI / 2), 0, 1.3, -1.2), C.elderHorn),
+  ]);
+  const pit = paint(place(new THREE.CylinderGeometry(1, 1, 0.04, 20), 0, 0.02, 0), '#ffffff');
+  return { elder, pit, chamberWall, chamberRoof, lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, grownHorn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
 }
 
 // Batch 2b: clamp, bait, gas tells and cloud, pickup post. White parts take an instance colour.

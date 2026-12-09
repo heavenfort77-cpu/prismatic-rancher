@@ -25,10 +25,15 @@ import { crops, ripe, plotPick } from './crops.js';
 import { sustain, collect, grownIn, BREED, TAP as TAP_MODE, TRIM } from './sustain.js';
 import { breed } from './breed.js';
 import { penX, gateZ } from './yard.js';
+import { elder } from './elder.js';
 
 const RADIUS = 160;
 // Perf bot cave mode (5a.1): the same hunting loop circling in Rock-Candy Caverns.
 const CAVE_RADIUS = 400;
+// Perf bot volcano mode (5b.2): hunting while running circles of this radius round the Elder, so it
+// keeps the player in sight, blasts and stamps craters (the bot runs out of most blast rings).
+const VOLCANO_RADIUS = 560;
+const ELDER_CIRCLE = 20;
 let mode = 'off';
 let fireTimer = 0;
 let toolTimer = 0;
@@ -73,7 +78,7 @@ const TAP_PEN = 1;
 const GRASS = CONFIG.crops.grass;
 
 export function setAutoBot(m) {
-  mode = m === 'run' || m === 'hunt' || m === 'cave' || m === 'yard' || m === 'econ' ? m : 'off';
+  mode = m === 'run' || m === 'hunt' || m === 'cave' || m === 'volcano' || m === 'yard' || m === 'econ' ? m : 'off';
   E.phase = ROAM;
   E.trip = 0;
   E.tripT = 0;
@@ -110,10 +115,15 @@ export function stepAutoBot(pl, dt) {
     stepEcon(pl, dt);
     return;
   }
-  const r = Math.hypot(pl.x, pl.z) || 1;
-  const pull = ((mode === 'cave' ? CAVE_RADIUS : RADIUS) - r) * 0.05;
-  const ax = -pl.z / r + (pl.x / r) * pull;
-  const az = pl.x / r + (pl.z / r) * pull;
+  // Circles round the barn, or in volcano mode round the Elder while it is there.
+  const round = mode === 'volcano' && elder.on;
+  const cx = round ? elder.x : 0;
+  const cz = round ? elder.z : 0;
+  const r = Math.hypot(pl.x - cx, pl.z - cz) || 1;
+  const want = round ? ELDER_CIRCLE : mode === 'cave' ? CAVE_RADIUS : mode === 'volcano' ? VOLCANO_RADIUS : RADIUS;
+  const pull = (want - r) * 0.05;
+  const ax = -(pl.z - cz) / r + ((pl.x - cx) / r) * pull;
+  const az = (pl.x - cx) / r + ((pl.z - cz) / r) * pull;
   const b = input.bot;
   b.active = true;
   b.x = ax;
@@ -121,7 +131,7 @@ export function stepAutoBot(pl, dt) {
   b.run = true;
   b.aimX = ax;
   b.aimZ = az;
-  if (mode !== 'hunt' && mode !== 'cave') return;
+  if (mode !== 'hunt' && mode !== 'cave' && mode !== 'volcano') return;
   stepTools(dt);
   fireTimer -= dt;
   if (fireTimer > 0) return;
