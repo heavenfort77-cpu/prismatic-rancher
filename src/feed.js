@@ -11,7 +11,7 @@ import { CONFIG } from './config.js';
 import { ranch, takeFromPen, noteEscape, INTAKE, POST0, SHOP } from './ranch.js';
 import { posts, POST_COUNT, takeFromPost, postX, postZ } from './posts.js';
 import { penX, gateZ, shakeFence } from './yard.js';
-import { releaseFromCart } from './unicorns.js';
+import { releaseFromCart, markEscapee } from './unicorns.js';
 import { markEvent } from './perf.js';
 import { crops } from './crops.js';
 import { treats } from './treats.js';
@@ -271,7 +271,9 @@ function escape(i, pl) {
   }
   if (feed.hungry[i] < F.warnAfter + F.rattle - 1e-6) feed.badEscapes++;
   const gene = pen ? ranch.slotGene[base + k] : posts.heldGene[base + k];
-  if (releaseFromCart(x, z, arr[base + k], big, gene) < 0) return false;
+  const ui = releaseFromCart(x, z, arr[base + k], big, gene);
+  if (ui < 0) return false;
+  markEscapee(ui);
   if (pen) {
     takeFromPen(base + k);
     noteEscape();

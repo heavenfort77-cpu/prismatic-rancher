@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 17 are migrated, unknown versions start fresh (18: batch 4g.2).
-    version: 18,
+    // Save format version; versions 1 to 18 are migrated, unknown versions start fresh (19: batch 4g.3).
+    version: 19,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -449,6 +449,49 @@ export const CONFIG = Object.freeze({
     // Box size: width, height (big: about twice the goblin T1).
     boxWidth: 1.1,
     height: 1.9,
+    // Seconds the Company notice card stays up after the hire.
+    noticeTime: 4,
+  }),
+
+  orc: Object.freeze({
+    // Feature switch: the orc worker (batch 4g.3; GDD 14 items 139 to 151). Opens once the waders are owned (the bog).
+    enabled: true,
+    // Hut position, x (east of the troll den; placeholder box until the art pass).
+    x: 27.5,
+    // Hut position, z.
+    z: 6,
+    // The hut panel opens within this distance.
+    radius: 1.8,
+    // Hut box size: width, height, depth.
+    size: Object.freeze([1.8, 1.5, 1.4]),
+    // Where the orc waits and unloads, south of the hut.
+    homeX: 27.5,
+    homeZ: 7.4,
+    // Lane walked in the yard between far spots (the goblin's lane), z.
+    laneZ: 8,
+    // Spots more than this far apart in x are reached by the lane.
+    laneFar: 2.5,
+    // A spot more than this far from the lane in z is outside the yard: no lane on that side.
+    farZ: 20,
+    // Distance at which a spot counts as reached.
+    reach: 0.25,
+    // Where the orc stands at a post: this far south of it; at the feed bin: this far south of it.
+    postOut: 1.5,
+    binOut: 1.2,
+    // Hire price in Horn-Shrapnel (resource kind 2); placeholder, untuned (Shrapnel piles up, GDD 14 item 89).
+    priceKind: 2,
+    price: 200,
+    // Run speed in m/s (fast: above a meadow flee, under the player's run).
+    speed: 7.0,
+    // Seconds feeding a post, picking a patch or an unload takes on the spot.
+    work: 1.0,
+    // An escapee within this distance of the orc is grabbed.
+    grab: 1.2,
+    // Play seconds the orc chases one escapee before it gives up and goes home.
+    chaseMax: 40,
+    // Box size: width, height.
+    boxWidth: 0.8,
+    height: 1.6,
     // Seconds the Company notice card stays up after the hire.
     noticeTime: 4,
   }),
@@ -1039,6 +1082,10 @@ export const CONFIG = Object.freeze({
     troll: '#9a8f6a',
     // Minimap troll dot while it is out of the yard (4g.2).
     mapTroll: '#a0642d',
+    // Orc hut box, the orc box and its minimap dot out of the yard (4g.3 placeholders).
+    hut: '#5d6b4a',
+    orc: '#6f9a3e',
+    mapOrc: '#7fd14a',
     // The bounty board box (3b.3).
     board: '#b98a52',
     // Feed bin, hungry marker and rattling marker (3b.1).
@@ -1275,6 +1322,14 @@ export const CONFIG = Object.freeze({
     plotsOff: 'Plots off',
     // Company notice card (4g.2, tone brief voice): troll hired.
     noticeTroll: 'Strong back, no questions asked!\nEvery stray finds its way home.',
+    // Orc hut panel (4g.3): head, the patches and escapees switches (posts reuse the troll's).
+    orcHut: 'Orc hut',
+    patchesOn: 'Patches on',
+    patchesOff: 'Patches off',
+    escapeesOn: 'Strays on',
+    escapeesOff: 'Strays off',
+    // Company notice card (4g.3, tone brief voice): orc hired.
+    noticeOrc: 'Fast feet, firm grip!\nNo stray gets far on our watch.',
     // Welcome-back card (4f, Company notice voice): the line, then each gain ({n} is the count).
     noticeAway: 'The ranch kept busy while you were out!',
     awayFoals: '{n} foals',

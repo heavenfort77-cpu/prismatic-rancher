@@ -65,7 +65,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function makeUnicorn(i) {
   return { i, state: FREE, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, want: 0, color: 0, big: false, gene: 0, ring: 0,
     timer: 0, wary: 0, window: 0, windowMax: 0, meter: 0, netHits: 0, trailAcc: 0, tellTime: 0,
-    life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0, bloat: FLAT, cork: 0, shakeTime: 0, flyX: 0, flyZ: 0 };
+    life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0, bloat: FLAT, cork: 0, shakeTime: 0, flyX: 0, flyZ: 0, esc: 0 };
 }
 
 // Clears every field a previous life could leave behind.
@@ -89,6 +89,7 @@ function resetFields(u) {
   u.cork = 0;
   u.shakeTime = 0;
   u.flyX = u.flyZ = 0;
+  u.esc = 0;
 }
 
 function instanced(scene, geo, mat) {
@@ -526,6 +527,16 @@ export function releaseFromCart(x, z, color, big, gene) {
   u.timer = U.fleeTime;
   u.wary = A.waryTime;
   return i;
+}
+
+// 4g.3: marks unicorn i as an escapee from a pen or post (the orc recatches only these).
+export function markEscapee(i) {
+  pool[i].esc = 1;
+}
+
+// 4g.3: the orc grabs unicorn i (an escapee in reach): it leaves the pool, as a tied one does.
+export function grabUnicorn(i) {
+  resetFields(pool[i]);
 }
 
 // ===== BAIT SEEKING =====

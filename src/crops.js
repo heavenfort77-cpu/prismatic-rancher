@@ -223,6 +223,14 @@ export function stepCrops(dt, pl, actions) {
   const i = nearPatch(pl.x, pl.z);
   crops.actPick = i >= 0;
   if (actions <= 0 || i < 0) return actions;
+  pickPatch(i);
+  return actions - 1;
+}
+
+// Picks ripe wild patch i: banks its yield, finds its crop, starts the regrowth (the player's
+// pick; 4g.3: the orc's too).
+// HOT
+export function pickPatch(i) {
   const c = pCrop[i];
   crops.store[c] += c === GRASS ? C.patchGrassYield : C.patchYield;
   crops.found[c] = 1;
@@ -231,7 +239,32 @@ export function stepCrops(dt, pl, actions) {
   crops.version++;
   crops.dirty = true;
   markEvent('pick');
-  return actions - 1;
+}
+
+// 4g.3: the ripe wild patch of a found crop nearest x,z, or -1 (the orc picks only found crops).
+// HOT
+export function nearestFoundPatch(x, z) {
+  let best = -1;
+  let bd = Infinity;
+  for (let i = 0; i < PATCHES; i++) {
+    if (crops.patchT[i] > 0 || !crops.found[pCrop[i]]) continue;
+    const d = (x - pX[i]) * (x - pX[i]) + (z - pZ[i]) * (z - pZ[i]);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+// HOT
+export function patchX(i) {
+  return pX[i];
+}
+
+// HOT
+export function patchZ(i) {
+  return pZ[i];
 }
 
 // Plot growth and wild patch regrowth (4f: also run for away time). Counts crops that ripen.

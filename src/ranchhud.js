@@ -5,11 +5,12 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, PLOT0 } from './ranch.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
 import { away } from './away.js';
 import { machine, machineOpen, PUMP, STIRRER } from './machine.js';
 import { troll, trollOpen } from './troll.js';
+import { orc, orcOpen } from './orc.js';
 import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
@@ -45,6 +46,9 @@ const MACHINE_NOTICE = ['noticePump', 'noticeStirrer'];
 // Troll den switches (4g.2): rows 2 and 3, on and off labels.
 const SWITCH_ON = ['postsOn', 'plotsOn'];
 const SWITCH_OFF = ['postsOff', 'plotsOff'];
+// Orc hut switches (4g.3): rows 2 to 4.
+const ORC_ON = ['postsOn', 'patchesOn', 'escapeesOn'];
+const ORC_OFF = ['postsOff', 'patchesOff', 'escapeesOff'];
 const COUNT_TEXT = [];
 const COUNT_MAX = 999;
 const CROP_NAMES = CONFIG.text.cropNames;
@@ -54,7 +58,7 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -135,7 +139,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -173,13 +177,15 @@ function drawRanchHud() {
   shown.away = away.version;
   shown.machine = machine.version;
   shown.troll = troll.version;
+  shown.orc = orc.version;
   shown.feedV = feed.version;
   shown.bar = -1;
-  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || troll.notice || away.notice);
+  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || troll.notice || orc.notice || away.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
   else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));
   else if (machine.notice >= 0) setText(el.notice, t(MACHINE_NOTICE[machine.notice]));
   else if (troll.notice) setText(el.notice, t('noticeTroll'));
+  else if (orc.notice) setText(el.notice, t('noticeOrc'));
   else if (bounty.notice) setText(el.notice, t('noticeBounty'));
   else if (away.notice) setText(el.notice, away.text);
   setText(el.fuel, String(ranch.res[FUEL]));
@@ -189,9 +195,9 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
-  show(el.row3, ranch.open === SHOP || treat >= 0);
+  show(el.row3, ranch.open === SHOP || ranch.open === HUT || treat >= 0);
   show(el.charge, false);
   if (treat >= 0) drawTreat(ranch.open, treat);
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
@@ -205,6 +211,7 @@ function drawRanchHud() {
   else if (ranch.open === WORKER) drawWorkerPanel();
   else if (ranch.open === MACHINE) drawMachinePanel();
   else if (ranch.open === DEN) drawDenPanel();
+  else if (ranch.open === HUT) drawHutPanel();
   else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -333,6 +340,31 @@ function drawDenPanel() {
   el.harvest[0].classList.toggle('is-off', !open || hired || ranch.res[CONFIG.troll.priceKind] < CONFIG.troll.price);
   for (let k = 0; k < 2; k++) {
     setText(el.harvest[k + 1], t(!open ? 'locked' : troll.on[k] ? SWITCH_ON[k] : SWITCH_OFF[k]));
+    el.harvest[k + 1].classList.toggle('is-off', !open || !hired);
+  }
+  setText(el.fade, '');
+}
+
+// The orc hut (4g.3): row 1 a Horn-Shrapnel price swatch and Hire (Owned once hired), rows 2 to
+// 4 the posts, patches and strays switches; every row Locked (greyed) until the bog is open, the
+// switches greyed until hired.
+// HOT
+function drawHutPanel() {
+  setText(el.head, t('orcHut'));
+  const open = orcOpen();
+  const hired = orc.hired === 1;
+  for (let k = 0; k < 4; k++) {
+    const sw = el.swatches[k];
+    sw.classList.remove('is-big', 'is-ending', 'is-bred');
+    const price = k === 0 && open && !hired;
+    sw.classList.toggle('is-empty', !price);
+    sw.style.setProperty('--c', CONFIG.colors.debrisPay[CONFIG.orc.priceKind]);
+    setText(sw, price ? String(CONFIG.orc.price) : '');
+  }
+  setText(el.harvest[0], t(!open ? 'locked' : hired ? 'owned' : 'hire'));
+  el.harvest[0].classList.toggle('is-off', !open || hired || ranch.res[CONFIG.orc.priceKind] < CONFIG.orc.price);
+  for (let k = 0; k < 3; k++) {
+    setText(el.harvest[k + 1], t(!open ? 'locked' : orc.on[k] ? ORC_ON[k] : ORC_OFF[k]));
     el.harvest[k + 1].classList.toggle('is-off', !open || !hired);
   }
   setText(el.fade, '');

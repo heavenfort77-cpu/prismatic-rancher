@@ -4,7 +4,7 @@
 // the radius. Shapes, not colour alone: ranch = yellow barn, pens and harvester (a yellow house
 // on the rim points home when out of range); clamp = red arch (with a dot when holding a
 // unicorn); landed net = white ring (walk over to pick up); tangled unicorn = green dot in a
-// white ring (go tie it); player = blue arrow; the troll out of the yard = brown dot (4g.2).
+// white ring (go tie it); player = blue arrow; the troll out of the yard = brown dot (4g.2), the orc = green dot (4g.3).
 // Anything out of range sits on the rim.
 // A 2D canvas, redrawn at most every CONFIG.minimap.every s and only when something changed.
 import { CONFIG } from './config.js';
@@ -15,6 +15,7 @@ import { pool, TANGLED } from './unicorns.js';
 import { posts, POST_COUNT, heldAt, postX, postZ } from './posts.js';
 import { postPhase, FED } from './feed.js';
 import { troll } from './troll.js';
+import { orc } from './orc.js';
 import { YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
 
 const M = CONFIG.minimap;
@@ -31,7 +32,9 @@ export const MK_POST = 7;
 export const MK_POST_DOT = 8;
 // The troll while it is out of the yard (4g.2): a brown dot.
 export const MK_TROLL = 9;
-// Troll moves that count as a change on the map, units (it walks 3 m/s out there).
+// The orc out of the yard (4g.3): a green dot.
+export const MK_ORC = 10;
+// Troll and orc moves that count as a change on the map, units (4g.2, 4g.3).
 const TROLL_STEP = 2;
 const REC_MAX = 64;
 const rec = new Float32Array(REC_MAX * 4);
@@ -101,13 +104,25 @@ function signature() {
   for (let i = 0; i < g.length; i++) if (g[i].on) s += g[i].x * 2.3 + g[i].z * 2.9 + 101 + i;
   for (let i = 0; i < pool.length; i++) if (pool[i].state === TANGLED) s += pool[i].x * 3.1 + pool[i].z * 3.7 + 211 + i;
   if (trollOut()) s += Math.round(troll.x / TROLL_STEP) * 4.1 + Math.round(troll.z / TROLL_STEP) * 4.7 + 401;
+  if (orcOut()) s += Math.round(orc.x / TROLL_STEP) * 5.3 + Math.round(orc.z / TROLL_STEP) * 5.9 + 809;
   return s;
+}
+
+// HOT
+function outOfYard(x, z) {
+  return x < YARD_X0 || x > YARD_X1 || z < YARD_Z0 || z > YARD_Z1;
 }
 
 // True when the troll is hired and out of the yard (the minimap shows it there).
 // HOT
 function trollOut() {
-  return troll.hired === 1 && (troll.x < YARD_X0 || troll.x > YARD_X1 || troll.z < YARD_Z0 || troll.z > YARD_Z1);
+  return troll.hired === 1 && outOfYard(troll.x, troll.z);
+}
+
+// The same for the orc (4g.3).
+// HOT
+function orcOut() {
+  return orc.hired === 1 && outOfYard(orc.x, orc.z);
 }
 
 // HOT
@@ -126,6 +141,7 @@ function drawMap(pl) {
   drawRanchShapes(pl);
   drawPosts(pl);
   drawTroll(pl);
+  drawOrc(pl);
   // Nets first, so a clamp's arch stays visible over the unicorn it holds.
   drawNets(pl);
   drawClamps(pl);
@@ -233,6 +249,21 @@ function drawTroll(pl) {
   ctx.beginPath();
   ctx.arc(mx, my, M.marker * dpr / 2, 0, Math.PI * 2);
   ctx.fillStyle = C.mapTroll;
+  ctx.fill();
+  ctx.lineWidth = 1.2 * dpr;
+  ctx.strokeStyle = C.mapInk;
+  ctx.stroke();
+}
+
+// The orc out of the yard: a green dot with an ink ring.
+// HOT
+function drawOrc(pl) {
+  if (!orcOut()) return;
+  place(pl, orc.x, orc.z);
+  record(MK_ORC, mx, my, onEdge);
+  ctx.beginPath();
+  ctx.arc(mx, my, M.marker * dpr / 2, 0, Math.PI * 2);
+  ctx.fillStyle = C.mapOrc;
   ctx.fill();
   ctx.lineWidth = 1.2 * dpr;
   ctx.strokeStyle = C.mapInk;

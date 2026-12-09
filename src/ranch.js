@@ -17,7 +17,7 @@ const P = CONFIG.pens;
 const I = CONFIG.intake;
 const MAXS = P.max * P.slots;
 const ALL = MAXS + I.slots;
-// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, KETTLE, WORKER (4e), MACHINE (4g.1), DEN (4g.2), PLOT0 + k = plot k (4c.1).
+// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, KETTLE, WORKER (4e), MACHINE (4g.1), DEN (4g.2), HUT (4g.3), PLOT0 + k = plot k (4c.1).
 export const INTAKE = P.max;
 export const POST0 = P.max + 1;
 // The counter panel (3b.2), after the posts.
@@ -32,8 +32,10 @@ export const WORKER = KETTLE + 1;
 export const MACHINE = WORKER + 1;
 // The troll den panel (4g.2).
 export const DEN = MACHINE + 1;
+// The orc hut panel (4g.3).
+export const HUT = DEN + 1;
 // Plot panels (4c.1): PLOT0 + k = plot k.
-export const PLOT0 = DEN + 1;
+export const PLOT0 = HUT + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;
