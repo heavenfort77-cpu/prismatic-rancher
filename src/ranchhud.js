@@ -5,7 +5,8 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, PLOT0 } from './ranch.js';
+import { book, FULL } from './book.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
 import { away } from './away.js';
 import { machine, machineOpen, PUMP, STIRRER } from './machine.js';
@@ -59,7 +60,7 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { book: -1, orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -142,7 +143,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo || book.version !== shown.book) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -182,22 +183,17 @@ function drawRanchHud() {
   shown.troll = troll.version;
   shown.orc = orc.version;
   shown.rodeo = rodeo.version;
+  shown.book = book.version;
   shown.feedV = feed.version;
   shown.bar = -1;
-  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || troll.notice || orc.notice || away.notice);
-  if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
-  else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));
-  else if (machine.notice >= 0) setText(el.notice, t(MACHINE_NOTICE[machine.notice]));
-  else if (troll.notice) setText(el.notice, t('noticeTroll'));
-  else if (orc.notice) setText(el.notice, t('noticeOrc'));
-  else if (bounty.notice) setText(el.notice, t('noticeBounty'));
-  else if (away.notice) setText(el.notice, away.text);
+  drawNotice();
   setText(el.fuel, String(ranch.res[FUEL]));
   setText(el.steaks, String(ranch.res[STEAKS]));
   setText(el.shrap, String(ranch.res[SHRAP]));
   show(el.full, hunt.cartCount > 0 && penFilled() === ranch.pens * P.slots);
-  show(el.panel, ranch.open >= 0);
-  if (ranch.open < 0) return;
+  // The trait book (5d) has its own panel (bookhud.js).
+  show(el.panel, ranch.open >= 0 && ranch.open !== BOOK);
+  if (ranch.open < 0 || ranch.open === BOOK) return;
   show(el.modeRow, ranch.open < INTAKE);
   show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
@@ -220,6 +216,20 @@ function drawRanchHud() {
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
   else drawPanel(ranch.open);
+}
+
+// The Company notice card: the first of the cards showing, in this order.
+// HOT
+function drawNotice() {
+  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || troll.notice || orc.notice || book.notice >= 0 || away.notice);
+  if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
+  else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));
+  else if (machine.notice >= 0) setText(el.notice, t(MACHINE_NOTICE[machine.notice]));
+  else if (troll.notice) setText(el.notice, t('noticeTroll'));
+  else if (orc.notice) setText(el.notice, t('noticeOrc'));
+  else if (bounty.notice) setText(el.notice, t('noticeBounty'));
+  else if (book.notice >= 0) setText(el.notice, t(book.notice === FULL ? 'noticeFullBook' : 'noticeMedal'));
+  else if (away.notice) setText(el.notice, away.text);
 }
 
 // HOT

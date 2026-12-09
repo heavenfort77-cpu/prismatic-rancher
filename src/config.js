@@ -163,8 +163,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 22 are migrated, unknown versions start fresh (23: batch 5c.2, the tamed Elder and the ending).
-    version: 23,
+    // Save format version; versions 1 to 23 are migrated, unknown versions start fresh (24: batch 5d, the trait book).
+    version: 24,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -922,6 +922,25 @@ export const CONFIG = Object.freeze({
     skipAfter: 3,
   }),
 
+  book: Object.freeze({
+    // Feature switch: the trait book (batch 5d, GDD 9 and 14 items 261 to 273). Off: no prop, no tracking.
+    enabled: true,
+    // Book prop position, x (west of the bounty board; a lectern box until the art pass).
+    x: -11.5,
+    // Book prop position, z.
+    z: 5.8,
+    // The book panel opens within this distance.
+    radius: 1.8,
+    // Prop box size: width, height, depth.
+    size: Object.freeze([1.0, 1.1, 0.8]),
+    // Play seconds the new-entry mark shows beside the pip row.
+    tellTime: 3,
+    // Play seconds a medal's Company notice card shows.
+    noticeTime: 4,
+    // Traits a kept unicorn needs for the Triple medal (wild ones carry at most 2: breeding only).
+    tripleTraits: 3,
+  }),
+
   sonic: Object.freeze({
     // Feature switch: sonic farts in Rock-Candy Caverns (batch 5a.2, GDD 14 items 155 and 177 to 188). Off: cavern unicorns use gas jets.
     enabled: CAVERNS_ON,
@@ -1323,6 +1342,8 @@ export const CONFIG = Object.freeze({
     mapOrc: '#7fd14a',
     // The bounty board box (3b.3).
     board: '#b98a52',
+    // The trait book lectern box (5d placeholder).
+    book: '#7a4a2e',
     // Feed bin, hungry marker and rattling marker (3b.1).
     feedBin: '#a7d36b',
     // Plot soil (4c.1).
@@ -1639,6 +1660,19 @@ export const CONFIG = Object.freeze({
     shrapLabel: 'Horn-Shrapnel',
     // Pop-tap bar label for screen readers.
     popLabel: 'Pop tap',
+    // Trait book (5d): panel head, count label for screen readers, the Elder entry's mark.
+    book: 'Trait book',
+    bookCount: 'Entries kept',
+    elderGlyph: '\u265b',
+    // Medal marks (5d, wordless), one per medal in order Rainbow, Off the Rainbow, Spice Rack, Triple, Elder, Full Book, Ledger.
+    medalGlyphs: '\u25e0\u25c7\u2726\u2234\u265b\u25a0\u25a4',
+    // Medal names for screen readers, in the same order, separated by |.
+    medalNames: 'Rainbow|Off the Rainbow|Spice Rack|Triple|Elder|Full Book|Ledger',
+    // New-entry mark beside the pip row, for screen readers.
+    bookTell: 'New book entry',
+    // Company notice cards (tone brief voice, new lines, GDD 14 item 268): any medal, then the full book.
+    noticeMedal: 'A new page for the Company scrapbook!\nCollect them all. Keep none of them.',
+    noticeFullBook: 'Every page filled, every friend accounted for!\nThe Company admires thoroughness.',
     // Credits button and heading.
     credits: 'Credits',
     // Close button on the credits panel.

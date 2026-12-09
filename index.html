@@ -164,6 +164,20 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .hud__bal.is-off { background: transparent; }
 .act.is-hook { background: rgb(255 216 74 / 0.9); }
 .act.is-hook::before { border-radius: 0 0 50% 50%; border-top-color: transparent; transform: none; }
+/* Trait book (5d; the new-entry mark sits under the pip row: beside it, it reached the minimap at phone portrait): 12 colour cells, 7 trait cells and the Elder; empty is a dashed outline, kept is filled, popped adds a gold corner dot; 7 medal marks. */
+.book__top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.book__count { font: 700 14px/1 system-ui, sans-serif; }
+.book__medals { display: flex; gap: 2px; }
+.book__medal { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font: 700 13px/1 system-ui, sans-serif; color: #8a7f88; }
+.book__medal.is-on { color: #2a1d29; background: #ffd84a; }
+.book__grid { display: grid; grid-template-columns: repeat(6, 30px); gap: 4px; }
+.book__cell { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; border: 2px dashed #8a7f88; font: 700 13px/1 system-ui, sans-serif; color: #8a7f88; }
+.book__cell.is-kept { border-style: solid; border-color: var(--ink); background: var(--c, var(--quiet)); color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.book__cell.is-popped::after { content: ""; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #e8b83a; box-shadow: 0 0 0 1px #000; }
+.hud__tell { width: max-content; min-width: 22px; height: 22px; margin-top: 4px; padding: 0 3px; display: grid; place-items: center; border-radius: 6px; border: 2px solid var(--ink); background: var(--c, var(--quiet)); font: 700 13px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; transform-origin: 0 50%; animation: bookTell 0.3s ease-out; }
+.hud__tell.is-hidden { display: none; }
+@keyframes bookTell { from { transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .hud__tell { animation: none; } }
 </style>
 </head>
 <body>
@@ -182,6 +196,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div class="hud__row"><div id="cart" class="hud__cart"></div><span id="penFull" class="hud__full is-hidden"></span><span id="canisters" class="hud__can is-hidden" role="img"></span><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
   <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span></div>
   <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><div id="corks" class="hud__row"></div><span id="baitIcon" class="hud__bait"></span><span id="baitCount" class="hud__stash"></span><span class="hud__feed"></span><span id="feedCount" class="hud__stash"></span></div>
+  <span id="bookTell" class="hud__tell is-hidden" role="img"></span>
   <div id="heatBar" class="hud__heat is-hidden" role="img" aria-label="Heat"><span id="heatFill" class="hud__heatFill"></span></div>
   <div id="rodeoBar" class="hud__rodeo is-hidden" role="img" aria-label="Rodeo"><span class="hud__rodeoTrack"><span id="rodeoFill" class="hud__rodeoFill"></span></span><span id="rodeoB0" class="hud__bal"></span><span id="rodeoB1" class="hud__bal"></span><span id="rodeoB2" class="hud__bal"></span></div>
   <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
@@ -194,6 +209,12 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
     <div id="penBreed" class="pen__row is-hidden"><span id="penBar" class="tie__bar pen__bar" role="img"><i id="penBarFill" class="tie__fill"></i></span><span id="penFade" class="pen__fade"></span></div>
     <div id="penRow2" class="pen__row is-hidden"><span id="penSwatch2" class="pen__swatch"></span><span id="penPay2" class="pen__swatch pen__pay is-hidden"></span><button id="btnHarv2" class="pen__btn pen__btn--wide" type="button"></button></div>
     <div id="penRow3" class="pen__row is-hidden"><span id="penSwatch3" class="pen__swatch"></span><span id="penCharge" class="pen__gen is-hidden"></span><button id="btnHarv3" class="pen__btn pen__btn--wide" type="button"></button></div>
+  </section>
+  <section id="bookPanel" class="pen book is-hidden" aria-labelledby="bookHead">
+    <h2 id="bookHead" class="pen__head"></h2>
+    <div class="book__top"><span id="bookCount" class="book__count"></span><span id="bookMedals" class="book__medals"></span></div>
+    <div id="bookColors" class="book__grid"></div>
+    <div id="bookMarks" class="book__grid"></div>
   </section>
   <div id="notice" class="notice is-hidden" role="status"></div>
   <canvas id="minimap" class="minimap" aria-hidden="true"></canvas>

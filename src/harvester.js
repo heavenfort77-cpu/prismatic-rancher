@@ -6,6 +6,7 @@
 // collected (walk near: magnet pull); pieces past the pool bank at once, never lost.
 // Debris on the floor slows the conveyor until it is collected.
 // Rider and debris are fixed instanced meshes; debris pieces are a fixed pool.
+import { popUnicorn, popElder } from './book.js';
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { ranch, takeFromPen, countHarvest, bankResource } from './ranch.js';
@@ -288,6 +289,9 @@ function burst() {
   countHarvest();
   spillDebris(splitPay(Math.ceil((D.base + D.perStep * s + (harv.big ? D.bigExtra : 0)) * (corn ? T.cornDebris : 1))));
   harv.pops++;
+  // 5d: a pop stamps the trait book (the Elder, or the rider's colour and traits).
+  if (el) popElder();
+  else popUnicorn(harv.color, g);
   if (el) {
     harv.elderPops++;
     startEnding();

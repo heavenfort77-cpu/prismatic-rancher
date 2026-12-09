@@ -4,6 +4,7 @@
 // cart; gas effects, knockdown pips and the faint; refills at the barn and at
 // pickup posts; the Toot Tap and fuel canisters (Batch 4b). Also the always-true invariants
 // checked every step in test runs.
+import { keepUnicorn } from './book.js';
 import { EDGE } from './caverns.js';
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -131,6 +132,8 @@ function tie(taps) {
   const corked = u.bloat === CORKED;
   if (!addTaps(hunt.tieTarget, taps)) return;
   pushCart(color, big, gene);
+  // 5d: a tie keeps the unicorn's colour and traits in the trait book.
+  keepUnicorn(color, gene);
   // 4b: a corked unicorn tied before the pop gives its gas as a fuel canister in the cart.
   if (corked) {
     hunt.canisters++;

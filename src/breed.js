@@ -6,6 +6,7 @@
 // per bred generation and drop back when a wild catch is crossed in. A foal goes to the first
 // free pen slot; with none free, its pen holds it (a small box in the pen) until one opens.
 // Genes (traits, generation, bred) live in genes.js.
+import { keepUnicorn } from './book.js';
 import { CONFIG } from './config.js';
 import { TRAITS, hasTrait, genOf, isBred, packGene, cleanGene, countBits, fadeOdds } from './genes.js';
 import { ranch, placeInPen } from './ranch.js';
@@ -124,6 +125,8 @@ function makeFoal(p) {
   rollFoal(ranch.slotColor[i], ranch.slotBig[i], ranch.slotGene[i], ranch.slotColor[i + 1], ranch.slotBig[i + 1], ranch.slotGene[i + 1]);
   markEvent('foal');
   breed.made++;
+  // 5d: a birth keeps the foal's colour and traits in the trait book (held and away births too).
+  keepUnicorn(foal.color, foal.gene);
   breed.holdColor[p] = foal.color;
   breed.holdBig[p] = foal.big;
   breed.holdGene[p] = foal.gene;

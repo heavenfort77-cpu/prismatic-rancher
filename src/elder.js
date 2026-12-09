@@ -18,6 +18,7 @@
 // walks to its spot beside the harvester and waits there (no hunger, no escape) until it is sent
 // from the intake panel (harvester.js trySendElder). The tamed Elder is saved.
 // Play time only; not saved. One box with its horn, one ring, one crater mesh; nothing created in play.
+import { keepElder } from './book.js';
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { applyGas } from './hunt.js';
@@ -303,6 +304,8 @@ function tame(pl) {
   rodeo.leading = true;
   rodeo.dirty = true;
   rodeo.tames++;
+  // 5d: a tame keeps the Elder in the trait book.
+  keepElder();
   pl.x = elder.x - (E.radius + PR + 0.2);
   pl.z = elder.z;
   pl.prevX = pl.x;
