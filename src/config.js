@@ -3,6 +3,9 @@
 // One comment line above each value. Owner decisions carry their date.
 // Units: world units are metres; times are seconds unless named ms.
 
+// Feature switch for the Rock-Candy Caverns ring (batch 5a.1); read by the world, posts and crops blocks below.
+const CAVERNS_ON = true;
+
 export const CONFIG = Object.freeze({
   loop: Object.freeze({
     // Logic steps per second (fixed step; drawing interpolates between steps).
@@ -52,14 +55,41 @@ export const CONFIG = Object.freeze({
     buildsPerFrame: 1,
     // Outer radius of Frosting Meadows around the barn (GDD 4).
     meadowRadius: 160,
-    // Outer radius of Syrup Bog; the world edge until the caverns batch.
+    // Outer radius of Syrup Bog; the world edge while the caverns are switched off.
     bogRadius: 320,
+    // Outer radius of Rock-Candy Caverns (GDD 14 item 152): the world edge with the caverns on; Flatulon comes past it in 5b.
+    cavernRadius: 480,
     // Width of the colour blend at each ring boundary.
     ringBlend: 10,
     // Seed for prop placement and ground pattern.
     seed: 7177,
     // Props kept clear of the barn centre within this radius; props on the yard are skipped too (owner grill 2026-12-07 22:00: back to 14).
     barnClearRadius: 14,
+  }),
+
+  caverns: Object.freeze({
+    // Feature switch: Rock-Candy Caverns ring (batch 5a.1, GDD 14 items 152 to 164). Off: the world edge stays at 320 and there is no cavern post.
+    enabled: CAVERNS_ON,
+    // Chance a cavern chunk holds a crystal chamber (GDD 14 item 154: about one per two cavern chunks).
+    chamberChance: 0.5,
+    // Clearing radius inside the walls, lowest and highest (10 to 16 m across).
+    clearMin: 5,
+    clearMax: 8,
+    // Crystal wall boxes per chamber, lowest and highest; one more slot is left open as the entrance.
+    wallsMin: 6,
+    wallsMax: 8,
+    // Wall box thickness and height; walls overlap their neighbours by this share of their length.
+    wallThick: 1.2,
+    wallHeight: 2.4,
+    wallOverlap: 0.08,
+    // Roof slab height above the ground and thickness (above the tallest big unicorn).
+    roofY: 3.2,
+    roofThick: 0.3,
+    // A chamber sits wholly inside the ring by this margin, and this far from any pickup post.
+    ringMargin: 4,
+    postClear: 6,
+    // Most crystal walls in one chunk (fixes the instance pool size).
+    maxWalls: 8,
   }),
 
   props: Object.freeze({
@@ -177,6 +207,8 @@ export const CONFIG = Object.freeze({
     meadowWeights: Object.freeze([30, 22, 16, 12, 8, 6, 4, 0.6, 0, 0, 0, 0]),
     // Spawn weights in Syrup Bog (pink and bone-white grow here, GDD 7).
     bogWeights: Object.freeze([18, 16, 14, 12, 10, 8, 6, 2, 0, 1.2, 0, 0]),
+    // Spawn weights in Rock-Candy Caverns (5a.1, GDD 14 item 156): leaning to black and silver, bone-white more common than the bog, no gold until the volcano.
+    cavernWeights: Object.freeze([10, 10, 10, 10, 10, 9, 8, 3, 4, 2, 2.5, 0]),
     // Flee speed gain per rarity step (GDD 6: rarer flees a little sooner).
     fleePerStep: 0.04,
     // Cap on any rarity speed multiplier (owner rule: about 1.4x at the peak).
@@ -190,6 +222,8 @@ export const CONFIG = Object.freeze({
     meadowTarget: 5,
     // Unicorns kept alive in Syrup Bog around the player.
     bogTarget: 6,
+    // Unicorns kept alive in Rock-Candy Caverns around the player (5a.1: as the bog).
+    cavernTarget: 6,
     // Seconds between spawn checks.
     spawnEvery: 1.0,
     // Nearest spawn distance from the player (off screen on every layout).
@@ -204,6 +238,8 @@ export const CONFIG = Object.freeze({
     radius: 0.6,
     // Chance a bog unicorn is a big type (needs 2 nets, GDD 5).
     bigChanceBog: 0.2,
+    // Chance a cavern unicorn is a big type (5a.1, GDD 14 item 156).
+    bigChanceCavern: 0.2,
     // Size of a big type relative to normal.
     bigScale: 1.6,
     // Speed multiplier for big types.
@@ -222,6 +258,8 @@ export const CONFIG = Object.freeze({
     fleeMeadow: 5.6,
     // Flee speed in Syrup Bog.
     fleeBog: 6.2,
+    // Flee speed in Rock-Candy Caverns (5a.1; with the 1.4x rarity cap still under 9.3).
+    fleeCavern: 6.6,
     // Seconds a unicorn keeps fleeing before it may calm down.
     fleeTime: 4,
     // Distance from the player beyond which a fleeing unicorn calms down.
@@ -955,8 +993,8 @@ export const CONFIG = Object.freeze({
   posts: Object.freeze({
     // Feature switch: pickup posts (GDD 5; unlock at the upgrade counter waits for batch 4).
     enabled: true,
-    // Post positions as x, z pairs: one in Frosting Meadows, two in Syrup Bog.
-    list: Object.freeze([0, -100, 210, 60, -170, -180]),
+    // Post positions as x, z pairs: one in Frosting Meadows, two in Syrup Bog, and with the caverns on one in Rock-Candy Caverns (5a.1, GDD 14 item 158).
+    list: Object.freeze(CAVERNS_ON ? [0, -100, 210, 60, -170, -180, 0, 400] : [0, -100, 210, 60, -170, -180]),
     // Distance from a post at which nets and pips refill.
     radius: 3,
     // Post body radius for collision; props keep clear of it.
@@ -1000,8 +1038,16 @@ export const CONFIG = Object.freeze({
     bog: '#9a6434',
     // Darker toffee swirls in the bog.
     bogSwirl: '#7a4a24',
-    // Beyond the bog (closed until the caverns batch).
+    // Beyond the world edge (the bog while the caverns are off, the caverns while on).
     edge: '#4a3448',
+    // Rock-Candy Caverns ground (pale violet crystal, placeholder; 5a.1).
+    caverns: '#cbbde6',
+    // Lighter crystal facets in the caverns ground.
+    cavernFacet: '#e2d9f3',
+    // Crystal chamber walls (rock candy, placeholder box).
+    chamberWall: '#9f86d6',
+    // Crystal chamber roofs (hidden while the player stands inside, the cutaway).
+    chamberRoof: '#6f5c9c',
     // Barn walls.
     barn: '#c4473a',
     // Barn roof.
@@ -1151,8 +1197,11 @@ export const CONFIG = Object.freeze({
     meadowFrom: 40,
     bogFrom: 165,
     bogTo: 310,
-    // Wild patches keep this far from toffee pools and pickup posts.
+    // Wild patches keep this far from toffee pools and pickup posts (and crystal chamber walls, 5a.1).
     patchClear: 6,
+    // Caverns ring patch bounds from the barn centre (5a.1, GDD 14 item 157): Black Licorice Root and Dragee Pod.
+    cavernFrom: 335,
+    cavernTo: 465,
     // Portions a ripe wild patch gives (grass 3) and play seconds until it is ripe again.
     patchYield: 2,
     patchGrassYield: 3,

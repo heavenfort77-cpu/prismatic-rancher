@@ -9,6 +9,7 @@
 // Patch spots are placed once at load; patches and plot crops share one instanced mesh, the
 // plot soil is one merged mesh (two draw calls), rebuilt only when a plot is bought (4c.2).
 // Batch 4c.2: plots bought at the counter (up to plotsMax) and Sprinkle Clover (fertilise, key 3).
+import { nearChamber } from './caverns.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
@@ -74,6 +75,18 @@ function placePatches() {
       const r = lo + ((n * 0.6180339 + 0.31) % 1) * (hi - lo);
       let a = n * 2.39996323;
       for (let tries = 0; tries < 24 && !clearAt(r * Math.cos(a), r * Math.sin(a), mud, posts); tries++) a += 0.37;
+      out.push(r * Math.cos(a), r * Math.sin(a), c);
+    }
+  }
+  // Rock-Candy Caverns crops (5a.1, GDD 14 item 157) in a second pass, so the meadow and bog
+  // spots (and their saved clocks) stay where they were; also clear of crystal chambers.
+  if (!CONFIG.caverns.enabled) return out;
+  for (let c = 0; c < N; c++) {
+    if (C.ring[c] !== 2) continue;
+    for (let k = 0; k < C.patchesPer; k++, n++) {
+      const r = C.cavernFrom + ((n * 0.6180339 + 0.31) % 1) * (C.cavernTo - C.cavernFrom);
+      let a = n * 2.39996323;
+      for (let tries = 0; tries < 48 && !(clearAt(r * Math.cos(a), r * Math.sin(a), mud, posts) && !nearChamber(r * Math.cos(a), r * Math.sin(a), C.patchClear)); tries++) a += 0.37;
       out.push(r * Math.cos(a), r * Math.sin(a), c);
     }
   }

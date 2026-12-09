@@ -61,7 +61,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
-import { makeWorld, primeWorld, updateStreaming, ringAt, worldStats, propCount, propHits } from './world.js';
+import { makeWorld, primeWorld, updateStreaming, updateRoofs, ringAt, worldStats, propCount, propHits, chamberInfo, checkWorld, breakRoofForTest } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
 import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
 import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt, rocketCounts, rollBloat, breakTootForTest } from './unicorns.js';
@@ -81,7 +81,8 @@ import { makeRanchHud, updateRanchHud } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
 import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, breedInfo, rollFoalsForTest } from './breed.js';
 import { crops, makeCrops, resetCrops, cropsSave, stepCrops, plotPick, drawCrops, takeCropsDirty, checkCrops, cropsInfo, breakCropsForTest } from './crops.js';
-import { rollSpawnsForTest } from './unicorns.js';
+import { chamberAt } from './caverns.js';
+import { rollSpawnsForTest, bigChanceIn, fleeIn, pool as unicornPool } from './unicorns.js';
 import { makeKettle, resetKettle, kettleSave, atKettle, stepKettle, kettlePick, checkKettle, kettleInfo, breakKettleForTest } from './kettle.js';
 import { makeMachine, resetMachine, machineSave, atWorkshop, machinePick, stepMachine, takeMachineDirty, checkMachine, machineInfo, breakMachineForTest } from './machine.js';
 import { makeTroll, resetTroll, trollSave, atDen, trollPick, stepTroll, drawTroll, takeTrollDirty, checkTroll, trollInfo, breakTrollForTest } from './troll.js';
@@ -285,6 +286,8 @@ function stepPlay(dt) {
   stepUnicorns(dt, player);
   stepClamps(player);
   stepBarn();
+  // The cutaway after every player move of the step (walk, launch, faint): 5a.1.
+  updateRoofs(player.x, player.z);
   if (testMode) checkAll();
   game.t += dt;
 }
@@ -294,6 +297,7 @@ function checkAll() {
   if (violations.length > 50) return;
   checkRanch(violations, checkHarvester(violations));
   checkPosts(violations);
+  checkWorld(violations, player, unicornPool);
   checkFeed(violations);
   checkShop(violations);
   checkBounty(violations);
@@ -702,6 +706,10 @@ function ranchHooks() {
     breakHorn: breakHornForTest,
     crops: cropsInfo,
     cropNames: () => CONFIG.text.cropNames.slice(),
+    chambers: () => chamberInfo(),
+    breakRoof: breakRoofForTest,
+    chamberAt: (cx, cz) => { const o = {}; return chamberAt(cx, cz, o) ? o : null; },
+    ringStats: (x, z) => ({ ring: ringAt(x, z), big: bigChanceIn(ringAt(x, z)), flee: fleeIn(ringAt(x, z)) }),
     postSpots: () => { const out = []; for (let i = 0; i < CONFIG.posts.list.length; i += 2) out.push({ x: CONFIG.posts.list[i], z: CONFIG.posts.list[i + 1] }); return out; },
     breakCrops: breakCropsForTest,
     treats: treatsInfo,

@@ -29,7 +29,7 @@ function instanced(scene, geo, mat, n) {
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.matrixAutoUpdate = false;
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
-  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.bogRadius + 20);
+  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.cavernRadius + 20);
   const c = new THREE.Color(CONFIG.colors.bait);
   for (let i = 0; i < n; i++) {
     m.setMatrixAt(i, tmpM.makeScale(0, 0, 0));

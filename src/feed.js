@@ -57,7 +57,7 @@ export function makeFeed(scene, mats, geos) {
   }
   marks.setColorAt(UNITS, new THREE.Color(CONFIG.colors.feedBin));
   // Posts are far apart: one sphere over the world, not culling switched off (rule 35).
-  marks.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CONFIG.world.bogRadius + 10);
+  marks.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CONFIG.world.cavernRadius + 10);
   marks.visible = F.enabled;
   scene.add(marks);
 }

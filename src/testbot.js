@@ -27,6 +27,8 @@ import { breed } from './breed.js';
 import { penX, gateZ } from './yard.js';
 
 const RADIUS = 160;
+// Perf bot cave mode (5a.1): the same hunting loop circling in Rock-Candy Caverns.
+const CAVE_RADIUS = 400;
 let mode = 'off';
 let fireTimer = 0;
 let toolTimer = 0;
@@ -71,7 +73,7 @@ const TAP_PEN = 1;
 const GRASS = CONFIG.crops.grass;
 
 export function setAutoBot(m) {
-  mode = m === 'run' || m === 'hunt' || m === 'yard' || m === 'econ' ? m : 'off';
+  mode = m === 'run' || m === 'hunt' || m === 'cave' || m === 'yard' || m === 'econ' ? m : 'off';
   E.phase = ROAM;
   E.trip = 0;
   E.tripT = 0;
@@ -109,7 +111,7 @@ export function stepAutoBot(pl, dt) {
     return;
   }
   const r = Math.hypot(pl.x, pl.z) || 1;
-  const pull = (RADIUS - r) * 0.05;
+  const pull = ((mode === 'cave' ? CAVE_RADIUS : RADIUS) - r) * 0.05;
   const ax = -pl.z / r + (pl.x / r) * pull;
   const az = pl.x / r + (pl.z / r) * pull;
   const b = input.bot;
@@ -119,7 +121,7 @@ export function stepAutoBot(pl, dt) {
   b.run = true;
   b.aimX = ax;
   b.aimZ = az;
-  if (mode !== 'hunt') return;
+  if (mode !== 'hunt' && mode !== 'cave') return;
   stepTools(dt);
   fireTimer -= dt;
   if (fireTimer > 0) return;

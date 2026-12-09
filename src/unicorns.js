@@ -6,7 +6,8 @@
 // Every field is reset on spawn and on free; nothing is created during play.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { collide, ringAt, RING_MEADOW, RING_BOG } from './world.js';
+import { collide, ringAt, RING_MEADOW, RING_BOG, RING_CAVERNS } from './world.js';
+import { EDGE } from './caverns.js';
 import { dropTrail } from './trails.js';
 import { drops, bits, eatBit, readBoost } from './bait.js';
 import { pushOutOfYard } from './yard.js';
@@ -98,7 +99,7 @@ function instanced(scene, geo, mat) {
   m.matrixAutoUpdate = false;
   for (let i = 0; i < U.pool; i++) m.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
-  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.bogRadius + 20);
+  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.cavernRadius + 20);
   scene.add(m);
   return m;
 }
@@ -129,7 +130,7 @@ export function resetUnicorns() {
 // A dropped portion of kettle bait raises the odds of its colour (GDD 5; 4d: by its grade).
 // HOT
 function pickColor(ring) {
-  const w = ring === RING_BOG ? RAR.bogWeights : RAR.meadowWeights;
+  const w = ring === RING_BOG ? RAR.bogWeights : ring === RING_CAVERNS ? RAR.cavernWeights : RAR.meadowWeights;
   const b = readBoost();
   const m = BT.gradeBoost[b.grade];
   let total = 0;
@@ -183,13 +184,25 @@ function rarityMult(u) {
   return Math.min(RAR.maxMult, (1 + RAR.steps[u.color] * RAR.fleePerStep) * heat) * (u.big ? U.bigSpeed : 1);
 }
 
+// Chance a new wild unicorn in ring is a big type (meadow never, bog and caverns 5a.1).
+// HOT
+export function bigChanceIn(ring) {
+  return ring === RING_BOG ? U.bigChanceBog : ring === RING_CAVERNS ? U.bigChanceCavern : 0;
+}
+
+// Base flee speed of a unicorn spawned in ring (before rarity, traits, size and waddle).
+// HOT
+export function fleeIn(ring) {
+  return ring === RING_BOG ? U.fleeBog : ring === RING_CAVERNS ? U.fleeCavern : U.fleeMeadow;
+}
+
 // Spawn point after the yard push (reused, no allocation per spawn).
 const spawnSpot = { x: 0, z: 0 };
 
 // HOT
 function trySpawn(pl) {
   const ring = ringAt(pl.x, pl.z);
-  const target = ring === RING_MEADOW ? U.meadowTarget : ring === RING_BOG ? U.bogTarget : 0;
+  const target = ring === RING_MEADOW ? U.meadowTarget : ring === RING_BOG ? U.bogTarget : ring === RING_CAVERNS ? U.cavernTarget : 0;
   let active = 0;
   for (const u of pool) if (u.state !== FREE) active++;
   if (active >= target) return;
@@ -197,13 +210,15 @@ function trySpawn(pl) {
     const a = Math.random() * Math.PI * 2;
     const d = U.spawnMin + Math.random() * (U.spawnMax - U.spawnMin);
     pushOutOfYard(pl.x + Math.cos(a) * d, pl.z + Math.sin(a) * d, spawnSpot);
+    // Out of props and crystal walls too (5a.1: never born inside a wall).
+    collide(spawnSpot, U.radius * U.bigScale);
     const x = spawnSpot.x;
     const z = spawnSpot.z;
     const r = Math.hypot(x, z);
-    if (r < U.barnClear || r > CONFIG.world.bogRadius - 6) continue;
+    if (r < U.barnClear || r > EDGE - 6) continue;
     const sr = ringAt(x, z);
     const bloat = rollBloat();
-    spawnAt(x, z, pickColor(sr), sr === RING_BOG && Math.random() < U.bigChanceBog, baitGene(wildGeneAt(x, z)), bloat);
+    spawnAt(x, z, pickColor(sr), Math.random() < bigChanceIn(sr), baitGene(wildGeneAt(x, z)), bloat);
     return;
   }
 }
@@ -289,7 +304,7 @@ function wander(u, dt) {
   }
   if (u.state !== WANDER) return;
   const r = Math.hypot(u.x, u.z);
-  if (r > CONFIG.world.bogRadius - 8) u.want = Math.atan2(u.x, u.z);
+  if (r > EDGE - 8) u.want = Math.atan2(u.x, u.z);
   turn(u, dt);
   move(u, dt, U.wanderSpeed * (u.big ? U.bigSpeed : 1) * waddle(u), CONFIG.trail.wanderGap);
 }
@@ -314,12 +329,12 @@ function flee(u, dt, dx, dz, d) {
     return;
   }
   const r = Math.hypot(u.x, u.z) || 1;
-  const edge = Math.max(0, (r - (CONFIG.world.bogRadius - 14)) / 8);
+  const edge = Math.max(0, (r - (EDGE - 14)) / 8);
   const ax = (d > 0 ? -dx / d : 0) - (u.x / r) * edge;
   const az = (d > 0 ? -dz / d : 0) - (u.z / r) * edge;
   u.want = Math.atan2(-ax, -az);
   turn(u, dt);
-  const base = u.ring === RING_BOG ? U.fleeBog : U.fleeMeadow;
+  const base = fleeIn(u.ring);
   const slow = u.state === SLOWED ? NET.bigSlowSpeed : 1;
   move(u, dt, base * rarityMult(u) * slow * waddle(u), CONFIG.trail.fleeGap);
 }
@@ -434,7 +449,7 @@ function stepRocket(u, dt) {
     u.x += u.flyX * TT.rocketSpeed * dt;
     u.z += u.flyZ * TT.rocketSpeed * dt;
     const r = Math.hypot(u.x, u.z);
-    const max = CONFIG.world.bogRadius - 2;
+    const max = EDGE - 2;
     if (r > max) {
       u.x *= max / r;
       u.z *= max / r;

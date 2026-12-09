@@ -4,6 +4,7 @@
 // cart; gas effects, knockdown pips and the faint; refills at the barn and at
 // pickup posts; the Toot Tap and fuel canisters (Batch 4b). Also the always-true invariants
 // checked every step in test runs.
+import { EDGE } from './caverns.js';
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { fireNet, takePickedUp, takeSpent, netCounts, setSpent } from './nets.js';
@@ -385,9 +386,9 @@ export function checkInvariants(pl) {
     if (u.state === FREE) continue;
     if (!(u.meter >= 0 && u.meter <= 1)) violations.push('meter ' + u.meter);
     if (u.state === TANGLED && !(u.window <= u.windowMax && u.window > -0.1)) violations.push('window ' + u.window);
-    if (Math.hypot(u.x, u.z) > CONFIG.world.bogRadius + 1) violations.push('unicorn outside world');
+    if (Math.hypot(u.x, u.z) > EDGE + 1) violations.push('unicorn outside world');
   }
-  if (Math.hypot(pl.x, pl.z) > CONFIG.world.bogRadius) violations.push('player outside world');
+  if (Math.hypot(pl.x, pl.z) > EDGE) violations.push('player outside world');
   if (fairness.badBolts > 0) violations.push('bolt without a full tell: ' + fairness.badBolts);
   if (fairness.badJets > 0) violations.push('gas jet without a full tell: ' + fairness.badJets);
   if (fairness.badPops > 0) violations.push('cork pop without a full tell: ' + fairness.badPops);

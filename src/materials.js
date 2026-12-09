@@ -73,7 +73,11 @@ export function makeGeometries() {
     paint(place(new THREE.BoxGeometry(B.width, B.height, B.depth), 0, B.height / 2, 0), C.barn),
     paint(place(new THREE.BoxGeometry(B.width + 1, 0.4, B.depth + 1), 0, B.height + 0.2, 0), C.barnRoof),
   ]);
-  return { lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, grownHorn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
+  // Crystal chamber parts (5a.1): a unit wall box scaled per instance (long axis x) and a unit roof disc.
+  const CV = CONFIG.caverns;
+  const chamberWall = paint(place(new THREE.BoxGeometry(1, CV.wallHeight, 1), 0, CV.wallHeight / 2, 0), '#ffffff');
+  const chamberRoof = paint(place(new THREE.CylinderGeometry(0.5, 0.5, CV.roofThick, 16), 0, 0, 0), '#ffffff');
+  return { chamberWall, chamberRoof, lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, grownHorn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
 }
 
 // Batch 2b: clamp, bait, gas tells and cloud, pickup post. White parts take an instance colour.

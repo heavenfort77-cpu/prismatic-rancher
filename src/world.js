@@ -7,6 +7,7 @@ import { CONFIG } from './config.js';
 import { markEvent } from './perf.js';
 import { nearPost, collidePosts } from './posts.js';
 import { collideYard, inYard } from './yard.js';
+import { EDGE, chamberAt, chamberWalls } from './caverns.js';
 
 const W = CONFIG.world;
 const P = CONFIG.props;
@@ -16,11 +17,15 @@ const N = R * 2 + 1;
 const SLOTS = N * N;
 const MAXP = P.maxPerChunk;
 const MAX_HITS = MAXP * 3;
+const CV = CONFIG.caverns;
+const MAXW = CV.maxWalls;
+const WF = 7;
 const KEY_OFFSET = 4096;
 
 export const RING_MEADOW = 0;
 export const RING_BOG = 1;
-export const RING_EDGE = 2;
+export const RING_CAVERNS = 2;
+export const RING_EDGE = 3;
 
 // Prop types: which ring they grow in, their instanced parts and colour lists.
 const TYPES = [
@@ -39,6 +44,21 @@ const slotOf = new Map();
 const offX = new Int8Array(SLOTS);
 const offZ = new Int8Array(SLOTS);
 const queue = new Int32Array(SLOTS * 2);
+// Crystal chambers (5a.1): per chunk slot, 1 when it holds one, its centre and clearing radius,
+// and its wall boxes (WF floats each, caverns.js chamberWalls).
+const chamberOn = new Uint8Array(SLOTS);
+const chamberX = new Float32Array(SLOTS);
+const chamberZ = new Float32Array(SLOTS);
+const chamberR = new Float32Array(SLOTS);
+const wallCount = new Int32Array(SLOTS);
+const walls = new Float64Array(SLOTS * MAXW * WF);
+const chamber = { x: 0, z: 0, r: 0, n: 0, gap: 0, rot: 0 };
+let wallMesh = null;
+let roofMesh = null;
+// The slot whose roof is hidden (the player stands in its clearing), or -1.
+let roofHidden = -1;
+// Chunk slots holding a chamber: with none, both chamber meshes are hidden (no draw calls away from the caverns).
+let chamberSlots = 0;
 let qHead = 0;
 let qLen = 0;
 let centerX = 1e9;
@@ -59,6 +79,9 @@ const cRidge = new THREE.Color(CONFIG.colors.meadowRidge);
 const cBog = new THREE.Color(CONFIG.colors.bog);
 const cSwirl = new THREE.Color(CONFIG.colors.bogSwirl);
 const cEdge = new THREE.Color(CONFIG.colors.edge);
+const cCave = new THREE.Color(CONFIG.colors.caverns);
+const cFacet = new THREE.Color(CONFIG.colors.cavernFacet);
+const cD = new THREE.Color();
 const cA = new THREE.Color();
 const cB = new THREE.Color();
 
@@ -86,7 +109,8 @@ function smooth(e0, e1, x) {
 export function ringAt(x, z) {
   const d = Math.hypot(x, z);
   if (d < W.meadowRadius) return RING_MEADOW;
-  return d < W.bogRadius ? RING_BOG : RING_EDGE;
+  if (d < W.bogRadius) return RING_BOG;
+  return CV.enabled && d < W.cavernRadius ? RING_CAVERNS : RING_EDGE;
 }
 
 // Ground colour at a world point: piped frosting, toffee swirls, ring blends.
@@ -98,7 +122,11 @@ function groundColor(x, z, out) {
   cB.copy(cBog).lerp(cSwirl, swirl);
   const half = W.ringBlend / 2;
   out.copy(cA).lerp(cB, smooth(W.meadowRadius - half, W.meadowRadius + half, d));
-  return out.lerp(cEdge, smooth(W.bogRadius - half, W.bogRadius + half, d));
+  if (!CV.enabled) return out.lerp(cEdge, smooth(W.bogRadius - half, W.bogRadius + half, d));
+  const facet = smooth(0.6, 0.9, 0.5 + 0.5 * Math.sin(x * 0.61 + z * 0.37) * Math.sin(z * 0.53 - x * 0.19));
+  cD.copy(cCave).lerp(cFacet, facet);
+  out.lerp(cD, smooth(W.bogRadius - half, W.bogRadius + half, d));
+  return out.lerp(cEdge, smooth(W.cavernRadius - half, W.cavernRadius + half, d));
 }
 
 export function makeWorld(scene, mats, geos) {
@@ -121,6 +149,20 @@ export function makeWorld(scene, mats, geos) {
     typeParts.push(ty.parts.map((n) => byName[n]));
     colorTables.push(ty.colors.map((list) => list.map((hex) => new THREE.Color(hex))));
   }
+  if (!CV.enabled) return;
+  // Crystal chambers (5a.1): one instanced mesh of wall boxes and one of roofs over the chunk pool.
+  wallMesh = new THREE.InstancedMesh(geos.chamberWall, mats.prop, SLOTS * MAXW);
+  roofMesh = new THREE.InstancedMesh(geos.chamberRoof, mats.prop, SLOTS);
+  const tint = [new THREE.Color(CONFIG.colors.chamberWall), new THREE.Color(CONFIG.colors.chamberRoof)];
+  [wallMesh, roofMesh].forEach((m, j) => {
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.matrixAutoUpdate = false;
+    for (let i = 0; i < m.count; i++) {
+      m.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
+      m.setColorAt(i, tint[j]);
+    }
+    scene.add(m);
+  });
 }
 
 function makeGroundMesh(scene, mat) {
@@ -195,6 +237,7 @@ function buildNext() {
   slotOf.set(keyOf(cx, cz), s);
   if (streamDebug !== 'noground') buildGround(s, cx, cz);
   if (streamDebug !== 'noprops') buildProps(s, cx, cz);
+  if (wallMesh) buildChamber(s, cx, cz);
   markEvent('chunk');
 }
 
@@ -248,6 +291,64 @@ function placeProp(s, t, k, want, cx, cz) {
   if (ok && ty.hit > 0) addHit(s, x, z, ty.hit * scale);
 }
 
+// The chamber of chunk cx, cz into slot s: wall boxes, collision data and roof (5a.1).
+// HOT
+function buildChamber(s, cx, cz) {
+  const has = chamberAt(cx, cz, chamber);
+  chamberSlots += (has ? 1 : 0) - chamberOn[s];
+  chamberOn[s] = has ? 1 : 0;
+  wallMesh.visible = roofMesh.visible = chamberSlots > 0;
+  wallCount[s] = has ? chamberWalls(chamber, walls, s * MAXW * WF) : 0;
+  if (roofHidden === s) roofHidden = -1;
+  for (let k = 0; k < MAXW; k++) {
+    if (k < wallCount[s]) {
+      const i = (s * MAXW + k) * WF;
+      tmpQ.setFromAxisAngle(UP, walls[i + 6]);
+      tmpM.compose(tmpP.set(walls[i], 0, walls[i + 1]), tmpQ, tmpS.set(walls[i + 4] * 2, 1, walls[i + 5] * 2));
+    } else tmpM.makeScale(0, 0, 0);
+    wallMesh.setMatrixAt(s * MAXW + k, tmpM);
+  }
+  if (has) {
+    chamberX[s] = chamber.x;
+    chamberZ[s] = chamber.z;
+    chamberR[s] = chamber.r;
+  }
+  roofMatrix(s, has);
+  wallMesh.instanceMatrix.needsUpdate = true;
+  wallMesh.computeBoundingSphere();
+  roofMesh.instanceMatrix.needsUpdate = true;
+  roofMesh.computeBoundingSphere();
+}
+
+// HOT
+function roofMatrix(s, shown) {
+  if (shown) {
+    const d = (chamberR[s] + CV.wallThick) * 2;
+    tmpM.compose(tmpP.set(chamberX[s], CV.roofY, chamberZ[s]), tmpQ.identity(), tmpS.set(d, 1, d));
+  } else tmpM.makeScale(0, 0, 0);
+  roofMesh.setMatrixAt(s, tmpM);
+}
+
+// The cutaway (GDD 14 item 154): the roof over the clearing the player stands in hides, and
+// shows again on leaving. Written only on a change; nothing streams or loads.
+// HOT
+export function updateRoofs(px, pz) {
+  if (!roofMesh) return;
+  let want = -1;
+  const s = slotOf.get(keyOf(Math.floor(px / S), Math.floor(pz / S)));
+  if (s !== undefined && chamberOn[s]) {
+    const dx = px - chamberX[s];
+    const dz = pz - chamberZ[s];
+    if (dx * dx + dz * dz < chamberR[s] * chamberR[s]) want = s;
+  }
+  if (want === roofHidden) return;
+  if (roofHidden >= 0) roofMatrix(roofHidden, chamberOn[roofHidden] === 1);
+  if (want >= 0) roofMatrix(want, false);
+  roofHidden = want;
+  roofMesh.instanceMatrix.needsUpdate = true;
+  markEvent('roof');
+}
+
 function addHit(s, x, z, r) {
   const i = (s * MAX_HITS + hitCount[s]) * 3;
   hits[i] = x;
@@ -263,14 +364,17 @@ export function collide(body, r) {
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const s = slotOf.get(keyOf(cx + dx, cz + dz));
-      if (s !== undefined) collideSlot(body, r, s);
+      if (s !== undefined) {
+        collideSlot(body, r, s);
+        if (wallCount[s] > 0) collideWalls(body, r, s);
+      }
     }
   }
   collideBarn(body, r);
   collidePosts(body, r);
   collideYard(body, r);
   const d = Math.hypot(body.x, body.z);
-  const max = W.bogRadius - r;
+  const max = EDGE - r;
   if (d > max) {
     body.x *= max / d;
     body.z *= max / d;
@@ -290,6 +394,42 @@ function collideSlot(body, r, s) {
     const d = Math.sqrt(d2);
     body.x = hits[i] + (dx / d) * min;
     body.z = hits[i + 1] + (dz / d) * min;
+  }
+}
+
+// Crystal walls collide as simple boxes (5a.1, GDD 14 item 154): circle against each box.
+// HOT
+function collideWalls(body, r, s) {
+  const base = s * MAXW * WF;
+  for (let k = 0; k < wallCount[s]; k++) {
+    const i = base + k * WF;
+    const dx = body.x - walls[i];
+    const dz = body.z - walls[i + 1];
+    const tx = walls[i + 2];
+    const tz = walls[i + 3];
+    const hl = walls[i + 4];
+    const ht = walls[i + 5];
+    const u = dx * tx + dz * tz;
+    const v = dx * tz - dz * tx;
+    const cu = Math.max(-hl, Math.min(hl, u));
+    const cv = Math.max(-ht, Math.min(ht, v));
+    let ou = u - cu;
+    let ov = v - cv;
+    const d2 = ou * ou + ov * ov;
+    if (d2 >= r * r) continue;
+    if (d2 > 0) {
+      const d = Math.sqrt(d2);
+      ou = cu + (ou / d) * r;
+      ov = cv + (ov / d) * r;
+    } else if (hl - Math.abs(u) < ht - Math.abs(v)) {
+      ou = Math.sign(u || 1) * (hl + r);
+      ov = v;
+    } else {
+      ou = u;
+      ov = Math.sign(v || 1) * (ht + r);
+    }
+    body.x = walls[i] + ou * tx + ov * tz;
+    body.z = walls[i + 1] + ou * tz - ov * tx;
   }
 }
 
@@ -314,6 +454,69 @@ function collideBarn(body, r) {
   const pz = hd - Math.abs(body.z);
   if (px < pz) body.x = Math.sign(body.x || 1) * (hw + r);
   else body.z = Math.sign(body.z || 1) * (hd + r);
+}
+
+// Invariants (5a.1): no unicorn or player centre inside a crystal wall; the hidden roof is the
+// one over the clearing the player stands in (or none). Test mode only (string building).
+export function checkWorld(violations, pl, pool) {
+  if (!roofMesh) return;
+  const s = slotOf.get(keyOf(Math.floor(pl.x / S), Math.floor(pl.z / S)));
+  let inside = -1;
+  if (s !== undefined && chamberOn[s]) {
+    const dx = pl.x - chamberX[s];
+    const dz = pl.z - chamberZ[s];
+    if (dx * dx + dz * dz < chamberR[s] * chamberR[s] - 0.01) inside = s;
+  }
+  // The drawn roofs: hidden exactly over the clearing the player stands in (edge band 0.05 m).
+  for (let t = 0; t < SLOTS; t++) {
+    if (!slotUsed[t] || !chamberOn[t]) continue;
+    roofMesh.getMatrixAt(t, tmpM);
+    if ((tmpM.elements[0] === 0) === (t === inside)) continue;
+    const dx = pl.x - chamberX[t];
+    const dz = pl.z - chamberZ[t];
+    if (Math.abs(Math.sqrt(dx * dx + dz * dz) - chamberR[t]) > 0.05) violations.push('roof ' + t + (t === inside ? ' shown over the player' : ' hidden away from the player'));
+  }
+  if (inWall(pl.x, pl.z)) violations.push('player inside a crystal wall');
+  for (let i = 0; i < pool.length; i++) if (pool[i].state !== 0 && inWall(pool[i].x, pool[i].z)) violations.push('unicorn inside a crystal wall');
+}
+
+// True when x, z lies inside a crystal wall box of a loaded chunk.
+// HOT
+function inWall(x, z) {
+  const s = slotOf.get(keyOf(Math.floor(x / S), Math.floor(z / S)));
+  if (s === undefined) return false;
+  const base = s * MAXW * WF;
+  for (let k = 0; k < wallCount[s]; k++) {
+    const i = base + k * WF;
+    const dx = x - walls[i];
+    const dz = z - walls[i + 1];
+    if (Math.abs(dx * walls[i + 2] + dz * walls[i + 3]) < walls[i + 4] - 0.05 && Math.abs(dx * walls[i + 3] - dz * walls[i + 2]) < walls[i + 5] - 0.05) return true;
+  }
+  return false;
+}
+
+// Test hook only: plants a fault for the monitor (hides a roof the player is not under).
+export function breakRoofForTest() {
+  for (let s = 0; s < SLOTS; s++) {
+    if (!slotUsed[s] || !chamberOn[s] || s === roofHidden) continue;
+    roofMatrix(s, false);
+    roofMesh.instanceMatrix.needsUpdate = true;
+    return true;
+  }
+  return false;
+}
+
+// Test hook only (allocates; never called by the game): loaded chambers with their walls and roof state.
+export function chamberInfo() {
+  const out = [];
+  for (let s = 0; s < SLOTS; s++) {
+    if (!slotUsed[s] || !chamberOn[s]) continue;
+    const w = [];
+    for (let k = 0; k < wallCount[s]; k++) w.push(Array.from(walls.subarray((s * MAXW + k) * WF, (s * MAXW + k + 1) * WF)));
+    roofMesh.getMatrixAt(s, tmpM);
+    out.push({ slot: s, x: chamberX[s], z: chamberZ[s], r: chamberR[s], walls: w, roofShown: tmpM.elements[0] !== 0 });
+  }
+  return out;
 }
 
 // Read-only numbers for tests and the meter.
