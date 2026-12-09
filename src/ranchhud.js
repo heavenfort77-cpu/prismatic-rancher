@@ -218,13 +218,18 @@ function drawRanchHud() {
   else drawPanel(ranch.open);
 }
 
-// Whether a Company card holds the notice slot (5e.1: the old poacher's prompt waits for it).
+// Whether a Company card holds the notice slot (5e.1: the old poacher's prompt waits for it),
+// worked out from the cards' own state, so a play step never reads a value from the last frame.
 export const noticeState = { up: false };
+// HOT
+export function noticeUp() {
+  return shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || troll.notice || orc.notice || book.notice >= 0 || away.notice;
+}
 
 // The Company notice card: the first of the cards showing, in this order.
 // HOT
 function drawNotice() {
-  noticeState.up = shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || troll.notice || orc.notice || book.notice >= 0 || away.notice;
+  noticeState.up = noticeUp();
   show(el.notice, noticeState.up);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
   else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));

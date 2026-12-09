@@ -942,7 +942,7 @@ export const CONFIG = Object.freeze({
   }),
 
   guide: Object.freeze({
-    // Feature switch: the guided first trip with the old poacher (batch 5e.1, GDD 9 and 14 items 280 on). Off: no prompts.
+    // Feature switch: the guided first trip with the old poacher (batch 5e.1, GDD 9 and 14 items 280 on) and his unlock lines (5e.2). Off: no prompts or lines.
     enabled: true,
     // Metres from the barn centre that count as out past the fence (the first step).
     leaveDist: 30,
@@ -1684,6 +1684,11 @@ export const CONFIG = Object.freeze({
     guide6: "Pick up every piece. That's your pay.\nNothing wasted, that's respect.",
     guide7: 'Spend it at the counter by the door.\nThe Company looks after its ranchers.',
     guide8: "That's the whole job! The rest you'll learn.\nI'll be about when there's news.",
+    // Unlock lines (5e.2): the old poacher once after each gear unlock (waders, earmuffs, suit, harness); unlock0 is locked line 3.
+    unlock0: "Bog's open! Mind the mud. The screaming's just frogs.",
+    unlock1: "Caverns are open! Earmuffs on, love.\nThat ringing is just the stock singing.",
+    unlock2: "Volcano's open! The suit's fireproof, mostly.\nThe big girl lives up there. Be polite.",
+    unlock3: "A harness! Now you can bring the old girl home.\nGentle on the lead. She's earned it.",
     // Trait book (5d): panel head, count label for screen readers, the Elder entry's mark.
     book: 'Trait book',
     bookCount: 'Entries kept',

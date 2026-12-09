@@ -93,7 +93,7 @@ import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
 import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, trySendElder, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
-import { makeRanchHud, updateRanchHud, noticeState } from './ranchhud.js';
+import { makeRanchHud, updateRanchHud, noticeUp } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
 import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, breedInfo, rollFoalsForTest } from './breed.js';
 import { crops, makeCrops, resetCrops, cropsSave, stepCrops, plotPick, drawCrops, takeCropsDirty, checkCrops, cropsInfo, breakCropsForTest } from './crops.js';
@@ -458,7 +458,7 @@ function stepTimers(dt) {
   stepShop(dt);
   stepBounty(dt);
   stepBook(dt);
-  stepGuide(dt, player, noticeState.up);
+  stepGuide(dt, player, noticeUp());
 }
 
 // Entering the barn saves; being at the barn unloads the cart into pens and refills nets.
