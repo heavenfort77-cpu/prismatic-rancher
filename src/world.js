@@ -7,6 +7,7 @@ import { CONFIG } from './config.js';
 import { markEvent } from './perf.js';
 import { nearPost, collidePosts } from './posts.js';
 import { collideYard, inYard } from './yard.js';
+import { onCourse } from './track.js';
 import { collideCraters } from './craters.js';
 import { EDGE, chamberAt, chamberWalls } from './caverns.js';
 
@@ -289,7 +290,7 @@ function placeProp(s, t, k, want, cx, cz) {
   const ty = TYPES[t];
   const x = (cx + rand()) * S;
   const z = (cz + rand()) * S;
-  const ok = want && ringAt(x, z) === ty.ring && Math.hypot(x, z) > W.barnClearRadius && !inYard(x, z) && !nearPost(x, z, CONFIG.posts.clear);
+  const ok = want && ringAt(x, z) === ty.ring && Math.hypot(x, z) > W.barnClearRadius && !inYard(x, z) && !onCourse(x, z, CONFIG.race.clear) && !nearPost(x, z, CONFIG.posts.clear);
   const scale = ok ? 1 + (rand() * 2 - 1) * P.scaleJitter : 0;
   tmpQ.setFromAxisAngle(UP, rand() * Math.PI * 2);
   tmpM.compose(tmpP.set(x, 0, z), tmpQ, tmpS.set(scale, scale, scale));

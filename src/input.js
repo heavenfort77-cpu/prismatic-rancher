@@ -14,8 +14,8 @@ const ACTION_KEYS = { Space: true, KeyE: true, KeyF: true };
 // Tool keys (Batch 2b): Q sets a clamp, R throws bait, G drops bait; T the Toot Tap (4b); H eats a Peppermint Leaf (4c.2).
 const TOOL_KEYS = { KeyQ: 'clamp', KeyR: 'throws', KeyG: 'drops', KeyT: 'cork', KeyH: 'leaf' };
 // Pen panel keys (Batch 3a): 1 and 2 send that pen slot's unicorn to the harvester.
-// 4c.2: key 4 gives the panel's treat, loads corn at the intake or buys the fourth counter item.
-const PICK_KEYS = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4 };
+// 4c.2: key 4 gives the panel's treat, loads corn at the intake or buys the fourth counter item; key 5 buys the fifth (6a.1).
+const PICK_KEYS = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4, Numpad5: 5 };
 
 export const input = {
   up: false, down: false, left: false, right: false, run: false,

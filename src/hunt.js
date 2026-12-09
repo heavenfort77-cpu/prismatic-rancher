@@ -14,7 +14,7 @@ import { placeClamp, takeClampsPicked, recallClamps, clampCounts, clampsHolding 
 import { dropBait, throwBait } from './bait.js';
 import { resetPlayer } from './player.js';
 import { markEvent } from './perf.js';
-import { placeInPen, bankResource, FUEL } from './ranch.js';
+import { ranch, placeInPen, bankResource, FUEL } from './ranch.js';
 import { posts, putInPost, takeFromPost } from './posts.js';
 import { cleanGene, isBred } from './genes.js';
 import { crops } from './crops.js';
@@ -108,7 +108,8 @@ export function stepHunt(dt, pl, actions, tools) {
   hunt.tieTarget = room && pl.down <= 0 ? nearestTangled(pl.x, pl.z, CONFIG.tie.range) : -1;
   if (pl.down > 0) return;
   // 5c.1: riding the Elder, nothing else is used; the action input clips the harness on when it can.
-  if (rodeo.riding) return;
+  // 6a.1: nor in a race.
+  if (rodeo.riding || ranch.racing >= 0) return;
   if (actions > 0 && rodeo.canClip) {
     rodeo.ask += actions;
     return;
@@ -370,6 +371,8 @@ export function makeCart(scene, mats, geos) {
 // The cart trails behind the player's drawn position.
 // HOT
 export function drawCart(playerMesh) {
+  // 6a.1: unhitched for a race.
+  cartMesh.visible = ranch.racing < 0;
   const h = playerMesh.rotation.y;
   cartMesh.position.set(playerMesh.position.x + Math.sin(h) * CONFIG.cart.follow, 0, playerMesh.position.z + Math.cos(h) * CONFIG.cart.follow);
   cartMesh.rotation.y = h;

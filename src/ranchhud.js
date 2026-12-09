@@ -5,7 +5,8 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, PLOT0 } from './ranch.js';
+import { race, canStart } from './race.js';
 import { book, FULL } from './book.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
 import { away } from './away.js';
@@ -16,7 +17,7 @@ import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
 import { harv, IDLE, TAP, beltFull } from './harvester.js';
-import { shop, ITEMS, price, priceKind, maxed, affordable, gearStage } from './shop.js';
+import { shop, ITEMS, price, priceKind, maxed, affordable, gearStage, courseOnSale } from './shop.js';
 import { bounty, SLOTS, ending, canHandIn } from './bounty.js';
 import { hunt } from './hunt.js';
 import { rodeo } from './rodeo.js';
@@ -24,7 +25,7 @@ import { posts, POST_COUNT, postX, postZ } from './posts.js';
 import { feed, postPhase, FED, treatFor, canGive } from './feed.js';
 import { show, setText } from './ui.js';
 import { breed, breeding } from './breed.js';
-import { fadeOdds, traitsOf, genOf, isBred, TRAITS } from './genes.js';
+import { fadeOdds, traitsOf, genOf, isBred, wearOf, TRAITS } from './genes.js';
 import { sustain, producing, capOf, timeOf, grownIn, allGrown, TAP as TAP_MODE, TRIM } from './sustain.js';
 
 const P = CONFIG.pens;
@@ -60,13 +61,13 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { book: -1, orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { race: -1, book: -1, orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
 const BAR_LABEL = ['breedLabel', 'tapLabel', 'trimLabel'];
-const ITEM_KEYS = ['waders', 'morePen', 'belt', 'morePlot'];
-const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs', 'noticeSuit', 'noticeHarness'];
+const ITEM_KEYS = ['waders', 'morePen', 'belt', 'morePlot', 'course'];
+const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs', 'noticeSuit', 'noticeHarness', 'noticeCourse'];
 // Gear row label per stage (5a.2, 5b.1).
 const GEAR_KEYS = ['waders', 'earmuffs', 'suit', 'harness', 'owned'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
@@ -89,12 +90,12 @@ export function makeRanchHud(dom) {
   if (CROP_NAMES.length !== CONFIG.crops.kind.length) throw new Error('cropNames needs one name per crop');
   Object.assign(el, { fuel: dom.resFuel, steaks: dom.resSteaks, shrap: dom.resShrap, full: dom.penFull, pop: dom.pop, mark: dom.popMark, panel: dom.penPanel, head: dom.penHead, modeRow: dom.penModes, act: dom.btnAct });
   el.modes.push(dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim);
-  el.swatches.push(dom.penSwatch0, dom.penSwatch1, dom.penSwatch2, dom.penSwatch3);
-  el.harvest.push(dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3);
-  if (ITEMS !== 4) throw new Error('counter panel is built for 4 items');
+  el.swatches.push(dom.penSwatch0, dom.penSwatch1, dom.penSwatch2, dom.penSwatch3, dom.penSwatch4);
+  el.harvest.push(dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3, dom.btnHarv4);
+  if (ITEMS !== 5) throw new Error('counter panel is built for 5 items');
   el.pays.push(dom.penPay0, dom.penPay1, dom.penPay2);
   if (SLOTS !== 3) throw new Error('bounty panel is built for 3 rows');
-  Object.assign(el, { row2: dom.penRow2, row3: dom.penRow3, charge: dom.penCharge, notice: dom.notice });
+  Object.assign(el, { row2: dom.penRow2, row3: dom.penRow3, row4: dom.penRow4, charge: dom.penCharge, notice: dom.notice });
   makeBreedHud(dom);
   for (let n = 0; n <= Math.max(CONFIG.sustain.tapCap, P.slots, TR.melonMax, TR.sodaMax, TR.carrotMax); n++) STORE_TEXT.push(String(n));
   el.modes.forEach((b, i) => setText(b, t(MODE_KEYS[i])));
@@ -143,7 +144,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo || book.version !== shown.book) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo || book.version !== shown.book || race.version !== shown.race) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -184,6 +185,7 @@ function drawRanchHud() {
   shown.orc = orc.version;
   shown.rodeo = rodeo.version;
   shown.book = book.version;
+  shown.race = race.version;
   shown.feedV = feed.version;
   shown.bar = -1;
   drawNotice();
@@ -198,6 +200,8 @@ function drawRanchHud() {
   show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
   show(el.row3, ranch.open === SHOP || ranch.open === HUT || treat >= 0);
+  // 6a.1: the racecourse's row, only while it is on sale.
+  show(el.row4, ranch.open === SHOP && courseOnSale());
   show(el.charge, false);
   if (treat >= 0) drawTreat(ranch.open, treat);
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
@@ -212,6 +216,7 @@ function drawRanchHud() {
   else if (ranch.open === MACHINE) drawMachinePanel();
   else if (ranch.open === DEN) drawDenPanel();
   else if (ranch.open === HUT) drawHutPanel();
+  else if (ranch.open === RACE) drawGatePanel();
   else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -390,6 +395,27 @@ function drawHutPanel() {
     setText(el.harvest[k + 1], t(!open ? 'locked' : orc.on[k] ? ORC_ON[k] : ORC_OFF[k]));
     el.harvest[k + 1].classList.toggle('is-off', !open || !hired);
   }
+  setText(el.fade, '');
+}
+
+// The racecourse gate (6a.1): row 1 the racer picked (swatch, traits) and Next (key 1), row 2 the
+// races it has left and Race (key 2), greyed when none can start.
+// HOT
+function drawGatePanel() {
+  setText(el.head, t('course'));
+  const i = race.pick;
+  const c = i >= 0 ? ranch.slotColor[i] : -1;
+  drawSwatch(0, c, c >= 0 && ranch.slotBig[i] === 1);
+  drawGene(0, c, i >= 0 ? ranch.slotGene[i] : 0);
+  setText(el.harvest[0], t(c >= 0 ? 'nextRacer' : 'noRacer'));
+  el.harvest[0].classList.toggle('is-off', c < 0);
+  const sw = el.swatches[1];
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.classList.toggle('is-empty', c < 0);
+  sw.style.setProperty('--c', CONFIG.colors.raceGate);
+  setText(sw, c >= 0 ? NUM[Math.max(0, CONFIG.race.wearMax - wearOf(ranch.slotGene[i]))] : '');
+  setText(el.harvest[1], t('raceGo'));
+  el.harvest[1].classList.toggle('is-off', !canStart());
   setText(el.fade, '');
 }
 

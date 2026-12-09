@@ -185,6 +185,18 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .guide__line { white-space: pre-line; }
 /* Phone portrait: at the top it reached the minimap (measured bottom 124 against the minimap from 60), so it sits low, above the sticks and buttons. */
 @media (orientation: portrait) and (max-width: 600px) { .guide { top: auto; bottom: calc(env(safe-area-inset-bottom) + 230px); } }
+/* Race board (6a.1): low in the middle, clear of the tool buttons; lamps, place and lap, then the pay. */
+.race { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; padding: 8px 14px; border-radius: 8px; background: rgb(42 29 41 / 0.85); pointer-events: none; }
+.race.is-hidden { display: none; }
+.race__lamps, .race__run { display: flex; gap: 8px; align-items: center; }
+.race__lamps.is-hidden, .race__run.is-hidden { display: none; }
+.race__lamp { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--ink); background: transparent; }
+.race__lamp.is-lit { background: #ffd23f; }
+.race__place { font: 700 24px/1 system-ui, sans-serif; }
+.race__place.is-first { color: #ffd23f; }
+.race__lapIcon { width: 16px; height: 12px; border: 3px solid var(--ink); border-radius: 8px; margin-left: 8px; }
+.race__lap { font: 700 16px/1 system-ui, sans-serif; }
+@media (orientation: portrait) and (max-width: 600px) { .race { bottom: calc(env(safe-area-inset-bottom) + 160px); } }
 </style>
 </head>
 <body>
@@ -216,6 +228,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
     <div id="penBreed" class="pen__row is-hidden"><span id="penBar" class="tie__bar pen__bar" role="img"><i id="penBarFill" class="tie__fill"></i></span><span id="penFade" class="pen__fade"></span></div>
     <div id="penRow2" class="pen__row is-hidden"><span id="penSwatch2" class="pen__swatch"></span><span id="penPay2" class="pen__swatch pen__pay is-hidden"></span><button id="btnHarv2" class="pen__btn pen__btn--wide" type="button"></button></div>
     <div id="penRow3" class="pen__row is-hidden"><span id="penSwatch3" class="pen__swatch"></span><span id="penCharge" class="pen__gen is-hidden"></span><button id="btnHarv3" class="pen__btn pen__btn--wide" type="button"></button></div>
+    <div id="penRow4" class="pen__row is-hidden"><span id="penSwatch4" class="pen__swatch"></span><button id="btnHarv4" class="pen__btn pen__btn--wide" type="button"></button></div>
   </section>
   <section id="guide" class="guide is-hidden" aria-live="polite"><span id="guideName" class="guide__name"></span><span id="guideLine" class="guide__line"></span></section>
   <section id="bookPanel" class="pen book is-hidden" aria-labelledby="bookHead">
@@ -223,6 +236,11 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
     <div class="book__top"><span id="bookCount" class="book__count"></span><span id="bookMedals" class="book__medals"></span></div>
     <div id="bookColors" class="book__grid"></div>
     <div id="bookMarks" class="book__grid"></div>
+  </section>
+  <section id="raceBoard" class="race is-hidden">
+    <div id="raceLamps" class="race__lamps"><i id="raceLamp0" class="race__lamp"></i><i id="raceLamp1" class="race__lamp"></i><i id="raceLamp2" class="race__lamp"></i></div>
+    <div id="raceRun" class="race__run"><span id="racePlace" class="race__place" role="img"></span><span class="race__lapIcon"></span><span id="raceLap" class="race__lap" role="img"></span></div>
+    <div id="racePay" class="race__run is-hidden"><span class="hud__res hud__res--fuel"></span><span id="raceFuel" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="raceShrap" class="hud__stash"></span></div>
   </section>
   <div id="notice" class="notice is-hidden" role="status"></div>
   <canvas id="minimap" class="minimap" aria-hidden="true"></canvas>

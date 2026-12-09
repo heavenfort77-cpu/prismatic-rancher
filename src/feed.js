@@ -260,7 +260,10 @@ function escape(i, pl) {
   const pen = i < P.max;
   const base = pen ? i * P.slots : (i - P.max) * PH;
   const arr = pen ? ranch.slotColor : posts.heldColor;
-  const k = arr[base + 1] >= 0 ? 1 : 0;
+  // 6a.1: the one out racing cannot escape; alone, its pen waits for it.
+  const out = pen ? ranch.racing : -1;
+  const k = arr[base + 1] >= 0 && out !== base + 1 ? 1 : 0;
+  if (arr[base + k] < 0 || out === base + k) return false;
   const big = pen ? ranch.slotBig[base + k] === 1 : posts.heldBig[base + k] === 1;
   let x = pen ? penX(i) : postX(i - P.max);
   let z = pen ? gateZ() + 1 : postZ(i - P.max) + 1.5;

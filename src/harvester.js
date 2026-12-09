@@ -275,9 +275,7 @@ function burst() {
   const s = CONFIG.rarity.steps[el ? HN.jackpotColor : harv.color];
   const mult = (harv.big ? Y.bigMult : 1) * (el ? HN.jackpotMult : 1) * (harv.grade === 2 ? H.hitMult : 1);
   const g = harv.gene;
-  harv.yields[0] = traitYield((Y.fuelBase + Y.fuelPerStep * s + (hasTrait(g, FIZZ) ? BR.fizzFuel : 0)) * mult, g);
-  harv.yields[1] = traitYield((Y.steakBase + Y.steakPerStep * s + (hasTrait(g, PUFF) ? BR.puffSteaks : 0)) * mult, g);
-  harv.yields[2] = traitYield((Y.shrapBase + Math.ceil(s / 2) + (hasTrait(g, SPIKE) ? BR.spikeShrap : 0)) * mult, g);
+  for (let k = 0; k < 3; k++) harv.yields[k] = yieldOf(k, s, g, mult);
   if (ranch.harvests === 0 && harv.grade === 0) harv.firstNoTap++;
   // Popping Corn loaded at the intake (4c.2): a bigger pop, more yield and more debris.
   const corn = useCorn();
@@ -314,6 +312,15 @@ function burst() {
   harv.queued--;
   harv.qVersion++;
   startRide(c, b, qg);
+}
+
+// What a harvest gives of resource kind k: rarity step s, gene g, times mult (6a.1: the race pay
+// is a share of it).
+// HOT
+export function yieldOf(k, s, g, mult) {
+  if (k === 0) return traitYield((Y.fuelBase + Y.fuelPerStep * s + (hasTrait(g, FIZZ) ? BR.fizzFuel : 0)) * mult, g);
+  if (k === 1) return traitYield((Y.steakBase + Y.steakPerStep * s + (hasTrait(g, PUFF) ? BR.puffSteaks : 0)) * mult, g);
+  return traitYield((Y.shrapBase + Math.ceil(s / 2) + (hasTrait(g, SPIKE) ? BR.spikeShrap : 0)) * mult, g);
 }
 
 // A yield rounded, then raised by Glow (3c: times CONFIG.breed.glowMult, rounded up).

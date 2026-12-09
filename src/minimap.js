@@ -4,7 +4,8 @@
 // the radius. Shapes, not colour alone: ranch = yellow barn, pens and harvester (a yellow house
 // on the rim points home when out of range); clamp = red arch (with a dot when holding a
 // unicorn); landed net = white ring (walk over to pick up); tangled unicorn = green dot in a
-// white ring (go tie it); player = blue arrow; the troll out of the yard = brown dot (4g.2), the orc = green dot (4g.3).
+// white ring (go tie it); player = blue arrow; the troll out of the yard = brown dot (4g.2), the orc = green dot (4g.3),
+// the racecourse gate = yellow flag (6a.1).
 // Anything out of range sits on the rim.
 // A 2D canvas, redrawn at most every CONFIG.minimap.every s and only when something changed.
 import { CONFIG } from './config.js';
@@ -16,6 +17,7 @@ import { posts, POST_COUNT, heldAt, postX, postZ } from './posts.js';
 import { postPhase, FED } from './feed.js';
 import { troll } from './troll.js';
 import { orc } from './orc.js';
+import { shop } from './shop.js';
 import { YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
 
 const M = CONFIG.minimap;
@@ -34,6 +36,8 @@ export const MK_POST_DOT = 8;
 export const MK_TROLL = 9;
 // The orc out of the yard (4g.3): a green dot.
 export const MK_ORC = 10;
+// The racecourse start gate, once bought (6a.1): a yellow flag square.
+export const MK_COURSE = 11;
 // Troll and orc moves that count as a change on the map, units (4g.2, 4g.3).
 const TROLL_STEP = 2;
 const REC_MAX = 64;
@@ -96,7 +100,7 @@ export function updateMinimap(now, pl) {
 // A number that changes when any clamp, landed net, tangled unicorn, pen count or post changes.
 // HOT
 function signature() {
-  let s = ranch.pens * 0.37 + posts.version * 0.53;
+  let s = ranch.pens * 0.37 + posts.version * 0.53 + shop.course * 1511;
   for (let p = 0; p < POST_COUNT; p++) if (postPhase(p) !== FED) s += (flashOn ? 1009 : 2003) * (p + 1);
   const cl = clampSlots();
   for (let i = 0; i < cl.length; i++) if (cl[i].state !== CLAMP_OFF) s += cl[i].x * 1.3 + cl[i].z * 1.7 + cl[i].state * 31 + i;
@@ -140,6 +144,7 @@ function drawMap(pl) {
   ctx.clip();
   drawRanchShapes(pl);
   drawPosts(pl);
+  drawCourse(pl);
   drawTroll(pl);
   drawOrc(pl);
   // Nets first, so a clamp's arch stays visible over the unicorn it holds.
@@ -238,6 +243,23 @@ function drawPosts(pl) {
       ctx.stroke();
     }
   }
+}
+
+// The racecourse gate once bought (6a.1): a yellow flag on a pole (on the rim when out of range).
+// HOT
+function drawCourse(pl) {
+  if (shop.course !== 1) return;
+  place(pl, CONFIG.race.gateX, CONFIG.race.gateZ);
+  record(MK_COURSE, mx, my, onEdge);
+  const s = M.marker * dpr / 2;
+  ctx.strokeStyle = C.mapInk;
+  ctx.lineWidth = 1.4 * dpr;
+  ctx.beginPath();
+  ctx.moveTo(mx - s, my - s);
+  ctx.lineTo(mx - s, my + s * 1.4);
+  ctx.stroke();
+  ctx.fillStyle = C.mapCourse;
+  ctx.fillRect(mx - s, my - s, s * 2, s * 1.4);
 }
 
 // The troll out of the yard: a brown dot with an ink ring.

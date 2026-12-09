@@ -26,6 +26,8 @@ import { sustain, collect, grownIn, BREED, TAP as TAP_MODE, TRIM } from './susta
 import { breed } from './breed.js';
 import { penX, gateZ } from './yard.js';
 import { elder } from './elder.js';
+import { race, OFF as RACE_OFF, racerAim, canStart } from './race.js';
+import { RACE } from './ranch.js';
 
 const RADIUS = 160;
 // Perf bot cave mode (5a.1): the same hunting loop circling in Rock-Candy Caverns.
@@ -77,8 +79,14 @@ const TRIM_PEN = 0;
 const TAP_PEN = 1;
 const GRASS = CONFIG.crops.grass;
 
-export function setAutoBot(m) {
-  mode = m === 'run' || m === 'hunt' || m === 'cave' || m === 'volcano' || m === 'yard' || m === 'econ' ? m : 'off';
+// Race mode (6a.1): starts a race at the gate and runs its lane (metres from the centre line) with
+// the stick pushed this far.
+const raceBot = { lane: 0, push: 1 };
+
+export function setAutoBot(m, lane, push) {
+  raceBot.lane = lane || 0;
+  raceBot.push = push || 1;
+  mode = m === 'race' || m === 'run' || m === 'hunt' || m === 'cave' || m === 'volcano' || m === 'yard' || m === 'econ' ? m : 'off';
   E.phase = ROAM;
   E.trip = 0;
   E.tripT = 0;
@@ -115,6 +123,10 @@ export function stepAutoBot(pl, dt) {
     stepEcon(pl, dt);
     return;
   }
+  if (mode === 'race') {
+    stepRaceBot();
+    return;
+  }
   // Circles round the barn, or in volcano mode round the Elder while it is there.
   const round = mode === 'volcano' && elder.on;
   const cx = round ? elder.x : 0;
@@ -137,6 +149,22 @@ export function stepAutoBot(pl, dt) {
   if (fireTimer > 0) return;
   fireTimer = CONFIG.net.cooldown / 3.5;
   input.actions++;
+}
+
+// HOT
+function stepRaceBot() {
+  const b = input.bot;
+  b.active = true;
+  b.run = false;
+  b.aimX = b.aimZ = 0;
+  if (race.phase === RACE_OFF) {
+    b.x = b.z = 0;
+    if (ranch.open === RACE && canStart()) input.pick = 2;
+    return;
+  }
+  racerAim(raceBot.lane, tmpD);
+  b.x = tmpD.x * raceBot.push;
+  b.z = tmpD.z * raceBot.push;
 }
 
 // HOT

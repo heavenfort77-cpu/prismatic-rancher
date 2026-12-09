@@ -17,6 +17,9 @@
 // heat.js      resetHeat(), stepHeat() HOT, drawHeat() HOT, checkHeat() (5b.1 volcano heat)
 // elder.js     makeElder(), makeElderHud(), resetElder(), stepElder() HOT, drawElder() HOT, drawElderHud() HOT, checkElder() (5b.2 the Elder, blasts, craters)
 // craters.js   craters, elderBody, collideCraters() HOT (leaf: crater and Elder circles for world collide)
+// track.js     LEN, trackS() HOT, trackOff() HOT, trackPoint() HOT, holdInRails() HOT, onCourse() HOT (leaf: the racecourse's shape, 6a.1)
+// race.js      race, makeRace(), resetRace(), atGate() HOT, racePick(), stepRace() HOT, drawRace() HOT, checkRace(), raceInfo() (the racecourse, 6a.1)
+// racehud.js   makeRaceHud(), drawRaceHud() HOT (the race board, 6a.1)
 // rodeo.js     rodeo, resetRodeo() (leaf: the rider's side of the Elder rodeo, 5c.1)
 // buck.js      makeBuck(), resetBuck(), stepBuck() HOT (leaf: one bucking clock, rodeo now, racecourse later)
 // sonic.js     makeSonic(), resetSonic(), askSonic() HOT, stepSonic() HOT, drawSonic() HOT, checkSonic() (5a.2 sonic pulses)
@@ -61,11 +64,11 @@
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(), crops(), cropNames(), postSpots(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn(),
 //   tame(x, z, phase), breakLead(), knock(), sendElder(), ending(), closeEnding() (5c.2),
-//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1), book(), breakBook(kind) (5d), guide(), skipGuide(), breakGuide() (5e.1) }.
+//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1), book(), breakBook(kind) (5d), guide(), skipGuide(), breakGuide() (5e.1), race(), breakRace(), placeRacer(i, run, off), view() (6a.1) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook, skipGuide, breakGuide.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook, skipGuide, breakGuide, breakRace, placeRacer.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -91,7 +94,7 @@ import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPo
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
-import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
+import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, trySendElder, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud, noticeUp } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
@@ -106,6 +109,8 @@ import { makeBook, resetBook, bookSave, atBook, stepBook, takeBookDirty, checkBo
 import { makeBookHud, drawBookHud } from './bookhud.js';
 import { resetGuide, guideSave, skipGuide, stepGuide, takeGuideDirty, checkGuide, guideInfo, breakGuideForTest } from './guide.js';
 import { makeGuideHud, drawGuideHud } from './guidehud.js';
+import { race, OFF as RACE_OFF, makeRace, resetRace, atGate, racePick, stepRace, drawRace, checkRace, raceInfo, breakRaceForTest, placeRacerForTest } from './race.js';
+import { makeRaceHud, drawRaceHud } from './racehud.js';
 import { makeOrc, resetOrc, orcSave, atHut, orcPick, stepOrc, drawOrc, takeOrcDirty, checkOrc, orcInfo, breakOrcForTest } from './orc.js';
 import { runAway, awaySeconds, stepAway, resetAway, awayInfo } from './away.js';
 import { makeWorker, resetWorker, workerSave, atShed, workerPick, stepWorker, drawWorker, takeWorkerDirty, checkWorker, workerInfo, breakWorkerForTest, setWorkerTierForTest } from './worker.js';
@@ -221,6 +226,7 @@ function startRun(x, z, save) {
   resetMachine(save && save.machine);
   resetTroll(save && save.troll);
   resetOrc(save && save.orc);
+  resetRace();
   // 5d: the trait book; a save from before it (v23) is filled from what it holds.
   if (!resetBook(save && save.book) && save) inferBook();
   // 5e.1: a new run starts the old poacher's guided first trip; older saves have played.
@@ -311,6 +317,24 @@ function setScene(name) {
   scene.enter();
 }
 
+// The panel of the spot the player stands at (pens, intake, posts and plots: stepRanch).
+// HOT
+function openPanel() {
+  if (race.phase !== RACE_OFF) {
+    ranch.open = -1;
+    return;
+  }
+  if (ranch.open < 0 && atCounter(player.x, player.z)) ranch.open = SHOP;
+  if (ranch.open < 0 && atBoard(player.x, player.z)) ranch.open = BOARD;
+  if (ranch.open < 0 && atKettle(player.x, player.z)) ranch.open = KETTLE;
+  if (ranch.open < 0 && atShed(player.x, player.z)) ranch.open = WORKER;
+  if (ranch.open < 0 && atWorkshop(player.x, player.z)) ranch.open = MACHINE;
+  if (ranch.open < 0 && atDen(player.x, player.z)) ranch.open = DEN;
+  if (ranch.open < 0 && atHut(player.x, player.z)) ranch.open = HUT;
+  if (ranch.open < 0 && atBook(player.x, player.z)) ranch.open = BOOK;
+  if (ranch.open < 0 && atGate(player.x, player.z)) ranch.open = RACE;
+}
+
 // One fixed logic step of play.
 // HOT
 function stepPlay(dt) {
@@ -330,17 +354,11 @@ function stepPlay(dt) {
     input.moveX = -input.moveX;
     input.moveZ = -input.moveZ;
   }
-  stepPlayer(player, input, ax, az, dt);
+  // 6a.1: in a race the player rides (stepRace moves them).
+  if (race.phase === RACE_OFF) stepPlayer(player, input, ax, az, dt);
   updateStreaming(player.x, player.z);
   stepRanch(player, takeMode());
-  if (ranch.open < 0 && atCounter(player.x, player.z)) ranch.open = SHOP;
-  if (ranch.open < 0 && atBoard(player.x, player.z)) ranch.open = BOARD;
-  if (ranch.open < 0 && atKettle(player.x, player.z)) ranch.open = KETTLE;
-  if (ranch.open < 0 && atShed(player.x, player.z)) ranch.open = WORKER;
-  if (ranch.open < 0 && atWorkshop(player.x, player.z)) ranch.open = MACHINE;
-  if (ranch.open < 0 && atDen(player.x, player.z)) ranch.open = DEN;
-  if (ranch.open < 0 && atHut(player.x, player.z)) ranch.open = HUT;
-  if (ranch.open < 0 && atBook(player.x, player.z)) ranch.open = BOOK;
+  openPanel();
   stepTimers(dt);
   stepKettle(dt, ranch.open === KETTLE);
   panelPick(takePick());
@@ -348,7 +366,8 @@ function stepPlay(dt) {
   // post is back to fed in the same step (4g.2). The orc feeds posts before it too (4g.3).
   stepTroll(dt);
   stepOrc(dt);
-  const actions = stepCrops(dt, player, stepFeed(dt, player, stepHarvester(dt, player, takeActions())));
+  const presses = stepRace(dt, player, input, takeActions());
+  const actions = stepCrops(dt, player, stepFeed(dt, player, stepHarvester(dt, player, presses)));
   stepBreed(dt);
   stepSustain(dt);
   stepWorker(dt);
@@ -395,6 +414,7 @@ function checkAll() {
   checkOrc(violations);
   checkBook(violations);
   checkGuide(violations);
+  checkRace(violations, player);
 }
 
 // A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
@@ -402,8 +422,8 @@ function checkAll() {
 // the trim tap (4b.1); key 4 at a pen, post or the intake gives its treat (4c.2).
 // HOT
 function panelPick(pick) {
-  // The trait book (5d) is view only.
-  if (pick <= 0 || ranch.open < 0 || ranch.open === BOOK) return;
+  // The trait book (5d) is view only; only the counter has a fifth row (6a.1).
+  if (pick <= 0 || ranch.open < 0 || ranch.open === BOOK || (pick > 4 && ranch.open !== SHOP)) return;
   if (ranch.open === SHOP) {
     buy(pick - 1);
     return;
@@ -430,6 +450,10 @@ function panelPick(pick) {
   }
   if (ranch.open === HUT) {
     orcPick(pick);
+    return;
+  }
+  if (ranch.open === RACE) {
+    racePick(pick);
     return;
   }
   if (ranch.open >= PLOT0) {
@@ -495,6 +519,8 @@ function save() {
 function drawPlay(alpha, rawMs, now) {
   drawPlayer(player, alpha);
   drawCart(player.mesh);
+  drawRace(alpha, player.mesh);
+  easeView(rawMs);
   drawUnicorns(alpha);
   drawNets(alpha);
   drawClamps();
@@ -519,6 +545,7 @@ function drawPlay(alpha, rawMs, now) {
   updateRanchHud(camera, innerWidth, innerHeight);
   drawBookHud();
   drawGuideHud();
+  drawRaceHud();
   drawElderHud(camera, innerWidth, innerHeight);
   updateMinimap(now, player);
   watchTier(rawMs);
@@ -632,6 +659,7 @@ function buildScene() {
   makeTroll(world3, mats);
   makeOrc(world3, mats);
   makeBook(world3, mats);
+  makeRace(world3, mats, geos);
   makeBoard(world3, mats);
   makeMud(world3, mats);
   const barn = new THREE.Mesh(geos.barn, mats.solid);
@@ -659,20 +687,40 @@ function warmUp() {
   initGpuTimer(renderer);
 }
 
+// The camera's view for this screen; viewScale enlarges it during a race (6a.1), never past the
+// loaded land to the sides.
+let viewScale = 1;
+function setView() {
+  const C = CONFIG.camera;
+  const shape = innerWidth / innerHeight;
+  const base = Math.min(innerWidth, innerHeight) < C.phoneBelowPx ? C.viewHeightPhone : C.viewHeight;
+  const viewH = Math.max(base, Math.min(base * viewScale, (2 * CONFIG.race.viewHalfMax) / shape));
+  const halfW = (viewH * shape) / 2;
+  camera.left = -halfW;
+  camera.right = halfW;
+  camera.top = viewH / 2;
+  camera.bottom = -viewH / 2;
+  camera.updateProjectionMatrix();
+}
+
+// The camera pulls back for a race and returns after it (GDD 13); nothing to do otherwise.
+// HOT
+function easeView(rawMs) {
+  const R = CONFIG.race;
+  const want = race.phase === RACE_OFF ? 1 : R.viewScale;
+  if (viewScale === want) return;
+  const d = ((rawMs / 1000) * (R.viewScale - 1)) / R.viewEase;
+  viewScale = want > viewScale ? Math.min(want, viewScale + d) : Math.max(want, viewScale - d);
+  setView();
+}
+
 function resize() {
   const w = innerWidth;
   const h = innerHeight;
   const cap = tier === 'low' ? CONFIG.tier.pixelRatioLow : CONFIG.tier.pixelRatioMedium;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, cap));
   renderer.setSize(w, h);
-  const C = CONFIG.camera;
-  const viewH = Math.min(w, h) < C.phoneBelowPx ? C.viewHeightPhone : C.viewHeight;
-  const halfW = (viewH * (w / h)) / 2;
-  camera.left = -halfW;
-  camera.right = halfW;
-  camera.top = viewH / 2;
-  camera.bottom = -viewH / 2;
-  camera.updateProjectionMatrix();
+  setView();
   resizeMinimap();
   needRender = true;
   markEvent('resize');
@@ -837,6 +885,10 @@ function bookHooks() {
     guide: guideInfo,
     skipGuide: () => { skipGuide(); drawGuideHud(); },
     breakGuide: breakGuideForTest,
+    race: raceInfo,
+    breakRace: breakRaceForTest,
+    placeRacer: placeRacerForTest,
+    view: () => ({ scale: viewScale, height: camera.top - camera.bottom, halfW: camera.right }),
   };
 }
 
@@ -885,7 +937,7 @@ function ranchHooks() {
     rates: unicornRates,
     propHits,
     feed: feedInfo,
-    shop: () => ({ waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, harness: shop.harness, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
+    shop: () => ({ waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, harness: shop.harness, course: shop.course, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
     mudPools,
     bounty: bountyInfo,
     econ: econInfo,
@@ -914,9 +966,10 @@ function boot() {
   makeRanchHud(dom);
   makeBookHud(dom);
   makeGuideHud(dom);
+  makeRaceHud(dom);
   makeElderHud(dom);
   makeMinimap(dom.minimap);
-  bindPenPanel([dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
+  bindPenPanel([dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3, dom.btnHarv4], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
   bindButtons();
   bindLifecycle();
   const lock = params.get('tier');

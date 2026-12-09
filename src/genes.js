@@ -18,7 +18,10 @@ const TRAIT_MASK = (1 << TRAITS) - 1;
 const GEN_SHIFT = 7;
 const GEN_MAX = 31;
 const BRED_BIT = 1 << 12;
-const GENE_MASK = BRED_BIT | (GEN_MAX << GEN_SHIFT) | TRAIT_MASK;
+// 6a.1: races run (wear), three bits; a foal starts at 0.
+const WEAR_SHIFT = 13;
+const WEAR_TOP = 7;
+const GENE_MASK = (WEAR_TOP << WEAR_SHIFT) | BRED_BIT | (GEN_MAX << GEN_SHIFT) | TRAIT_MASK;
 
 // HOT
 export function hasTrait(g, k) {
@@ -38,6 +41,18 @@ export function genOf(g) {
 // HOT
 export function isBred(g) {
   return (g & BRED_BIT) !== 0;
+}
+
+// Races this unicorn has run (6a.1).
+// HOT
+export function wearOf(g) {
+  return (g >> WEAR_SHIFT) & WEAR_TOP;
+}
+
+// The gene with one more race run.
+// HOT
+export function addWear(g) {
+  return wearOf(g) >= WEAR_TOP ? g : g + (1 << WEAR_SHIFT);
 }
 
 export function packGene(traits, gen, bred) {

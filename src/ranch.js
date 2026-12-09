@@ -17,7 +17,7 @@ const P = CONFIG.pens;
 const I = CONFIG.intake;
 const MAXS = P.max * P.slots;
 const ALL = MAXS + I.slots;
-// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, KETTLE, WORKER (4e), MACHINE (4g.1), DEN (4g.2), HUT (4g.3), BOOK (5d), PLOT0 + k = plot k (4c.1).
+// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, KETTLE, WORKER (4e), MACHINE (4g.1), DEN (4g.2), HUT (4g.3), BOOK (5d), RACE (6a.1), PLOT0 + k = plot k (4c.1).
 export const INTAKE = P.max;
 export const POST0 = P.max + 1;
 // The counter panel (3b.2), after the posts.
@@ -37,14 +37,17 @@ export const HUT = DEN + 1;
 // Plot panels (4c.1): PLOT0 + k = plot k.
 // The trait book (5d).
 export const BOOK = HUT + 1;
-export const PLOT0 = BOOK + 1;
+// The racecourse start gate (6a.1).
+export const RACE = BOOK + 1;
+export const PLOT0 = RACE + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;
 export const SHRAP = 2;
 
 export const ranch = {
-  pens: 0, open: -1, version: 0, dirty: false,
+  // racing (6a.1): the pen slot whose unicorn is out on the racecourse (race.js), -1 none.
+  pens: 0, open: -1, version: 0, dirty: false, racing: -1,
   slotColor: new Int8Array(ALL), slotBig: new Uint8Array(ALL), mode: new Uint8Array(P.max),
   // Gene of each slot (3c: traits, generation, bred; breed.js); 0 when empty. takenGene: the
   // gene of the unicorn takeFromPen last took out.
@@ -285,7 +288,7 @@ export function drawRanch(held) {
 export function slotMatrix(i, y, out) {
   const pen = (i / P.slots) | 0;
   const k = i % P.slots;
-  const s = pen < ranch.pens && ranch.slotColor[i] >= 0 ? (ranch.slotBig[i] ? CONFIG.unicorn.bigScale : 1) : 0;
+  const s = pen < ranch.pens && ranch.slotColor[i] >= 0 && ranch.racing !== i ? (ranch.slotBig[i] ? CONFIG.unicorn.bigScale : 1) : 0;
   tmpQ.setFromAxisAngle(UP, SLOT_HEAD[k]);
   tmpP.set(penX(pen) + SLOT_DX[k], y, P.z + SLOT_DZ[k]);
   return out.compose(tmpP, tmpQ, tmpS.set(s, s, s));

@@ -3,7 +3,8 @@
 // placeholder until the art pass) that speaks only in Company notices. Three items:
 // waders (Horn-Shrapnel), one more pen (Sparkle-Steaks, price rises per pen), conveyor
 // capacity (Rainbow Fuel), and from 4c.2 one more plot (Sparkle-Steaks, price rises per plot).
-// Stand at the counter: the panel opens; tap an item or press 1 to 4. A purchase spends from the ledger and shows its Company notice card.
+// 6a.1 adds the racecourse (Sparkle-Steaks).
+// Stand at the counter: the panel opens; tap an item or press 1 to 5. A purchase spends from the ledger and shows its Company notice card.
 // Counter and cocolito are one merged static mesh (one draw call), matrices frozen.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -19,13 +20,18 @@ export const WADERS = 0;
 export const PEN = 1;
 export const BELT = 2;
 export const PLOT = 3;
-export const ITEMS = 4;
+// The racecourse (6a.1): a fifth row, shown only once the bog is open and until it is bought.
+export const COURSE = 4;
+export const ITEMS = 5;
 // Notice index of the earmuffs (5a.2): they share the gear row (WADERS) with the waders.
 export const EARMUFFS = 4;
 // Notice index of the insulated suit (5b.1), the gear row's third item.
 export const SUIT = 5;
 // Notice index of the Elder harness (5c.1), the gear row's fourth item.
 export const HARNESS = 6;
+// Notice index of the racecourse (6a.1).
+export const COURSE_NOTICE = 7;
+const RC = CONFIG.race;
 const EAR = CONFIG.caverns.enabled && CONFIG.sonic.enabled;
 const SUITS = CONFIG.volcano.enabled;
 const HARN = CONFIG.harness.enabled && CONFIG.elder.enabled;
@@ -49,7 +55,7 @@ const CR = CONFIG.crops;
 // Price kind and price per gear stage (the last entry, Owned, is never charged).
 const GEAR_KIND = Object.freeze([S.wadersKind, S.earmuffsKind, S.suitKind, S.harnessKind, S.wadersKind]);
 const GEAR_PRICE = Object.freeze([S.wadersPrice, S.earmuffsPrice, S.suitPrice, S.harnessPrice, 0]);
-export const shop = { waders: 0, earmuffs: 0, suit: 0, harness: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
+export const shop = { waders: 0, earmuffs: 0, suit: 0, harness: 0, course: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
 
 export function makeShop(scene, mats) {
   if (!S.enabled) return;
@@ -83,6 +89,8 @@ export function resetShop(save) {
   shop.suit = SUITS && (EAR ? shop.earmuffs : shop.waders) && s.suit ? 1 : 0;
   // The harness comes after the suit (5c.1); one without the suit is bad data.
   shop.harness = HARN && shop.suit && s.harness ? 1 : 0;
+  // The racecourse opens with the bog (6a.1); one without waders is bad data.
+  shop.course = RC.enabled && shop.waders && s.course ? 1 : 0;
   shop.belt = Number.isInteger(s.belt) ? Math.max(1, Math.min(S.beltMax, s.belt)) : 1;
   shop.notice = -1;
   shop.noticeT = 0;
@@ -92,7 +100,7 @@ export function resetShop(save) {
 }
 
 export function shopSave() {
-  return { waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, harness: shop.harness, belt: shop.belt };
+  return { waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, harness: shop.harness, course: shop.course, belt: shop.belt };
 }
 
 // True when x,z is at the counter (its panel opens).
@@ -104,7 +112,7 @@ export function atCounter(x, z) {
 // Resource kind item k costs.
 // HOT
 export function priceKind(k) {
-  return k === WADERS ? GEAR_KIND[gearStage()] : k === PEN ? S.penKind : k === PLOT ? S.plotKind : S.beltKind;
+  return k === WADERS ? GEAR_KIND[gearStage()] : k === PEN ? S.penKind : k === PLOT ? S.plotKind : k === COURSE ? RC.priceKind : S.beltKind;
 }
 
 // Price of item k now (the pen price rises with every pen past the start).
@@ -113,7 +121,7 @@ export function price(k) {
   if (k === WADERS) return GEAR_PRICE[gearStage()];
   if (k === PEN) return S.penPrice + S.penStep * Math.max(0, ranch.pens - P.start);
   if (k === PLOT) return S.plotPrice + S.plotStep * Math.max(0, crops.owned - CR.plots);
-  return S.beltPrice;
+  return k === COURSE ? RC.price : S.beltPrice;
 }
 
 // True when item k is already as far as it goes.
@@ -122,7 +130,14 @@ export function maxed(k) {
   if (k === WADERS) return gearStage() === G_DONE;
   if (k === PEN) return ranch.pens >= P.max;
   if (k === PLOT) return !CR.enabled || crops.owned >= CR.plotsMax;
+  if (k === COURSE) return !courseOnSale();
   return shop.belt >= S.beltMax;
+}
+
+// True while the counter sells the racecourse (6a.1): the bog is open and it is not bought yet.
+// HOT
+export function courseOnSale() {
+  return RC.enabled && shop.waders === 1 && shop.course === 0;
 }
 
 // HOT
@@ -151,6 +166,10 @@ export function buy(k) {
     setPenCount(ranch.pens);
     ranch.version++;
   } else if (k === PLOT) addPlot();
+  else if (k === COURSE) {
+    shop.course = 1;
+    notice = COURSE_NOTICE;
+  }
   else shop.belt++;
   shop.notice = notice;
   shop.noticeT = S.noticeTime;
@@ -185,6 +204,7 @@ export function checkShop(violations) {
   if (shop.earmuffs !== 0 && (shop.earmuffs !== 1 || !shop.waders)) violations.push('earmuffs ' + shop.earmuffs);
   if (shop.suit !== 0 && (shop.suit !== 1 || !shop.waders || (EAR && !shop.earmuffs))) violations.push('suit ' + shop.suit);
   if (shop.harness !== 0 && (shop.harness !== 1 || !shop.suit)) violations.push('harness ' + shop.harness);
+  if (shop.course !== 0 && (shop.course !== 1 || !shop.waders)) violations.push('course ' + shop.course);
   if (shop.belt < 1 || shop.belt > S.beltMax) violations.push('belt ' + shop.belt);
   if (ranch.pens < P.start || ranch.pens > P.max) violations.push('pens ' + ranch.pens);
 }

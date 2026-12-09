@@ -163,8 +163,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 24 are migrated, unknown versions start fresh (25: batch 5e.1, the guided first trip).
-    version: 25,
+    // Save format version; versions 1 to 25 are migrated, unknown versions start fresh (26: batch 6a.1, the racecourse and wear).
+    version: 26,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -952,6 +952,81 @@ export const CONFIG = Object.freeze({
     remindEvery: 45,
   }),
 
+  race: Object.freeze({
+    // Feature switch: the racecourse (batch 6a.1, GDD 13 Racecourse; GDD 14 items 301 on). Off: no course, no counter row.
+    enabled: true,
+    // Course centre, x and z (Frosting Meadows south-west of the yard; clear of every wild crop patch).
+    x: -40,
+    z: 70,
+    // Length of each straight, radius of the bends to the centre line, and width between the rails, metres (one lap 249.7 m).
+    straight: 62,
+    radius: 20,
+    width: 10,
+    // Height of the running surface above the ground (no z-fighting), metres between rail posts.
+    y: 0.025,
+    railGap: 5,
+    // Start gate: where the panel opens (north of the start line), and within what distance.
+    gateX: -40,
+    gateZ: 42,
+    gateRadius: 2,
+    // Props keep this far clear of the rails.
+    clear: 2,
+    // Price at the counter once the bog is open (resource kind 1, Sparkle-Steaks; owner 2026-12-07). Placeholder, untuned.
+    priceKind: 1,
+    price: 400,
+    // Racers in a race (the player and the rivals) and laps (owner: two laps, 45 to 60 s).
+    field: 5,
+    laps: 2,
+    // Seconds of countdown (three lamps), of the result board, and the wait after the last rival before the player is placed last.
+    count: 3,
+    resultTime: 4,
+    lateLimit: 15,
+    // Top speed of a plain racer, speeding up, slowing down, metres and seconds.
+    speed: 9,
+    accel: 6,
+    brake: 8,
+    // Turning, radians a second; share of speed lost in the hardest turn; speed lost a second along a rail.
+    turn: 2.8,
+    turnDrag: 0.35,
+    railDrag: 0.6,
+    // Heat trait: top speed times this. Rivals share this much of it when any of the player's racers has Heat (they scale to the best racer).
+    heatMult: 1.06,
+    heatShare: 0.5,
+    // Puff trait: bump weight (a plain racer weighs 1).
+    puffWeight: 1.5,
+    // Racer body radius; share of speed an even bump costs; seconds before the same racer can be slowed by a bump again; hop height.
+    body: 0.9,
+    bumpLoss: 0.15,
+    bumpEvery: 0.6,
+    bumpHop: 0.5,
+    // Sideways knock an even bump gives the pair, metres a second, and how fast it fades, per second.
+    bumpKick: 5,
+    kickFade: 4,
+    // Metres between racers on the grid.
+    gridGap: 1.9,
+    // Rivals: top speed as a share of the plain speed, and the lane each keeps (metres from the centre line, inside negative).
+    rivalSpeed: Object.freeze([0.955, 0.97, 0.985, 1]),
+    rivalLane: Object.freeze([-3, -2, -1, 0]),
+    // How much a rival's speed share and lane vary from race to race, either way.
+    rivalForm: 0.015,
+    laneForm: 0.6,
+    // Rivals and the bot aim this far ahead along the lane; a rival looks this far ahead for someone to pass.
+    lookAhead: 7,
+    passAhead: 3.5,
+    // First place pays this share of the Fuel and Horn-Shrapnel a harvest of the same unicorn would (rounded up); other places this much Fuel.
+    winShare: 1 / 3,
+    fee: 1,
+    // Races a unicorn can run before it is worn out (at most 7: three bits of the gene).
+    wearMax: 3,
+    // Rider height on a racer and size of the rival riders.
+    seat: 1.05,
+    riderScale: 0.8,
+    // Camera: view this much larger during a race, seconds to ease there, and the most metres shown to each side (loaded land).
+    viewScale: 1.5,
+    viewEase: 0.6,
+    viewHalfMax: 47,
+  }),
+
   sonic: Object.freeze({
     // Feature switch: sonic farts in Rock-Candy Caverns (batch 5a.2, GDD 14 items 155 and 177 to 188). Off: cavern unicorns use gas jets.
     enabled: CAVERNS_ON,
@@ -1353,6 +1428,13 @@ export const CONFIG = Object.freeze({
     mapOrc: '#7fd14a',
     // The bounty board box (3b.3).
     board: '#b98a52',
+    // Racecourse (6a.1 placeholders): running surface, start line and white posts, red posts, gate post, rival riders, minimap mark.
+    raceTrack: '#c9905c',
+    raceLine: '#fff6ee',
+    raceRail: '#e8475f',
+    raceGate: '#5a3f9a',
+    rivalRider: '#6d6470',
+    mapCourse: '#ffd23f',
     // The trait book lectern box (5d placeholder).
     book: '#7a4a2e',
     // Feed bin, hungry marker and rattling marker (3b.1).
@@ -1567,6 +1649,14 @@ export const CONFIG = Object.freeze({
     noticePen: 'More pens, more friends!\nEvery one a future steak.',
     noticeBelt: 'Twice the riders, half the waiting!\nOur harvester loves a crowd.',
     noticePlot: 'More soil, more sugar!\nA well-fed herd pops bigger.',
+    // Counter row for the racecourse (6a.1) and its Company notice; the start gate's panel and the race board.
+    course: 'Racecourse',
+    noticeCourse: 'A grand day out at the races!\nEvery loser has a second career.',
+    nextRacer: 'Next',
+    noRacer: 'No racer',
+    raceGo: 'Race',
+    racePlace: 'Place',
+    raceLap: 'Lap',
     // Counter gear row after the waders (5a.2) and its Company notice (GDD 14 item 153).
     earmuffs: 'Earmuffs',
     noticeEarmuffs: 'Hear no fart, fear no fart!\nDeep stock, deep profits.',
