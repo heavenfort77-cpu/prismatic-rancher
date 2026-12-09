@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-09 (batch 4g.3 built: orc worker, batch 4 complete; all local gates pass, 26 of 26; next: the owner picks batch 5 or the racecourse; the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
+Updated 2026-12-09 (batch 4 complete, live at 4g.3; batch 5 split and the 5a design note stated, GDD 14 items 152 to 164; next: build 5a in a new session; the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step.
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -27,7 +27,7 @@ Updated 2026-12-09 (batch 4g.3 built: orc worker, batch 4 complete; all local ga
 - Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796781064-05f1 = Batch 4g.3 at 1320cca.
 - Art: every sample approved 2026-12-07. Owner copy of all art: `Prismatic-Rancher-all-art-2026-12-07.zip` (sent in chat; also rebuildable from `art/`).
 - Real phone, 2026-12-07 13:35 (owner's Android, landscape, bog, medium tier, perf meter): PASS 60fps p95 16.7 worst 17 calls 12 tris 90988 prog 2+0. No GPU ms shown (timer extension not offered on that phone). Taken as Batch 1's frame-rate gate (owner sent the meter line; rule 17 assumption, overrule if the Mac run is wanted).
-- Next: batch 4 is complete. The owner picks batch 5 (GDD 12: outer rings) or the racecourse (GDD 13, built after batch 4); see `## Next`. The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
+- Next: batch 5a, Rock-Candy Caverns (brief under `## Next`). Owner "continue" 2026-12-09 09:57 read as batch 5 before the racecourse (stated, GDD 12 order). The play report's fixes go first when it arrives. Still open: the owner's cold play of 2b to 4c.1 (rule 19; 5 yes/no questions given 2026-12-08; not in the 4b.1 session's message). The phone `?perf=1` yard line is dropped (owner 2026-12-08 12:20); do not ask for it.
 - Repo: heavenfort77-cpu/prismatic-rancher (private), branch main. Commit identity: `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`; messages end with the Co-Authored-By and Claude-Session lines. Scan for secrets before every push.
 - Private repo: Actions minutes are limited, macOS runners burn them about 10× faster, and Actions need working billing. Check before any CI perf gate.
 
@@ -308,6 +308,7 @@ Done: scene, CONFIG, fixed-step loop, chunk streaming, controls, autosave, perf 
 All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); scripts, run commands, outputs and atlas format: `docs/tracking/archive/HANDOFF-2026-12-07.md`, section Art inventory. Needed again at the art pass after the loop is approved.
 
 ## Owner decisions (dated)
+- 2026-12-09 09:57: "continue. handover once too large": batch 5 before the racecourse (GDD 12 order, stated); batch 5 split 5a to 5e and the 5a design note stated (GDD 12, 14 items 152 to 164); handed over before 5a code because this session was large.
 - 2026-12-09 09:08: "continue" after 4g.2: 4g.3 orc built with its design note stated, not waited on (GDD 14 items 139 to 151). Batch 4 complete.
 - 2026-12-09 08:22: "allow access": attach the repo with push access every session without asking (standing since 2026-12-07); 4g.2 built on the 08:04 "go" with its design note stated in chat.
 - 2026-12-09 07:03: "go and let me know if too large": 4g split into 4g.1 machine, 4g.2 troll, 4g.3 orc (stated); 4g.1 built.
@@ -342,7 +343,8 @@ All art approved 2026-12-07 (unicorn, rancher, goblin tiers, cocolito, scenes); 
 ## Next
 - Real-GPU Mac runner fps gate: not run (phone meter used for batch 1). Needs a macOS runner and working Actions billing (private repo: Mac minutes cost about 10x).
 - First: fixes from the owner's play report, when it comes.
-- Batch 4 is complete (4a to 4g.3). Two next jobs are both planned "after batch 4": batch 5, the outer rings (GDD 12: caverns with cutaway and ricochet, Flatulon with crater stamps, the Elder harness and rodeo, trait book, Elder ending, guided first trip), and the racecourse (GDD 13, fully designed). The owner picks which; either needs a split and a design note first. Rule 1 still stands: the owner has not yet said the loop works (cold play 2b onward, rule 19), so the art pass waits.
+- Batch 5a brief (GDD 4, 12 batch 5 split, 14 items 152 to 164, the stated design note; build it, overrule nothing the owner has not): Rock-Candy Caverns ring 320 to 480 m; gear row at the counter (Waders, then Earmuffs 60 Shrapnel); crystal chambers (walls in a ring with one gap, roof hidden while inside); sonic pulses (0.5 s tell, 14 m/s, 40 m, bounce off walls, knockdown without earmuffs); cavern colour weights, big 20%, flee 6.6; Black Licorice Root and Dragee Pod patches; a fourth post at about (0, 400); save v20; `CONFIG.caverns.enabled`. Probably too big for one batch: split 5a.1 (ring, chambers and cutaway, gear row, post, crops) and 5a.2 (sonic pulses and ricochet, cavern unicorns), stated. Read first: this file, GDD 4, 5, 14 items 13, 28, 53 to 59, 68, 119, 152 to 164; then only the parts changed: `src/world.js` (rings, `ringAt`, edge), `src/config.js` world block, the props builder (chunk streaming, instancing), `src/shop.js` (WADERS row), `src/gas.js` (tells, launch knockdown), `src/unicorns.js` (`pickColor`, flee speeds, `stepTangled` jets), `src/posts.js` and `src/feed.js` (post arrays and UNITS), `src/crops.js` (patch spiral per ring). Gates: `sh tools/run-gates.sh tools/mutations-5a.json out/5a-final.log` plus the new check; bot perf needs a cavern visit.
+- After 5a: 5b to 5e (GDD 12), then the racecourse (GDD 13).
 - Economy pass (any time, small): no bot hires workers or baits, so every worker price, the troll and orc speeds, the machine fees, bait grades and treat strengths are untuned; an econ bot that hires the four workers would tune the Fuel and Shrapnel sinks (GDD 14 item 89).
 
 ## Notes for later batches
