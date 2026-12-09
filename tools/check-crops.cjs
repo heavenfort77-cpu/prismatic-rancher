@@ -85,15 +85,16 @@ async function testNewRun() {
   const p = c.patches;
   const mud = await ev(() => window.__game.mudPools());
   // 5a.1: 4 cavern patches (Black Licorice Root 10, Dragee Pod 11) join after the first 50, in the caverns 320 to 480.
-  const ringOk = p.every((q) => { const r = Math.hypot(q.x, q.z); return [10, 11].includes(q.crop) ? r > 320 && r < 480 : r >= 40 && r <= 310; });
-  check('54 wild patches, all ripe; meadow and bog ones between 40 and 310 units from the barn, cavern ones 320 to 480', p.length === 54 && p.every((q) => q.t === 0) && ringOk, String(p.length));
+  const ringOk = p.every((q) => { const r = Math.hypot(q.x, q.z); return [12, 19].includes(q.crop) ? r > 480 && r < 640 : [10, 11].includes(q.crop) ? r > 320 && r < 480 : r >= 40 && r <= 310; });
+  // 5b.1: 4 volcano patches (Honeycomb 12, Saffron 19) in 480 to 640.
+  check('58 wild patches, all ripe; meadow and bog ones between 40 and 310 units from the barn, cavern ones 320 to 480, volcano ones 480 to 640', p.length === 58 && p.every((q) => q.t === 0) && ringOk, String(p.length));
   // Meadow crops (ring 0) sit in 40 to 160; bog crops (Bubblegum 8, Marshmallow 9, Clove 15, Hush 18, Soda 22, Carrot 23, Melon 24, Gobstopper 26) in 165 to 310.
   const bog = new Set([8, 9, 15, 18, 22, 23, 24, 26]);
-  const wrong = p.filter((q) => { const r = Math.hypot(q.x, q.z); return [10, 11].includes(q.crop) ? r <= 320 || r >= 480 : bog.has(q.crop) ? r < 165 || r > 310 : r < 40 || r > 160; });
+  const wrong = p.filter((q) => { const r = Math.hypot(q.x, q.z); return [12, 19].includes(q.crop) ? r <= 480 || r >= 640 : [10, 11].includes(q.crop) ? r <= 320 || r >= 480 : bog.has(q.crop) ? r < 165 || r > 310 : r < 40 || r > 160; });
   check('each patch in its crop\'s ring (bog crops 165 to 310, the rest 40 to 160)', wrong.length === 0, JSON.stringify(wrong.slice(0, 2)));
   const counts = fill(N, []);
   for (const q of p) counts[q.crop]++;
-  check('grass has 4 patches; every meadow, bog and cavern crop 2 (5a.1: caverns 10 and 11); volcano crops none', counts[0] === 4 && [12, 19].every((i) => counts[i] === 0) && counts.every((n, i) => i === 0 || [12, 19].includes(i) || n === 2), counts.join());
+  check('grass has 4 patches; every other crop 2 (5a.1 caverns 10 and 11, 5b.1 volcano 12 and 19)', counts[0] === 4 && counts.every((n, i) => i === 0 || n === 2), counts.join());
   const posts = await ev(() => window.__game.postSpots ? window.__game.postSpots() : null);
   const pools = mud || [];
   const nearPool = p.filter((q) => pools.some((m) => Math.hypot(q.x - m.x, q.z - m.z) < m.r + 6));

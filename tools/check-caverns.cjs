@@ -102,7 +102,7 @@ async function testRing() {
   await start(CAVE);
   const s = await state();
   const r = await ev(() => [[0, 300], [0, 330], [0, 470], [0, 490], [340, 0], [-200, 0]].map(([x, z]) => window.__game.ringStats(x, z).ring));
-  check('ring index: bog 300, caverns 330 to 470, edge past 480, the player at (0, 380) in the caverns', s.ring === 2 && r.join() === '1,2,2,3,2,1', JSON.stringify({ player: s.ring, r }));
+  check('ring index: bog 300, caverns 330 to 470, volcano past 480 (5b.1), the player at (0, 380) in the caverns', s.ring === 2 && r.join() === '1,2,2,3,2,1', JSON.stringify({ player: s.ring, r }));
   // The world edge: drive outward along a radial clear of chambers; the player stops at 480.
   let done = false;
   for (let a = 0; a < Math.PI * 2 && !done; a += 0.35) {
@@ -113,10 +113,11 @@ async function testRing() {
     await drive(Math.cos(a) * 540, Math.sin(a) * 540, 6, true);
     const p = await state();
     const d = Math.hypot(p.x, p.z);
-    check('the world edge is 480: running out stops there (bog edge 320 no longer holds)', d <= OUTER + 0.001 && d > OUTER - 1.5, d.toFixed(2));
+    // 5b.1: the volcano lies past 480, so running out crosses into it (the 640 edge is check-volcano's).
+    check('running out of the caverns crosses 480 into the volcano (bog edge 320 no longer holds)', d > OUTER + 1 && (await state()).ring === 3, d.toFixed(2));
     done = true;
   }
-  if (!done) check('the world edge is 480: a clear radial found', false);
+  if (!done) check('the caverns edge at 480: a clear radial found', false);
 }
 
 async function testChambers() {
@@ -250,7 +251,8 @@ async function testSpawns() {
 
 async function testPost() {
   const spots = await ev(() => window.__game.postSpots());
-  check('four posts: the cavern post at (0, 400)', spots.length === 4 && spots[3].x === 0 && spots[3].z === 400, JSON.stringify(spots));
+  // 5b.1: post 5 joins in the volcano.
+  check('the cavern post is post 4 at (0, 400)', spots.length === 5 && spots[3].x === 0 && spots[3].z === 400, JSON.stringify(spots));
   await start({ x: 0, z: 402.5 }, { cart: [{ color: 8, big: true }] });
   const r = await ev(() => window.__game.ranch());
   check('post 4 panel opens at the cavern post with Drop', r.open === OPEN_POST4 && (await text('penHead')) === 'Post 4' && (await text('btnHarv0')) === 'Drop', 'open ' + r.open);
@@ -271,15 +273,16 @@ async function testPost() {
   await start({ x: 0, z: 380 });
   await waitGame(0.3);
   const m = (await ev(() => window.__game.minimap())).marks;
-  check('minimap in the caverns: player, ranch and 4 post marks, nothing else (chamber walls not drawn)', m.filter((q) => q.kind === 7).length === 4 && m.every((q) => q.kind === 1 || q.kind === 2 || q.kind === 7), JSON.stringify(m.map((q) => q.kind)));
+  check('minimap in the caverns: player, ranch and 5 post marks (5b.1), nothing else (chamber walls not drawn)', m.filter((q) => q.kind === 7).length === 5 && m.every((q) => q.kind === 1 || q.kind === 2 || q.kind === 7), JSON.stringify(m.map((q) => q.kind)));
 }
 
 async function testPatches() {
   const c = await ev(() => window.__game.crops());
   const ps = c.patches;
   const fp = ps.slice(0, 50).reduce((a, q) => a + q.x * 1 + q.z * 3 + q.crop, 0).toFixed(3);
-  check('54 wild patches; the first 50 (meadow and bog) where they were', ps.length === 54 && fp === '-990.952', ps.length + ' ' + fp);
-  const cave = ps.slice(50);
+  // 5b.1: 4 volcano patches follow the cavern ones (58 in all).
+  check('58 wild patches; the first 50 (meadow and bog) where they were', ps.length === 58 && fp === '-990.952', ps.length + ' ' + fp);
+  const cave = ps.slice(50, 54);
   if (cave.length !== 4) { check('4 cavern patches', false, String(cave.length)); return; }
   const ok = cave.map((q) => q.crop).sort().join() === '10,10,11,11' && cave.every((q) => Math.hypot(q.x, q.z) > INNER && Math.hypot(q.x, q.z) < OUTER && dist(q, POST4) >= 6);
   check('4 cavern patches: Black Licorice Root and Dragee Pod, 2 each, in the ring, 6 clear of post 4', ok, JSON.stringify(cave.map((q) => [Math.round(q.x), Math.round(q.z), q.crop])));

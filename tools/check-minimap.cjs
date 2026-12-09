@@ -108,7 +108,8 @@ async function testPosts() {
   const p0 = ps.find((q) => !q.edge);
   const rim = ps.filter((q) => q.edge);
   // 5a.1: the cavern post (0, 400) is a fourth post, on the rim from here.
-  check('4 posts: the near one to scale, the far three on the rim', ps.length === 4 && near(p0, expect(m, 0, -80, 0, -100), 0.5) && rim.length === 3, JSON.stringify(ps));
+  // 5b.1: the volcano post (-390, -390) is a fifth post, on the rim from here.
+  check('5 posts: the near one to scale, the far four on the rim', ps.length === 5 && near(p0, expect(m, 0, -80, 0, -100), 0.5) && rim.length === 4, JSON.stringify(ps));
   const east = rim.find((q) => q.x > m.size / 2 && q.y > m.size / 2);
   const west = rim.find((q) => q.x < m.size / 2 && q.y < m.size / 2 + 1 && q !== east);
   check('rim posts point the right way (south-east and west)', !!east && !!west, JSON.stringify(rim));

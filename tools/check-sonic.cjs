@@ -97,7 +97,8 @@ async function testGear() {
   await waitGame(0.1);
   const s = await shop();
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('buy: earmuffs owned, 60 Horn-Shrapnel spent, the row reads Owned, saved', s.earmuffs === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Owned' && saved.shop.earmuffs === 1 && saved.v === SAVE_V, JSON.stringify(s));
+  // 5b.1: after the earmuffs the gear row offers the Suit.
+  check('buy: earmuffs owned, 60 Horn-Shrapnel spent, the row moves on to the Suit, saved', s.earmuffs === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Suit' && saved.shop.earmuffs === 1 && saved.v === SAVE_V, JSON.stringify(s));
   check('its Company notice card shows', (await text('notice')).startsWith('Hear no fart, fear no fart!'));
   await page.keyboard.press('Digit1');
   await waitGame(0.1);

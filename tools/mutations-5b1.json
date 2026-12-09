@@ -1,0 +1,242 @@
+[
+ {
+  "name": "volcano-ring-missing",
+  "file": "world.js",
+  "from": "  return VO.enabled && d < W.volcanoRadius ? RING_VOLCANO : RING_EDGE;",
+  "to": "  return RING_EDGE;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testRing"
+  ]
+ },
+ {
+  "name": "edge-at-caverns",
+  "file": "caverns.js",
+  "from": "export const EDGE = CONFIG.volcano.enabled ? W.volcanoRadius :",
+  "to": "export const EDGE = false ? W.volcanoRadius :",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testRing"
+  ]
+ },
+ {
+  "name": "heat-no-fill",
+  "file": "heat.js",
+  "from": "Math.min(1, heat.value + dt / V.heatTime)",
+  "to": "Math.min(1, heat.value + dt / V.heatTime / 2)",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "heat-ignores-suit",
+  "file": "heat.js",
+  "from": "  const hot = !shop.suit && ringAt(pl.x, pl.z) === RING_VOLCANO;",
+  "to": "  const hot = ringAt(pl.x, pl.z) === RING_VOLCANO;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "heat-cools-slow",
+  "file": "heat.js",
+  "from": "Math.max(0, heat.value - (dt * V.coolMul) / V.heatTime)",
+  "to": "Math.max(0, heat.value - dt / V.heatTime)",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "heat-no-knock",
+  "file": "heat.js",
+  "from": "  applyGas(0, pl, pl.x * 1.05, pl.z * 1.05);\n",
+  "to": "",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "heat-not-half",
+  "file": "heat.js",
+  "from": "  heat.value = V.afterKnock;",
+  "to": "  heat.value = 0;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "heat-while-down",
+  "file": "heat.js",
+  "from": "  if (!V.enabled || pl.down > 0) return;",
+  "to": "  if (!V.enabled) return;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "thrown-outward",
+  "file": "heat.js",
+  "from": "  applyGas(0, pl, pl.x * 1.05, pl.z * 1.05);",
+  "to": "  applyGas(0, pl, pl.x * 0.95, pl.z * 0.95);",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "bar-no-warn",
+  "file": "heat.js",
+  "from": "  if (warn !== shown.warn) dom.heatBar.classList.toggle('is-warn', warn);\n",
+  "to": "",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "bar-never-hides",
+  "file": "heat.js",
+  "from": "  if ((step > 0) !== (shown.step > 0)) dom.heatBar.classList.toggle('is-hidden', step === 0);",
+  "to": "  if (step > 0) dom.heatBar.classList.toggle('is-hidden', false);",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testHeat"
+  ]
+ },
+ {
+  "name": "suit-free",
+  "file": "shop.js",
+  "from": "const GEAR_PRICE = Object.freeze([S.wadersPrice, S.earmuffsPrice, S.suitPrice, 0]);",
+  "to": "const GEAR_PRICE = Object.freeze([S.wadersPrice, S.earmuffsPrice, 0, 0]);",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testGear"
+  ]
+ },
+ {
+  "name": "suit-before-earmuffs",
+  "file": "shop.js",
+  "from": "  if (EAR && !shop.earmuffs) return G_EARMUFFS;\n  if (SUITS && !shop.suit) return G_SUIT;",
+  "to": "  if (SUITS && !shop.suit) return G_SUIT;\n  if (EAR && !shop.earmuffs) return G_EARMUFFS;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testGear"
+  ]
+ },
+ {
+  "name": "suit-not-saved",
+  "file": "shop.js",
+  "from": "earmuffs: shop.earmuffs, suit: shop.suit, belt: shop.belt };",
+  "to": "earmuffs: shop.earmuffs, belt: shop.belt };",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testGear"
+  ]
+ },
+ {
+  "name": "volcano-big-bog",
+  "file": "unicorns.js",
+  "from": "ring === RING_VOLCANO ? U.bigChanceVolcano : 0;",
+  "to": "ring === RING_VOLCANO ? U.bigChanceBog : 0;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testUnicorns"
+  ]
+ },
+ {
+  "name": "volcano-flee-cave",
+  "file": "unicorns.js",
+  "from": "ring === RING_VOLCANO ? U.fleeVolcano : U.fleeMeadow;",
+  "to": "ring === RING_VOLCANO ? U.fleeCavern : U.fleeMeadow;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testUnicorns"
+  ]
+ },
+ {
+  "name": "no-gold",
+  "file": "unicorns.js",
+  "from": "ring === RING_VOLCANO ? RAR.volcanoWeights : RAR.meadowWeights;",
+  "to": "ring === RING_VOLCANO ? RAR.cavernWeights : RAR.meadowWeights;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testUnicorns"
+  ]
+ },
+ {
+  "name": "glow-as-bog",
+  "file": "genes.js",
+  "from": "const w = place === 2 ? B.traitWeightsVolcano :",
+  "to": "const w = place === 2 ? B.traitWeightsBog :",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testUnicorns"
+  ]
+ },
+ {
+  "name": "volcano-target-0",
+  "file": "unicorns.js",
+  "from": "ring === RING_VOLCANO ? U.volcanoTarget : 0;",
+  "to": "0;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testSpawns"
+  ]
+ },
+ {
+  "name": "volcano-patches-none",
+  "file": "crops.js",
+  "from": "  if (!CONFIG.volcano.enabled) return out;\n  for",
+  "to": "  return out;\n  for",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testPatches"
+  ]
+ },
+ {
+  "name": "suit-without-earmuffs",
+  "file": "shop.js",
+  "from": "  shop.suit = SUITS && (EAR ? shop.earmuffs : shop.waders) && s.suit ? 1 : 0;",
+  "to": "  shop.suit = SUITS && s.suit ? 1 : 0;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "v20-not-migrated",
+  "file": "save.js",
+  "from": "if (s.v >= 2 && s.v <= 20) return",
+  "to": "if (s.v >= 2 && s.v <= 19) return",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "heat-saved-over",
+  "file": "heat.js",
+  "from": "export function resetHeat() {\n  heat.value = 0;",
+  "to": "export function resetHeat() {\n  heat.value = heat.value;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "heat-monitor-off",
+  "file": "heat.js",
+  "from": "  if (heat.warnFor < MIN_TELL - 1e-6) heat.badKnocks++;\n",
+  "to": "",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]

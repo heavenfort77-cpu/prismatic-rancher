@@ -12,7 +12,7 @@ md5sum dist/index.html >> "$LOG"
 run node tools/check-static.cjs src/*.js
 run node tools/check-hot.cjs src/*.js
 run node tools/check-runtime.cjs dist/index.html out/runtime
-for c in hunt barn feed shop bounty breed sustain toot trim crops treats kettle worker away machine troll orc caverns sonic; do
+for c in hunt barn feed shop bounty breed sustain toot trim crops treats kettle worker away machine troll orc caverns sonic volcano; do
   run node tools/check-$c.cjs dist/index.html
 done
 run node tools/check-layout.cjs dist/index.html
