@@ -42,6 +42,8 @@
 // orc.js       orc, makeOrc(), resetOrc(), orcSave(), atHut() HOT, orcPick(), stepOrc() HOT, drawOrc() HOT, takeOrcDirty(), checkOrc(), orcInfo() (orc worker, 4g.3)
 // book.js      book, makeBook(), resetBook(), bookSave(), atBook() HOT, keepUnicorn() HOT, popUnicorn() HOT, keepElder() HOT, popElder() HOT, stepBook() HOT, takeBookDirty(), checkBook(), bookInfo() (trait book, 5d)
 // bookhud.js   makeBookHud(), drawBookHud() HOT (trait book panel and new-entry mark, 5d)
+// guide.js     guide, resetGuide(), guideSave(), skipGuide(), stepGuide() HOT, takeGuideDirty(), checkGuide(), guideInfo() (guided first trip, 5e.1)
+// guidehud.js  makeGuideHud(), drawGuideHud() HOT (the old poacher's prompt card, pause-menu skip, 5e.1)
 // away.js      away, runAway(), awaySeconds(), stepAway() HOT, resetAway(), awayInfo() (away progress, 4f)
 // worker.js    worker, makeWorker(), resetWorker(), workerSave(), atShed() HOT, workerPick(), stepWorker() HOT, drawWorker() HOT, takeWorkerDirty(), checkWorker(), workerInfo() (goblin janitor, 4e)
 // treats.js    treats, resetTreats(), treatsSave(), useCharge() HOT, useCorn() HOT, takeTreatsDirty(), checkTreats(), treatsInfo() (non-bait crop charges, 4c.2)
@@ -59,11 +61,11 @@
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(), crops(), cropNames(), postSpots(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn(),
 //   tame(x, z, phase), breakLead(), knock(), sendElder(), ending(), closeEnding() (5c.2),
-//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1), book(), breakBook(kind) (5d) }.
+//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1), book(), breakBook(kind) (5d), guide(), skipGuide(), breakGuide() (5e.1) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook, skipGuide, breakGuide.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -91,7 +93,7 @@ import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
 import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, trySendElder, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
-import { makeRanchHud, updateRanchHud } from './ranchhud.js';
+import { makeRanchHud, updateRanchHud, noticeState } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
 import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, breedInfo, rollFoalsForTest } from './breed.js';
 import { crops, makeCrops, resetCrops, cropsSave, stepCrops, plotPick, drawCrops, takeCropsDirty, checkCrops, cropsInfo, breakCropsForTest } from './crops.js';
@@ -102,6 +104,8 @@ import { makeMachine, resetMachine, machineSave, atWorkshop, machinePick, stepMa
 import { makeTroll, resetTroll, trollSave, atDen, trollPick, stepTroll, drawTroll, takeTrollDirty, checkTroll, trollInfo, breakTrollForTest } from './troll.js';
 import { makeBook, resetBook, bookSave, atBook, stepBook, takeBookDirty, checkBook, bookInfo, breakBookForTest, inferStart, inferEnd, keepUnicorn, keepElder, popElder } from './book.js';
 import { makeBookHud, drawBookHud } from './bookhud.js';
+import { resetGuide, guideSave, skipGuide, stepGuide, takeGuideDirty, checkGuide, guideInfo, breakGuideForTest } from './guide.js';
+import { makeGuideHud, drawGuideHud } from './guidehud.js';
 import { makeOrc, resetOrc, orcSave, atHut, orcPick, stepOrc, drawOrc, takeOrcDirty, checkOrc, orcInfo, breakOrcForTest } from './orc.js';
 import { runAway, awaySeconds, stepAway, resetAway, awayInfo } from './away.js';
 import { makeWorker, resetWorker, workerSave, atShed, workerPick, stepWorker, drawWorker, takeWorkerDirty, checkWorker, workerInfo, breakWorkerForTest, setWorkerTierForTest } from './worker.js';
@@ -219,6 +223,8 @@ function startRun(x, z, save) {
   resetOrc(save && save.orc);
   // 5d: the trait book; a save from before it (v23) is filled from what it holds.
   if (!resetBook(save && save.book) && save) inferBook();
+  // 5e.1: a new run starts the old poacher's guided first trip; older saves have played.
+  resetGuide(save && save.guide, !save);
   resetAway();
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
@@ -335,9 +341,7 @@ function stepPlay(dt) {
   if (ranch.open < 0 && atDen(player.x, player.z)) ranch.open = DEN;
   if (ranch.open < 0 && atHut(player.x, player.z)) ranch.open = HUT;
   if (ranch.open < 0 && atBook(player.x, player.z)) ranch.open = BOOK;
-  stepShop(dt);
-  stepBounty(dt);
-  stepBook(dt);
+  stepTimers(dt);
   stepKettle(dt, ranch.open === KETTLE);
   panelPick(takePick());
   // The troll takes from posts before the hunger step, as the player's fetch does, so an emptied
@@ -390,6 +394,7 @@ function checkAll() {
   checkTroll(violations);
   checkOrc(violations);
   checkBook(violations);
+  checkGuide(violations);
 }
 
 // A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
@@ -447,6 +452,15 @@ function panelPick(pick) {
   else postPick(ranch.open - INTAKE - 1, pick - 1);
 }
 
+// The shop, board and book card timers, and the old poacher's guide (5e.1), play time only.
+// HOT
+function stepTimers(dt) {
+  stepShop(dt);
+  stepBounty(dt);
+  stepBook(dt);
+  stepGuide(dt, player, noticeState.up);
+}
+
 // Entering the barn saves; being at the barn unloads the cart into pens and refills nets.
 // A pickup post refills nets and pips (no save). A pop, a send or a mode change saves.
 // HOT
@@ -463,7 +477,7 @@ function stepBarn() {
   const keptChanged = takeSustainDirty();
   const cropsChanged = takeCropsDirty();
   const treatsChanged = takeTreatsDirty();
-  const workerChanged = takeWorkerDirty() | takeMachineDirty() | takeTrollDirty() | takeOrcDirty() | takeRodeoDirty() | takeEndingDirty() | takeBookDirty();
+  const workerChanged = takeWorkerDirty() | takeMachineDirty() | takeTrollDirty() | takeOrcDirty() | takeRodeoDirty() | takeEndingDirty() | takeBookDirty() | takeGuideDirty();
   if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged || boardChanged || bredChanged || keptChanged || cropsChanged || treatsChanged || workerChanged) save();
   game.wasAtBarn = here;
 }
@@ -474,7 +488,7 @@ function saveGame() {
 }
 
 function save() {
-  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave(), troll: trollSave(), orc: orcSave(), elder: elderSave(), ending: endingSave(), book: bookSave() });
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave(), troll: trollSave(), orc: orcSave(), elder: elderSave(), ending: endingSave(), book: bookSave(), guide: guideSave() });
 }
 
 // HOT
@@ -504,6 +518,7 @@ function drawPlay(alpha, rawMs, now) {
   updateHud(camera, innerWidth, innerHeight);
   updateRanchHud(camera, innerWidth, innerHeight);
   drawBookHud();
+  drawGuideHud();
   drawElderHud(camera, innerWidth, innerHeight);
   updateMinimap(now, player);
   watchTier(rawMs);
@@ -682,6 +697,11 @@ function bindButtons() {
   dom.btnPause.addEventListener('click', () => setScene('pause'));
   dom.btnResume.addEventListener('click', () => setScene('play'));
   dom.btnQuit.addEventListener('click', () => setScene('title'));
+  dom.btnSkipGuide.addEventListener('click', () => {
+    skipGuide();
+    drawGuideHud();
+    saveGame();
+  });
   for (const b of [dom.btnRevTitle, dom.btnRevPause]) b.addEventListener('click', () => setReverse(!settings.reverse));
   dom.btnCredits.addEventListener('click', () => show(dom.credits, true));
   dom.btnEndClose.addEventListener('click', closeEnding);
@@ -814,6 +834,9 @@ function bookHooks() {
   return {
     book: bookInfo,
     breakBook: breakBookForTest,
+    guide: guideInfo,
+    skipGuide: () => { skipGuide(); drawGuideHud(); },
+    breakGuide: breakGuideForTest,
   };
 }
 
@@ -890,6 +913,7 @@ function boot() {
   makeHud(dom);
   makeRanchHud(dom);
   makeBookHud(dom);
+  makeGuideHud(dom);
   makeElderHud(dom);
   makeMinimap(dom.minimap);
   bindPenPanel([dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);

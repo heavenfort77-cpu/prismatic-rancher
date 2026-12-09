@@ -163,8 +163,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 23 are migrated, unknown versions start fresh (24: batch 5d, the trait book).
-    version: 24,
+    // Save format version; versions 1 to 24 are migrated, unknown versions start fresh (25: batch 5e.1, the guided first trip).
+    version: 25,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -941,6 +941,17 @@ export const CONFIG = Object.freeze({
     tripleTraits: 3,
   }),
 
+  guide: Object.freeze({
+    // Feature switch: the guided first trip with the old poacher (batch 5e.1, GDD 9 and 14 items 280 on). Off: no prompts.
+    enabled: true,
+    // Metres from the barn centre that count as out past the fence (the first step).
+    leaveDist: 30,
+    // Play seconds a prompt card shows when its step starts.
+    showTime: 6,
+    // Play seconds without progress before the same prompt shows again.
+    remindEvery: 45,
+  }),
+
   sonic: Object.freeze({
     // Feature switch: sonic farts in Rock-Candy Caverns (batch 5a.2, GDD 14 items 155 and 177 to 188). Off: cavern unicorns use gas jets.
     enabled: CAVERNS_ON,
@@ -1660,6 +1671,19 @@ export const CONFIG = Object.freeze({
     shrapLabel: 'Horn-Shrapnel',
     // Pop-tap bar label for screen readers.
     popLabel: 'Pop tap',
+    // Guided first trip (5e.1): the old poacher's name tag, the pause-menu skip, and one prompt per step (tone brief voice;
+    // at most two lines of about 60 characters; guide1's first line is locked line 1).
+    guideName: 'Old poacher',
+    skipGuide: 'Skip guide',
+    guide0: 'Morning! Fresh tracks out past the fence.\nFollow the colour, they never wander far.',
+    guide1: "Net 'em gentle! Bruised stock pops uneven.\nWalk up from behind. Running spooks 'em.",
+    guide2: "Lovely! Now tie the legs, quick taps.\nThey kick, but they don't mean it.",
+    guide3: "Into the cart she goes. Home to the barn!\nThe pens are warm. She'll love it there.",
+    guide4: "Now pick one for the harvester.\nStand at its pen and send it up. It's quick.",
+    guide5: 'Watch the bar and tap in the yellow!\nA clean pop is a kind pop.',
+    guide6: "Pick up every piece. That's your pay.\nNothing wasted, that's respect.",
+    guide7: 'Spend it at the counter by the door.\nThe Company looks after its ranchers.',
+    guide8: "That's the whole job! The rest you'll learn.\nI'll be about when there's news.",
     // Trait book (5d): panel head, count label for screen readers, the Elder entry's mark.
     book: 'Trait book',
     bookCount: 'Entries kept',
