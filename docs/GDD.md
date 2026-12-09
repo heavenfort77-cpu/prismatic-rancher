@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.17, 2026-12-09 (batch 4g.1 built: the machine worker; stated assumptions 119 to 126 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.18, 2026-12-09 (batch 4g.2 built: the troll worker; stated assumptions 127 to 138 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -102,7 +102,7 @@ Box-and-shape art (the approved sprite only where it proves something), all sett
    - 4d candy kettle built 2026-12-09 (owner "go"; design note stated in chat, not waited on); stated assumptions items 90 to 99. The kettle worker (item 9) is the machine (4g).
    - 4e goblin janitor built 2026-12-09 (owner "update and go" on the worker plan); stated assumptions items 100 to 111.
    - 4f away progress built 2026-12-09 (owner "go on"; design note stated in chat, not waited on); stated assumptions items 112 to 118.
-   - 4g, after 4f: the machine (tap pump, kettle stirrer), the troll (plots, posts) and the orc (post feeding, wild patches, escapees); item 100. Split (stated 2026-12-09, one scope per batch): 4g.1 machine, 4g.2 troll, 4g.3 orc. 4g.1 built 2026-12-09 (owner "go"); stated assumptions items 119 to 126.
+   - 4g, after 4f: the machine (tap pump, kettle stirrer), the troll (plots, posts) and the orc (post feeding, wild patches, escapees); item 100. Split (stated 2026-12-09, one scope per batch): 4g.1 machine, 4g.2 troll, 4g.3 orc. 4g.1 built 2026-12-09 (owner "go"); stated assumptions items 119 to 126. 4g.2 built 2026-12-09 (owner "go"; design note stated in chat, not waited on); stated assumptions items 127 to 138.
 5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
 
 ## 13. Deferred
@@ -249,3 +249,15 @@ Art for the other unicorn types, the player and the props (after the loop is app
 124. (4g.1, stated) The machine counts play time only: frozen while away (item 114), so a full tank waits and the pump empties it on return.
 125. (4g.1, stated) Placeholder look: the workshop is one box (one draw call); no pump or stirrer mesh until the art pass.
 126. (4g.1, stated) Save v17: parts owned and on, the stirrer's clock. v16 migrates with no machine. A part not owned is never on. Feature switch `CONFIG.machine.enabled`. The econ bot does not buy it: prices untuned.
+127. (4g.2, stated 2026-12-09) Troll den: a box east of the workshop (x 22.5, z 6; placeholder). The troll waits and unloads at its home spot south of it (x 22.5, z 7.4). Stand at the den (within 1.8): row 1 a Sparkle-Steaks price swatch and Hire (Owned once hired), row 2 Posts on / Posts off (key 2), row 3 Plots on / Plots off (key 3). Every row reads Locked until the bog is open (waders owned, item 119); the switches are greyed until hired. Both switches start on.
+128. (4g.2, stated) Hired once, one tier, no snack: 300 Sparkle-Steaks (placeholder, untuned; item 4: a large one-time cost). Company notice on the hire, 4 s (new line, tone brief voice): "Strong back, no questions asked! / Every stray finds its way home."
+129. (4g.2, stated) Big and slow: 3.0 m/s; a load at a post, a plot harvest or an unload takes 2 s on the spot. Toffee mud slows only the player (item 28), so it is not slowed. In the yard it walks the goblin's lane at z 8 between far spots; out to a post it goes up to the lane, then straight; back, straight to the lane above its home, then down. It walks through props and pens (no collision, as the goblin).
+130. (4g.2, stated) Jobs, picked again after each job, play time only: 1) fetch from a post that is rattling, 2) from one that is hungry, 3) harvest a ripe plot (banked and resown with the plot's chosen crop, as the Harvest button), 4) fetch from any post holding unicorns. The posts switch turns 1, 2 and 4 off; the plots switch turns 3 off. It never feeds posts (the orc, 4g.3), never uses Sprinkle Clover, never touches the harvester. With nothing to do it walks home.
+131. (4g.2, stated) Room: a fetch sets out only while the owned pens and the intake have a free slot; at the post it loads only as many as its cart (2) and the free slots take at that moment. It unloads at its home spot into free pen slots first, then the intake (the cart delivery's order).
+132. (4g.2, stated) A load that no longer fits (the room was taken while it was out) waits in its cart: no hunger and no escape (as the intake, item 14), never lost. While its cart holds any it does no other job; each unicorn goes in as soon as a slot opens.
+133. (4g.2, stated) A post can still escape before the troll arrives (the far posts are 70 to 90 s away, the rattle is 20 s); it then comes back empty. It is a convenience, not a guard against escapes.
+134. (4g.2, stated) The troll takes from posts before the hunger step in the same play step, as the player's fetch does, so an emptied post is back to fed at once (found by the new check's monitor in this batch).
+135. (4g.2, stated) Minimap: while it is out of the yard the troll is a brown dot with an ink ring (on the rim when out of range); none in the yard.
+136. (4g.2, stated) Frozen while away (item 114): no fetches or harvests while the game is closed.
+137. (4g.2, stated) Placeholder look: the den and the troll are one box each (two draw calls), the troll 1.9 m tall; it is in the scene only once hired. The cart's load shows nowhere yet.
+138. (4g.2, stated) Save v18: hired, both switches, the cart's unicorns (colour, big, gene). It starts at home on load and unloads at its first search. v17 migrates with no troll. Bad values: an unhired troll holds no cart; bad colours are dropped; a missing switch reads on. Feature switch `CONFIG.troll.enabled`. The econ bot does not hire it: the price is untuned.
