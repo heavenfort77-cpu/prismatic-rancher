@@ -18,6 +18,7 @@ const SLOTS = N * N;
 const MAXP = P.maxPerChunk;
 const MAX_HITS = MAXP * 3;
 const CV = CONFIG.caverns;
+const VO = CONFIG.volcano;
 const MAXW = CV.maxWalls;
 const WF = 7;
 const KEY_OFFSET = 4096;
@@ -25,7 +26,8 @@ const KEY_OFFSET = 4096;
 export const RING_MEADOW = 0;
 export const RING_BOG = 1;
 export const RING_CAVERNS = 2;
-export const RING_EDGE = 3;
+export const RING_VOLCANO = 3;
+export const RING_EDGE = 4;
 
 // Prop types: which ring they grow in, their instanced parts and colour lists.
 const TYPES = [
@@ -82,6 +84,9 @@ const cEdge = new THREE.Color(CONFIG.colors.edge);
 const cCave = new THREE.Color(CONFIG.colors.caverns);
 const cFacet = new THREE.Color(CONFIG.colors.cavernFacet);
 const cD = new THREE.Color();
+const cCake = new THREE.Color(CONFIG.colors.volcano);
+const cStreak = new THREE.Color(CONFIG.colors.volcanoStreak);
+const cE = new THREE.Color();
 const cA = new THREE.Color();
 const cB = new THREE.Color();
 
@@ -110,7 +115,8 @@ export function ringAt(x, z) {
   const d = Math.hypot(x, z);
   if (d < W.meadowRadius) return RING_MEADOW;
   if (d < W.bogRadius) return RING_BOG;
-  return CV.enabled && d < W.cavernRadius ? RING_CAVERNS : RING_EDGE;
+  if (CV.enabled && d < W.cavernRadius) return RING_CAVERNS;
+  return VO.enabled && d < W.volcanoRadius ? RING_VOLCANO : RING_EDGE;
 }
 
 // Ground colour at a world point: piped frosting, toffee swirls, ring blends.
@@ -126,7 +132,12 @@ function groundColor(x, z, out) {
   const facet = smooth(0.6, 0.9, 0.5 + 0.5 * Math.sin(x * 0.61 + z * 0.37) * Math.sin(z * 0.53 - x * 0.19));
   cD.copy(cCave).lerp(cFacet, facet);
   out.lerp(cD, smooth(W.bogRadius - half, W.bogRadius + half, d));
-  return out.lerp(cEdge, smooth(W.cavernRadius - half, W.cavernRadius + half, d));
+  if (!VO.enabled) return out.lerp(cEdge, smooth(W.cavernRadius - half, W.cavernRadius + half, d));
+  // Cake Volcano (5b.1): chocolate cake with thin caramel streaks running round the ring.
+  const streak = smooth(0.82, 0.95, 0.5 + 0.5 * Math.sin(d * 0.45 + Math.sin(Math.atan2(z, x) * 7) * 1.6));
+  cE.copy(cCake).lerp(cStreak, streak);
+  out.lerp(cE, smooth(W.cavernRadius - half, W.cavernRadius + half, d));
+  return out.lerp(cEdge, smooth(W.volcanoRadius - half, W.volcanoRadius + half, d));
 }
 
 export function makeWorld(scene, mats, geos) {

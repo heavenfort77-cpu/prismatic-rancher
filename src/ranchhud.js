@@ -15,7 +15,7 @@ import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
 import { harv, IDLE, TAP, beltFull } from './harvester.js';
-import { shop, ITEMS, price, priceKind, maxed, affordable } from './shop.js';
+import { shop, ITEMS, price, priceKind, maxed, affordable, gearStage } from './shop.js';
 import { bounty, SLOTS, ending, canHandIn } from './bounty.js';
 import { hunt } from './hunt.js';
 import { posts, POST_COUNT, postX, postZ } from './posts.js';
@@ -64,7 +64,9 @@ const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
 const BAR_LABEL = ['breedLabel', 'tapLabel', 'trimLabel'];
 const ITEM_KEYS = ['waders', 'morePen', 'belt', 'morePlot'];
-const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs'];
+const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs', 'noticeSuit'];
+// Gear row label per stage (5a.2, 5b.1).
+const GEAR_KEYS = ['waders', 'earmuffs', 'suit', 'owned'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
 const postPings = [];
 const PX = [];
@@ -393,7 +395,7 @@ function drawShopPanel() {
     sw.classList.remove('is-big');
     sw.style.setProperty('--c', CONFIG.colors.debrisPay[priceKind(k)]);
     setText(sw, m ? '' : String(price(k)));
-    setText(el.harvest[k], t(m ? (k === 0 ? 'owned' : 'maxed') : k === 0 && shop.waders ? 'earmuffs' : ITEM_KEYS[k]));
+    setText(el.harvest[k], t(m ? (k === 0 ? 'owned' : 'maxed') : k === 0 ? GEAR_KEYS[gearStage()] : ITEM_KEYS[k]));
     el.harvest[k].classList.toggle('is-off', m || !affordable(k));
   }
 }

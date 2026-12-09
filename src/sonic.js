@@ -47,7 +47,7 @@ export function makeSonic(scene, mats, geos) {
   rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rings.matrixAutoUpdate = false;
   // Over the whole world, not culling switched off (rule 35).
-  rings.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.cavernRadius + 20);
+  rings.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.volcanoRadius + 20);
   for (let i = 0; i < N; i++) {
     rings.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
     rings.setColorAt(i, cFly);

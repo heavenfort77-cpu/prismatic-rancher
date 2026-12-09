@@ -67,9 +67,10 @@ export function fadeOdds(a, b) {
 }
 
 // A wild unicorn's traits: 0 to 2 (weights in CONFIG), Glow only in the bog (weights per ring).
-export function rollWildGene(bog) {
+export function rollWildGene(place) {
   const n = pickWeighted(B.wildCount, -1);
-  const w = bog ? B.traitWeightsBog : B.traitWeightsMeadow;
+  // place: 0 meadow (and caverns), 1 bog, 2 volcano (5b.1: Glow at twice its bog weight).
+  const w = place === 2 ? B.traitWeightsVolcano : place === 1 || place === true ? B.traitWeightsBog : B.traitWeightsMeadow;
   let t = 0;
   for (let i = 0; i < n; i++) t |= 1 << pickWeighted(w, t);
   return packGene(t, 0, false);

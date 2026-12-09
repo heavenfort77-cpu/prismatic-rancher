@@ -146,6 +146,12 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 @media (pointer: coarse) { .minimap { width: 120px; height: 120px; } }
 /* ===== CSS: STATES ===== */
 .is-hidden { display: none; }
+/* Volcano heat bar (5b.1): the tell, flashing from 70%. */
+.hud__heat { width: 72px; height: 8px; margin-top: 4px; border: 2px solid var(--ink); border-radius: 4px; background: #3a2418; overflow: hidden; }
+.hud__heat.is-hidden { display: none; }
+.hud__heatFill { display: block; height: 100%; width: var(--w, 0); background: #ff8a2a; }
+.hud__heat.is-warn { animation: heatWarn 0.3s steps(2) infinite; }
+@keyframes heatWarn { 50% { border-color: #ffe14a; } }
 </style>
 </head>
 <body>
@@ -164,6 +170,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div class="hud__row"><div id="cart" class="hud__cart"></div><span id="penFull" class="hud__full is-hidden"></span><span id="canisters" class="hud__can is-hidden" role="img"></span><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
   <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span></div>
   <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><div id="corks" class="hud__row"></div><span id="baitIcon" class="hud__bait"></span><span id="baitCount" class="hud__stash"></span><span class="hud__feed"></span><span id="feedCount" class="hud__stash"></span></div>
+  <div id="heatBar" class="hud__heat is-hidden" role="img" aria-label="Heat"><span id="heatFill" class="hud__heatFill"></span></div>
   <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
   <div id="pop" class="tie pop is-hidden"><div class="tie__bar pop__bar"><i id="popZone" class="pop__zone"></i><i id="popMark" class="pop__mark"></i></div></div>
   <section id="penPanel" class="pen is-hidden" aria-labelledby="penHead">

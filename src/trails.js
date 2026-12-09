@@ -15,7 +15,7 @@ export function makeTrails(scene, mats, geos) {
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.matrixAutoUpdate = false;
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
-  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.cavernRadius + 20);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.volcanoRadius + 20);
   const white = new THREE.Color(1, 1, 1);
   for (let i = 0; i < T.pool; i++) mesh.setColorAt(i, white);
   clearTrails();

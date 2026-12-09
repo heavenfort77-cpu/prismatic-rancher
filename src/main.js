@@ -14,6 +14,7 @@
 // hunt.js      hunt, resetHunt(), huntSave(), stepHunt() HOT, applyGas() HOT, deliverAtBarn(), refillAtPost(), makeCart(), drawCart() HOT, checkInvariants()
 // clamps.js    makeClamps(), resetClamps(), placeClamp() HOT, stepClamps() HOT, takeClampsPicked(), recallClamps(), clampCounts(), drawClamps() HOT
 // bait.js      makeBait(), clearBait(), dropBait() HOT, throwBait() HOT, stepBait() HOT, baitedAt() HOT, boostColor() HOT, baitCounts(), drawBait() HOT
+// heat.js      resetHeat(), stepHeat() HOT, drawHeat() HOT, checkHeat() (5b.1 volcano heat)
 // sonic.js     makeSonic(), resetSonic(), askSonic() HOT, stepSonic() HOT, drawSonic() HOT, checkSonic() (5a.2 sonic pulses)
 // gas.js       makeGas(), resetGas(), stepGas() HOT, pickEffect() HOT, forceJet() (test), drawGas() HOT, jet
 // posts.js     posts, makePosts(), resetPosts(), postsSave(), putInPost(), takeFromPost(), takePostsDirty(), drawPosts() HOT,
@@ -73,6 +74,7 @@ import { makeClamps, resetClamps, placeClamp, stepClamps, drawClamps, clampCount
 import { makeBait, clearBait, stepBait, drawBait, baitCounts } from './bait.js';
 import { jet, makeGas, resetGas, stepGas, drawGas, forceJet, pickEffect } from './gas.js';
 import { makeSonic, resetSonic, stepSonic, drawSonic, checkSonic, sonicInfo, firePulseForTest } from './sonic.js';
+import { resetHeat, stepHeat, drawHeat, checkHeat, heatInfo, breakHeatForTest } from './heat.js';
 import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPosts, checkPosts } from './posts.js';
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
@@ -150,6 +152,7 @@ function startRun(x, z, save) {
   clearBait();
   resetGas();
   resetSonic();
+  resetHeat();
   clearTrails();
   resetHunt(save);
   resetShop(save && save.shop);
@@ -284,6 +287,7 @@ function stepPlay(dt) {
   stepAway(dt);
   stepHunt(dt, player, actions, takeTools());
   stepGas(dt, player);
+  stepHeat(dt, player);
   stepNets(dt, player);
   stepBait(dt);
   stepUnicorns(dt, player);
@@ -305,6 +309,7 @@ function checkAll() {
   checkFeed(violations);
   checkShop(violations);
   checkSonic(violations);
+  checkHeat(violations);
   checkBounty(violations);
   checkBreed(violations);
   checkSustain(violations);
@@ -409,6 +414,7 @@ function drawPlay(alpha, rawMs, now) {
   drawBait(alpha);
   drawGas();
   drawSonic();
+  drawHeat();
   drawRanch(breed.holdColor);
   drawSustain(alpha);
   drawWorker(alpha);
@@ -717,6 +723,8 @@ function ranchHooks() {
     breakRoof: breakRoofForTest,
     sonic: sonicInfo,
     firePulse: firePulseForTest,
+    heat: heatInfo,
+    breakHeat: breakHeatForTest,
     boltChance: setBoltChanceForTest,
     chamberAt: (cx, cz) => { const o = {}; return chamberAt(cx, cz, o) ? o : null; },
     ringStats: (x, z) => ({ ring: ringAt(x, z), big: bigChanceIn(ringAt(x, z)), flee: fleeIn(ringAt(x, z)) }),
@@ -745,7 +753,7 @@ function ranchHooks() {
     rates: unicornRates,
     propHits,
     feed: feedInfo,
-    shop: () => ({ waders: shop.waders, earmuffs: shop.earmuffs, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
+    shop: () => ({ waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
     mudPools,
     bounty: bountyInfo,
     econ: econInfo,

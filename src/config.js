@@ -5,6 +5,8 @@
 
 // Feature switch for the Rock-Candy Caverns ring (batch 5a.1); read by the world, posts and crops blocks below.
 const CAVERNS_ON = true;
+// Feature switch for the Cake Volcano ring (batch 5b.1); read by the world, posts and crops blocks below. Needs the caverns.
+const VOLCANO_ON = CAVERNS_ON && true;
 
 export const CONFIG = Object.freeze({
   loop: Object.freeze({
@@ -59,6 +61,8 @@ export const CONFIG = Object.freeze({
     bogRadius: 320,
     // Outer radius of Rock-Candy Caverns (GDD 14 item 152): the world edge with the caverns on; Flatulon comes past it in 5b.
     cavernRadius: 480,
+    // Outer radius of Cake Volcano / Mount Flatulon (GDD 14 item 189): the world edge with the volcano on.
+    volcanoRadius: 640,
     // Width of the colour blend at each ring boundary.
     ringBlend: 10,
     // Seed for prop placement and ground pattern.
@@ -160,7 +164,7 @@ export const CONFIG = Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
     // Save format version; versions 1 to 18 are migrated, unknown versions start fresh (19: batch 4g.3).
-    version: 20,
+    version: 21,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -209,6 +213,8 @@ export const CONFIG = Object.freeze({
     bogWeights: Object.freeze([18, 16, 14, 12, 10, 8, 6, 2, 0, 1.2, 0, 0]),
     // Spawn weights in Rock-Candy Caverns (5a.1, GDD 14 item 156): leaning to black and silver, bone-white more common than the bog, no gold until the volcano.
     cavernWeights: Object.freeze([10, 10, 10, 10, 10, 9, 8, 3, 4, 2, 2.5, 0]),
+    // Spawn weights in Cake Volcano (5b.1, GDD 14 item 192): leaning to the rarest colours; gold only here.
+    volcanoWeights: Object.freeze([6, 6, 6, 6, 7, 7, 7, 4, 5, 4, 4, 2.5]),
     // Flee speed gain per rarity step (GDD 6: rarer flees a little sooner).
     fleePerStep: 0.04,
     // Cap on any rarity speed multiplier (owner rule: about 1.4x at the peak).
@@ -224,6 +230,8 @@ export const CONFIG = Object.freeze({
     bogTarget: 6,
     // Unicorns kept alive in Rock-Candy Caverns around the player (5a.1: as the bog).
     cavernTarget: 6,
+    // Unicorns kept alive in Cake Volcano around the player (5b.1: as the bog and caverns).
+    volcanoTarget: 6,
     // Seconds between spawn checks.
     spawnEvery: 1.0,
     // Nearest spawn distance from the player (off screen on every layout).
@@ -240,6 +248,8 @@ export const CONFIG = Object.freeze({
     bigChanceBog: 0.2,
     // Chance a cavern unicorn is a big type (5a.1, GDD 14 item 156).
     bigChanceCavern: 0.2,
+    // Chance a volcano unicorn is a big type (5b.1, GDD 14 item 192).
+    bigChanceVolcano: 0.25,
     // Size of a big type relative to normal.
     bigScale: 1.6,
     // Speed multiplier for big types.
@@ -260,6 +270,8 @@ export const CONFIG = Object.freeze({
     fleeBog: 6.2,
     // Flee speed in Rock-Candy Caverns (5a.1; with the 1.4x rarity cap still under 9.3).
     fleeCavern: 6.6,
+    // Flee speed in Cake Volcano (5b.1; with the 1.4x rarity cap 9.8).
+    fleeVolcano: 7.0,
     // Seconds a unicorn keeps fleeing before it may calm down.
     fleeTime: 4,
     // Distance from the player beyond which a fleeing unicorn calms down.
@@ -777,6 +789,24 @@ export const CONFIG = Object.freeze({
     // Sonic earmuffs (5a.2, GDD 14 item 153): the gear row's next item once the waders are owned, Horn-Shrapnel line. Placeholder, untuned.
     earmuffsKind: 2,
     earmuffsPrice: 60,
+    // Insulated suit (5b.1, GDD 14 item 191): the gear row's next item after the earmuffs, Horn-Shrapnel line. Placeholder, untuned.
+    suitKind: 2,
+    suitPrice: 120,
+  }),
+
+  volcano: Object.freeze({
+    // Feature switch: Cake Volcano ring and its heat (batch 5b.1, GDD 14 items 189 to 210). Off: the world edge stays at 480, no fifth post, no suit.
+    enabled: VOLCANO_ON,
+    // Play seconds for an unsuited player's heat to fill in the ring (GDD 14 item 190).
+    heatTime: 10,
+    // Heat drains this many times faster out of the ring.
+    coolMul: 2,
+    // From this share the heat bar flashes (the tell: 3 s before full at the fill rate).
+    warnAt: 0.7,
+    // Heat left after a heat knockdown.
+    afterKnock: 0.5,
+    // Heat bar steps written to the page (writes only on a change of step).
+    barSteps: 50,
   }),
 
   sonic: Object.freeze({
@@ -861,6 +891,8 @@ export const CONFIG = Object.freeze({
     traitWeightsMeadow: Object.freeze([1, 1, 1, 1, 1, 1, 0]),
     // Wild trait weights in Syrup Bog (Glow is rare and bog-only in the prototype).
     traitWeightsBog: Object.freeze([1, 1, 1, 1, 1, 1, 0.15]),
+    // Wild trait weights in Cake Volcano (5b.1, GDD 14 item 192): Glow at twice its bog weight.
+    traitWeightsVolcano: Object.freeze([1, 1, 1, 1, 1, 1, 0.3]),
     // Heat: speed multiplier (inside the 1.4x rarity cap).
     heatSpeed: 1.1,
     // Hush: tie struggle drain multiplier.
@@ -1023,7 +1055,7 @@ export const CONFIG = Object.freeze({
     // Feature switch: pickup posts (GDD 5; unlock at the upgrade counter waits for batch 4).
     enabled: true,
     // Post positions as x, z pairs: one in Frosting Meadows, two in Syrup Bog, and with the caverns on one in Rock-Candy Caverns (5a.1, GDD 14 item 158).
-    list: Object.freeze(CAVERNS_ON ? [0, -100, 210, 60, -170, -180, 0, 400] : [0, -100, 210, 60, -170, -180]),
+    list: Object.freeze(VOLCANO_ON ? [0, -100, 210, 60, -170, -180, 0, 400, -390, -390] : CAVERNS_ON ? [0, -100, 210, 60, -170, -180, 0, 400] : [0, -100, 210, 60, -170, -180]),
     // Distance from a post at which nets and pips refill.
     radius: 3,
     // Post body radius for collision; props keep clear of it.
@@ -1077,6 +1109,9 @@ export const CONFIG = Object.freeze({
     chamberWall: '#9f86d6',
     // Crystal chamber roofs (hidden while the player stands inside, the cutaway).
     chamberRoof: '#6f5c9c',
+    // Cake Volcano ground (chocolate cake) and its caramel streaks (placeholders, 5b.1).
+    volcano: '#5a3424',
+    volcanoStreak: '#c9852e',
     // Sonic pulse ring and its tell ring (5a.2).
     sonic: '#7fe8ff',
     sonicTell: '#ffffff',
@@ -1234,6 +1269,9 @@ export const CONFIG = Object.freeze({
     // Caverns ring patch bounds from the barn centre (5a.1, GDD 14 item 157): Black Licorice Root and Dragee Pod.
     cavernFrom: 335,
     cavernTo: 465,
+    // Volcano ring patch bounds (5b.1, GDD 14 item 193): Honeycomb Hive-Plant and Saffron Spark.
+    volcanoFrom: 495,
+    volcanoTo: 625,
     // Portions a ripe wild patch gives (grass 3) and play seconds until it is ripe again.
     patchYield: 2,
     patchGrassYield: 3,
@@ -1378,6 +1416,9 @@ export const CONFIG = Object.freeze({
     // Counter gear row after the waders (5a.2) and its Company notice (GDD 14 item 153).
     earmuffs: 'Earmuffs',
     noticeEarmuffs: 'Hear no fart, fear no fart!\nDeep stock, deep profits.',
+    // Counter gear row after the earmuffs (5b.1) and its Company notice (GDD 14 item 191).
+    suit: 'Suit',
+    noticeSuit: 'Fireproof to the eyebrows!\nOur finest stock comes pre-roasted.',
     // Goblin shed panel (4e): head with the tier added, hire, tier up, snack (a Gobstopper Gourd).
     goblin: 'Goblin',
     hire: 'Hire',

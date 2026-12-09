@@ -22,9 +22,29 @@ export const PLOT = 3;
 export const ITEMS = 4;
 // Notice index of the earmuffs (5a.2): they share the gear row (WADERS) with the waders.
 export const EARMUFFS = 4;
+// Notice index of the insulated suit (5b.1), the gear row's third item.
+export const SUIT = 5;
 const EAR = CONFIG.caverns.enabled && CONFIG.sonic.enabled;
+const SUITS = CONFIG.volcano.enabled;
+// Gear row stages: the next gear on sale (the row walks Waders, Earmuffs, Suit, then Owned).
+export const G_WADERS = 0;
+export const G_EARMUFFS = 1;
+export const G_SUIT = 2;
+export const G_DONE = 3;
+
+// The gear on sale now.
+// HOT
+export function gearStage() {
+  if (!shop.waders) return G_WADERS;
+  if (EAR && !shop.earmuffs) return G_EARMUFFS;
+  if (SUITS && !shop.suit) return G_SUIT;
+  return G_DONE;
+}
 const CR = CONFIG.crops;
-export const shop = { waders: 0, earmuffs: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
+// Price kind and price per gear stage (the last entry, Owned, is never charged).
+const GEAR_KIND = Object.freeze([S.wadersKind, S.earmuffsKind, S.suitKind, S.wadersKind]);
+const GEAR_PRICE = Object.freeze([S.wadersPrice, S.earmuffsPrice, S.suitPrice, 0]);
+export const shop = { waders: 0, earmuffs: 0, suit: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
 
 export function makeShop(scene, mats) {
   if (!S.enabled) return;
@@ -54,6 +74,8 @@ export function resetShop(save) {
   shop.waders = s.waders ? 1 : 0;
   // Earmuffs come after the waders on the gear row; one without waders is bad data.
   shop.earmuffs = EAR && shop.waders && s.earmuffs ? 1 : 0;
+  // The suit comes after the earmuffs (or the waders with the sonic switch off); out of order is bad data.
+  shop.suit = SUITS && (EAR ? shop.earmuffs : shop.waders) && s.suit ? 1 : 0;
   shop.belt = Number.isInteger(s.belt) ? Math.max(1, Math.min(S.beltMax, s.belt)) : 1;
   shop.notice = -1;
   shop.noticeT = 0;
@@ -63,7 +85,7 @@ export function resetShop(save) {
 }
 
 export function shopSave() {
-  return { waders: shop.waders, earmuffs: shop.earmuffs, belt: shop.belt };
+  return { waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, belt: shop.belt };
 }
 
 // True when x,z is at the counter (its panel opens).
@@ -75,13 +97,13 @@ export function atCounter(x, z) {
 // Resource kind item k costs.
 // HOT
 export function priceKind(k) {
-  return k === WADERS ? (shop.waders ? S.earmuffsKind : S.wadersKind) : k === PEN ? S.penKind : k === PLOT ? S.plotKind : S.beltKind;
+  return k === WADERS ? GEAR_KIND[gearStage()] : k === PEN ? S.penKind : k === PLOT ? S.plotKind : S.beltKind;
 }
 
 // Price of item k now (the pen price rises with every pen past the start).
 // HOT
 export function price(k) {
-  if (k === WADERS) return shop.waders ? S.earmuffsPrice : S.wadersPrice;
+  if (k === WADERS) return GEAR_PRICE[gearStage()];
   if (k === PEN) return S.penPrice + S.penStep * Math.max(0, ranch.pens - P.start);
   if (k === PLOT) return S.plotPrice + S.plotStep * Math.max(0, crops.owned - CR.plots);
   return S.beltPrice;
@@ -90,7 +112,7 @@ export function price(k) {
 // True when item k is already as far as it goes.
 // HOT
 export function maxed(k) {
-  if (k === WADERS) return shop.waders === 1 && (!EAR || shop.earmuffs === 1);
+  if (k === WADERS) return gearStage() === G_DONE;
   if (k === PEN) return ranch.pens >= P.max;
   if (k === PLOT) return !CR.enabled || crops.owned >= CR.plotsMax;
   return shop.belt >= S.beltMax;
@@ -106,10 +128,14 @@ export function buy(k) {
   if (k < 0 || k >= ITEMS || maxed(k) || !affordable(k)) return false;
   spendResource(priceKind(k), price(k));
   let notice = k;
-  if (k === WADERS && shop.waders) {
+  const g = k === WADERS ? gearStage() : -1;
+  if (g === G_SUIT) {
+    shop.suit = 1;
+    notice = SUIT;
+  } else if (g === G_EARMUFFS) {
     shop.earmuffs = 1;
     notice = EARMUFFS;
-  } else if (k === WADERS) shop.waders = 1;
+  } else if (g === G_WADERS) shop.waders = 1;
   else if (k === PEN) {
     ranch.pens++;
     setPenCount(ranch.pens);
@@ -147,6 +173,7 @@ export function takeShopDirty() {
 export function checkShop(violations) {
   if (shop.waders !== 0 && shop.waders !== 1) violations.push('waders ' + shop.waders);
   if (shop.earmuffs !== 0 && (shop.earmuffs !== 1 || !shop.waders)) violations.push('earmuffs ' + shop.earmuffs);
+  if (shop.suit !== 0 && (shop.suit !== 1 || !shop.waders || (EAR && !shop.earmuffs))) violations.push('suit ' + shop.suit);
   if (shop.belt < 1 || shop.belt > S.beltMax) violations.push('belt ' + shop.belt);
   if (ranch.pens < P.start || ranch.pens > P.max) violations.push('pens ' + ranch.pens);
 }

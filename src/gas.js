@@ -42,7 +42,7 @@ function one(scene, geo, mat) {
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.matrixAutoUpdate = false;
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
-  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.cavernRadius + 20);
+  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.volcanoRadius + 20);
   m.setMatrixAt(0, tmpM.makeScale(0, 0, 0));
   m.setColorAt(0, colors[0]);
   scene.add(m);

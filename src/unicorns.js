@@ -6,7 +6,7 @@
 // Every field is reset on spawn and on free; nothing is created during play.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { collide, ringAt, RING_MEADOW, RING_BOG, RING_CAVERNS } from './world.js';
+import { collide, ringAt, RING_MEADOW, RING_BOG, RING_CAVERNS, RING_VOLCANO } from './world.js';
 import { EDGE } from './caverns.js';
 import { dropTrail } from './trails.js';
 import { drops, bits, eatBit, readBoost } from './bait.js';
@@ -109,7 +109,7 @@ function instanced(scene, geo, mat) {
   m.matrixAutoUpdate = false;
   for (let i = 0; i < U.pool; i++) m.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
-  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.cavernRadius + 20);
+  m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.volcanoRadius + 20);
   scene.add(m);
   return m;
 }
@@ -141,7 +141,7 @@ export function resetUnicorns() {
 // A dropped portion of kettle bait raises the odds of its colour (GDD 5; 4d: by its grade).
 // HOT
 function pickColor(ring) {
-  const w = ring === RING_BOG ? RAR.bogWeights : ring === RING_CAVERNS ? RAR.cavernWeights : RAR.meadowWeights;
+  const w = ring === RING_BOG ? RAR.bogWeights : ring === RING_CAVERNS ? RAR.cavernWeights : ring === RING_VOLCANO ? RAR.volcanoWeights : RAR.meadowWeights;
   const b = readBoost();
   const m = BT.gradeBoost[b.grade];
   let total = 0;
@@ -198,13 +198,13 @@ function rarityMult(u) {
 // Chance a new wild unicorn in ring is a big type (meadow never, bog and caverns 5a.1).
 // HOT
 export function bigChanceIn(ring) {
-  return ring === RING_BOG ? U.bigChanceBog : ring === RING_CAVERNS ? U.bigChanceCavern : 0;
+  return ring === RING_BOG ? U.bigChanceBog : ring === RING_CAVERNS ? U.bigChanceCavern : ring === RING_VOLCANO ? U.bigChanceVolcano : 0;
 }
 
 // Base flee speed of a unicorn spawned in ring (before rarity, traits, size and waddle).
 // HOT
 export function fleeIn(ring) {
-  return ring === RING_BOG ? U.fleeBog : ring === RING_CAVERNS ? U.fleeCavern : U.fleeMeadow;
+  return ring === RING_BOG ? U.fleeBog : ring === RING_CAVERNS ? U.fleeCavern : ring === RING_VOLCANO ? U.fleeVolcano : U.fleeMeadow;
 }
 
 // Spawn point after the yard push (reused, no allocation per spawn).
@@ -213,7 +213,7 @@ const spawnSpot = { x: 0, z: 0 };
 // HOT
 function trySpawn(pl) {
   const ring = ringAt(pl.x, pl.z);
-  const target = ring === RING_MEADOW ? U.meadowTarget : ring === RING_BOG ? U.bogTarget : ring === RING_CAVERNS ? U.cavernTarget : 0;
+  const target = ring === RING_MEADOW ? U.meadowTarget : ring === RING_BOG ? U.bogTarget : ring === RING_CAVERNS ? U.cavernTarget : ring === RING_VOLCANO ? U.volcanoTarget : 0;
   let active = 0;
   for (const u of pool) if (u.state !== FREE) active++;
   if (active >= target) return;
@@ -721,7 +721,8 @@ export function setWary(i, secs) {
 // Read-only snapshot for tests (allocates; never called by the game).
 // The traits of a wild unicorn spawning at x, z (3c: Glow only in the bog).
 export function wildGeneAt(x, z) {
-  return rollWildGene(ringAt(x, z) === RING_BOG);
+  const r = ringAt(x, z);
+  return rollWildGene(r === RING_BOG ? 1 : r === RING_VOLCANO ? 2 : 0);
 }
 
 // Test hook only (4d): n natural spawn rolls at x,z under the current bait boost: colour counts

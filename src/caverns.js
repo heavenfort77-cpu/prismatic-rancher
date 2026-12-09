@@ -13,8 +13,8 @@ const KEY_OFFSET = 4096;
 const SALT = 0x5a1c4e3b;
 const L = CONFIG.posts.enabled ? CONFIG.posts.list : [];
 
-// The world edge: the caverns' outer radius when they are on, else the bog's.
-export const EDGE = C.enabled ? W.cavernRadius : W.bogRadius;
+// The world edge: the volcano's outer radius when it is on (5b.1), else the caverns', else the bog's.
+export const EDGE = CONFIG.volcano.enabled ? W.volcanoRadius : C.enabled ? W.cavernRadius : W.bogRadius;
 
 let rngState = 1;
 function rand() {

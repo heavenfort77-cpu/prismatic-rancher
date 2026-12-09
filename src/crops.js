@@ -90,6 +90,17 @@ function placePatches() {
       out.push(r * Math.cos(a), r * Math.sin(a), c);
     }
   }
+  // Cake Volcano crops (5b.1, GDD 14 item 193) in a third pass, so every earlier spot and clock stays.
+  if (!CONFIG.volcano.enabled) return out;
+  for (let c = 0; c < N; c++) {
+    if (C.ring[c] !== 3) continue;
+    for (let k = 0; k < C.patchesPer; k++, n++) {
+      const r = C.volcanoFrom + ((n * 0.6180339 + 0.31) % 1) * (C.volcanoTo - C.volcanoFrom);
+      let a = n * 2.39996323;
+      for (let tries = 0; tries < 48 && !clearAt(r * Math.cos(a), r * Math.sin(a), mud, posts); tries++) a += 0.37;
+      out.push(r * Math.cos(a), r * Math.sin(a), c);
+    }
+  }
   return out;
 }
 

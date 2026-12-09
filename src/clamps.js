@@ -37,7 +37,7 @@ export function makeClamps(scene, mats, geos) {
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.matrixAutoUpdate = false;
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
-  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.cavernRadius + 20);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.volcanoRadius + 20);
   setColor = new THREE.Color(CONFIG.colors.clamp);
   sprungColor = new THREE.Color(CONFIG.colors.clampSprung);
   for (let i = 0; i < C.count; i++) {
