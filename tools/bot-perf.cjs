@@ -210,6 +210,31 @@ function printDiff(a, b) {
   }
   if (volcs[2].memory.geometries !== volcs[0].memory.geometries || volcs[2].memory.textures !== volcs[0].memory.textures) fails.push(`volcano GPU memory grew: geo ${volcs[0].memory.geometries}->${volcs[2].memory.geometries}`);
 
+  // The racecourse (6a.1): 3 races ridden by the in-page bot, the whole field on the track.
+  const races = [];
+  for (let v = 0; v < 3; v++) {
+    await page.evaluate((sv) => {
+      localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: sv, x: -40, z: 42, savedAt: 0, shop: { waders: 1, course: 1 }, ranch: { slots: [3, 5, 7, 9] } }));
+      window.__game.continueRun();
+      window.__game.autoBot('race', -1, 1);
+    }, SAVE_V);
+    for (;;) {
+      const s = await page.evaluate(() => window.__game.state());
+      if (s.t >= 26) break;
+      await page.waitForTimeout(100);
+    }
+    const st = await snapshot(page);
+    const r = await page.evaluate(() => window.__game.race());
+    await page.evaluate(() => window.__game.autoBot('off'));
+    races.push(st);
+    console.log(line('race' + (v + 1), st, `phase ${r.phase} run ${r.racers[0].run.toFixed(0)} place ${r.place} bumps ${r.bumps}`));
+    gateCounts('race' + (v + 1), st, P);
+    if (r.phase !== 2 || r.racers[0].run < 100) fails.push(`race${v + 1}: the race did not run (phase ${r.phase}, run ${r.racers[0].run.toFixed(0)})`);
+    const rw = await caughtUp(page);
+    if (rw.loaded !== rw.slots || rw.queued > 2) fails.push(`race${v + 1}: streaming fell behind (${JSON.stringify(rw)})`);
+  }
+  if (races[2].memory.geometries !== races[0].memory.geometries || races[2].memory.textures !== races[0].memory.textures) fails.push(`race GPU memory grew: geo ${races[0].memory.geometries}->${races[2].memory.geometries}`);
+
   // Leading a tamed Elder home (5c.2): one walk from the meadow at 120 m into the yard, the
   // Elder drawn and following the whole way; it lets go of the lead in the yard.
   await page.evaluate((sv) => {

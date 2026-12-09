@@ -8,7 +8,7 @@
 // Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
 // now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item;
 // 4d adds the kettle panel; 4e the goblin shed panel with its snack bar; 4g.1 the workshop panel; 4g.2 the troll den panel; 4g.3 the orc hut panel; 5d the trait book panel, and the book's
-// new-entry mark at its widest beside the pips, clear of the minimap and pause; 5e.1 the old poacher's card).
+// new-entry mark at its widest beside the pips, clear of the minimap and pause; 5e.1 the old poacher's card; 6a.1 the counter's fifth row, the race gate panel and the race board).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -18,7 +18,10 @@ const SIZES = [[844, 390, true], [390, 844, true], [1366, 768, false]];
 const PANELS = [
   ['breed pen', { x: 9.5, z: 1.9, ranch: { slots: [3, 5], genes: [0x7f, 0] } }],
   ['tap pen', { x: 9.5, z: 1.9, ranch: { slots: [3, 5], modes: [1] }, sustain: { store: [7] } }],
-  ['counter', { x: 3.5, z: 6.6 }],
+  // 6a.1: with the bog open the counter has five rows (the racecourse on sale).
+  ['counter', { x: 3.5, z: 6.6, shop: { waders: 1 } }],
+  // 6a.1: the racecourse gate with a racer that carries traits.
+  ['race gate', { x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { slots: [3, 5], genes: [0x7, 0] } }],
   ['board', { x: -7.5, z: 6.6 }],
   // 4c.1: plot 1 with the longest crop name, ripe (bar full).
   ['plot', { x: -9.5, z: 1.0, crops: { store: [6, 0, 0, 0, 0, 12], found: [1, 0, 0, 0, 0, 1], plot: [5], plotT: [300] } }],
@@ -92,6 +95,33 @@ function check(name, ok, detail) {
       return out.concat(['bottom ' + Math.round(q.bottom)]);
     }, OTHERS);
     check(`guide card at ${w}x${h}: in view, clear of the buttons and the minimap`, gc.length === 1, gc.join(', '));
+    // 6a.1: the race board during the countdown and at the result (its tallest), in view and clear.
+    await page.evaluate((s) => {
+      localStorage.setItem('prismatic-rancher.save', JSON.stringify(s));
+      window.__game.continueRun();
+    }, { v: 26, x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { slots: [3] } });
+    await page.waitForFunction(() => window.__game.ranch().open >= 0, null, { timeout: 10000 }).catch(() => {});
+    await page.keyboard.press('Digit2');
+    await page.waitForFunction(() => window.__game.race().phase === 1, null, { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(200);
+    const rb = await page.evaluate((others) => {
+      for (const id of ['raceRun', 'racePay']) document.getElementById(id).classList.remove('is-hidden');
+      document.getElementById('raceFuel').textContent = '99';
+      document.getElementById('raceShrap').textContent = '99';
+      const e = document.getElementById('raceBoard');
+      if (!e.getClientRects().length) return ['not shown'];
+      const q = e.getBoundingClientRect();
+      const out = [];
+      if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) out.push('off screen');
+      for (const id of others.concat(['guide'])) {
+        const o = document.getElementById(id);
+        if (!o || !o.getClientRects().length || o.closest('.is-hidden')) continue;
+        const c = o.getBoundingClientRect();
+        if (q.left < c.right && c.left < q.right && q.top < c.bottom && c.top < q.bottom) out.push('over ' + id);
+      }
+      return out.concat(['top ' + Math.round(q.top) + ' bottom ' + Math.round(q.bottom)]);
+    }, OTHERS);
+    check(`race board at ${w}x${h}: in view, clear of the buttons and the minimap`, rb.length === 1, rb.join(', '));
     if (touch) {
       // The leaf button shows only with a pip missing and a leaf held (4c.2), away from the barn
       // (pips refill there; 4d's kettle panel, the last one measured, stands inside its reach).

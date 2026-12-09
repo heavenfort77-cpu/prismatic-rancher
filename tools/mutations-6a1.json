@@ -1,0 +1,352 @@
+[
+ {
+  "name": "course-before-bog",
+  "file": "shop.js",
+  "from": "return RC.enabled && shop.waders === 1 && shop.course === 0;",
+  "to": "return RC.enabled && shop.course === 0;",
+  "check": "check-race.cjs",
+  "args": [
+   "testCounter"
+  ]
+ },
+ {
+  "name": "course-row-stays",
+  "file": "ranchhud.js",
+  "from": "ranch.open === SHOP && courseOnSale());",
+  "to": "ranch.open === SHOP);",
+  "check": "check-race.cjs",
+  "args": [
+   "testCounter"
+  ]
+ },
+ {
+  "name": "course-not-saved",
+  "file": "shop.js",
+  "from": "course: shop.course, belt",
+  "to": "belt",
+  "check": "check-race.cjs",
+  "args": [
+   "testCounter"
+  ]
+ },
+ {
+  "name": "course-without-waders",
+  "file": "shop.js",
+  "from": "RC.enabled && shop.waders && s.course",
+  "to": "RC.enabled && s.course",
+  "check": "check-race.cjs",
+  "args": [
+   "testCounter"
+  ]
+ },
+ {
+  "name": "key5-everywhere",
+  "file": "main.js",
+  "from": " || (pick > 4 && ranch.open !== SHOP)) return;",
+  "to": ") return;",
+  "check": "check-race.cjs",
+  "args": [
+   "testCounter"
+  ]
+ },
+ {
+  "name": "v25-dropped",
+  "file": "save.js",
+  "from": "s.v <= 25",
+  "to": "s.v <= 24",
+  "check": "check-race.cjs",
+  "args": [
+   "testCounter"
+  ]
+ },
+ {
+  "name": "course-always-drawn",
+  "file": "race.js",
+  "from": "if (course.visible !== (shop.course === 1)) course.visible = shop.course === 1;",
+  "to": "course.visible = true;",
+  "check": "check-race.cjs",
+  "args": [
+   "testCourse"
+  ]
+ },
+ {
+  "name": "props-on-track",
+  "file": "world.js",
+  "from": " && !onCourse(x, z, CONFIG.race.clear)",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testCourse"
+  ]
+ },
+ {
+  "name": "flag-always",
+  "file": "minimap.js",
+  "from": "if (shop.course !== 1) return;",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testCourse"
+  ]
+ },
+ {
+  "name": "worn-out-races",
+  "file": "race.js",
+  "from": " && wearOf(ranch.slotGene[i]) < C.wearMax;",
+  "to": ";",
+  "check": "check-race.cjs",
+  "args": [
+   "testGate"
+  ]
+ },
+ {
+  "name": "starts-while-leading",
+  "file": "race.js",
+  "from": " && !rodeo.leading",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testGate"
+  ]
+ },
+ {
+  "name": "no-wear",
+  "file": "race.js",
+  "from": "  ranch.slotGene[slot] = addWear(ranch.slotGene[slot]);\n",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "wear-not-saved",
+  "file": "race.js",
+  "from": "  ranch.version++;\n  ranch.dirty = true;\n  const gene",
+  "to": "  ranch.version++;\n  const gene",
+  "check": "check-race.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "no-countdown",
+  "file": "race.js",
+  "from": "    race.t -= dt;\n    if (race.t <= 1e-9) race.phase = RUN;",
+  "to": "    race.t = 0;\n    race.phase = RUN;",
+  "check": "check-race.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "moves-in-countdown",
+  "file": "race.js",
+  "from": "    if (race.t <= 1e-9) race.phase = RUN;\n  } else stepField(dt, inp);",
+  "to": "    if (race.t <= 1e-9) race.phase = RUN;\n    stepField(dt, inp);\n  } else stepField(dt, inp);",
+  "check": "check-race.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "tools-in-race",
+  "file": "hunt.js",
+  "from": " || ranch.racing >= 0) return;",
+  "to": ") return;",
+  "check": "check-race.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "no-pull-back",
+  "file": "main.js",
+  "from": "race.phase === RACE_OFF ? 1 : R.viewScale",
+  "to": "1",
+  "check": "check-race.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "heat-does-nothing",
+  "file": "race.js",
+  "from": "(hasTrait(gene, HEAT) ? C.heatMult : 1) :",
+  "to": "1 :",
+  "check": "check-race.cjs",
+  "args": [
+   "testRide"
+  ]
+ },
+ {
+  "name": "rivals-ignore-heat",
+  "file": "race.js",
+  "from": "hasTrait(ranch.slotGene[i], HEAT)) heat = 1;",
+  "to": "hasTrait(ranch.slotGene[i], HEAT)) heat = 0;",
+  "check": "check-race.cjs",
+  "args": [
+   "testRide"
+  ]
+ },
+ {
+  "name": "no-rails",
+  "file": "track.js",
+  "from": "  if (d >= lo && d <= hi) return false;",
+  "to": "  if (d >= lo - 2 && d <= hi + 2) return false;",
+  "check": "check-race.cjs",
+  "args": [
+   "testRide"
+  ]
+ },
+ {
+  "name": "wrong-way-counts",
+  "file": "race.js",
+  "from": "    RUNLEN[i] += d;",
+  "to": "    RUNLEN[i] += Math.abs(d);",
+  "check": "check-race.cjs",
+  "args": [
+   "testRide"
+  ]
+ },
+ {
+  "name": "bumps-slow-nobody",
+  "file": "race.js",
+  "from": "  V[i] *= 1 - C.bumpLoss * 2 * share;",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testBump"
+  ]
+ },
+ {
+  "name": "puff-weighs-nothing",
+  "file": "race.js",
+  "from": "hasTrait(GENE[i], PUFF) ? C.puffWeight : 1",
+  "to": "1",
+  "check": "check-race.cjs",
+  "args": [
+   "testBump"
+  ]
+ },
+ {
+  "name": "steaks-paid",
+  "file": "race.js",
+  "from": "  bankResource(SHRAP, race.shrap);",
+  "to": "  bankResource(SHRAP, race.shrap);\n  bankResource(1, 1);",
+  "check": "check-race.cjs",
+  "args": [
+   "testFinish"
+  ]
+ },
+ {
+  "name": "full-harvest-pay",
+  "file": "race.js",
+  "from": "ranch.slotGene[slot], m) * C.winShare);\n    race.shrap",
+  "to": "ranch.slotGene[slot], m));\n    race.shrap",
+  "check": "check-race.cjs",
+  "args": [
+   "testFinish"
+  ]
+ },
+ {
+  "name": "loser-paid-nothing",
+  "file": "race.js",
+  "from": "  } else race.fuel = C.fee;",
+  "to": "  } else race.fuel = 0;",
+  "check": "check-race.cjs",
+  "args": [
+   "testFinish"
+  ]
+ },
+ {
+  "name": "pay-not-saved",
+  "file": "race.js",
+  "from": "  ranch.dirty = true;\n  race.phase = RESULT;",
+  "to": "  race.phase = RESULT;",
+  "check": "check-race.cjs",
+  "args": [
+   "testFinish"
+  ]
+ },
+ {
+  "name": "left-on-track",
+  "file": "race.js",
+  "from": "  pl.x = pl.prevX = C.gateX;\n",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testFinish"
+  ]
+ },
+ {
+  "name": "never-late",
+  "file": "race.js",
+  "from": " || race.late >= C.lateLimit) showResult",
+  "to": ") showResult",
+  "check": "check-race.cjs",
+  "args": [
+   "testLate"
+  ]
+ },
+ {
+  "name": "foals-born-worn",
+  "file": "genes.js",
+  "from": "  return (traits & TRAIT_MASK) |",
+  "to": "  return (bred ? 1 << WEAR_SHIFT : 0) | (traits & TRAIT_MASK) |",
+  "check": "check-race.cjs",
+  "args": [
+   "testWear"
+  ]
+ },
+ {
+  "name": "wear-lost-on-load",
+  "file": "genes.js",
+  "from": "const GENE_MASK = (WEAR_TOP << WEAR_SHIFT) | BRED_BIT",
+  "to": "const GENE_MASK = BRED_BIT",
+  "check": "check-race.cjs",
+  "args": [
+   "testWear"
+  ]
+ },
+ {
+  "name": "racer-escapes",
+  "file": "feed.js",
+  "from": "  if (arr[base + k] < 0 || out === base + k) return false;",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testEscape"
+  ]
+ },
+ {
+  "name": "racer-escapes-slot2",
+  "file": "feed.js",
+  "from": " && out !== base + 1 ? 1 : 0;",
+  "to": " ? 1 : 0;",
+  "check": "check-race.cjs",
+  "args": [
+   "testEscape"
+  ]
+ },
+ {
+  "name": "race-survives-new-run",
+  "file": "main.js",
+  "from": "  resetOrc(save && save.orc);\n  resetRace();\n",
+  "to": "  resetOrc(save && save.orc);\n",
+  "check": "check-race.cjs",
+  "args": [
+   "testPause"
+  ]
+ },
+ {
+  "name": "laps-one",
+  "file": "race.js",
+  "from": "RUNLEN[i] >= C.laps * LEN",
+  "to": "RUNLEN[i] >= LEN",
+  "check": "check-race.cjs",
+  "args": [
+   "testWhole"
+  ]
+ }
+]
