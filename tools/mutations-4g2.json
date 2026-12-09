@@ -1,0 +1,182 @@
+[
+ {
+  "name": "hire-ignores-bog",
+  "file": "troll.js",
+  "from": "if (!T.enabled || !trollOpen() || pick < 1 || pick > 3) return false;",
+  "to": "if (!T.enabled || pick < 1 || pick > 3) return false;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "hire-free",
+  "file": "troll.js",
+  "from": "    spendResource(T.priceKind, T.price);\n",
+  "to": "",
+  "check": "check-troll.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "hire-unaffordable",
+  "file": "troll.js",
+  "from": "if (troll.hired || ranch.res[T.priceKind] < T.price) return false;",
+  "to": "if (troll.hired) return false;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "switch-not-saved",
+  "file": "troll.js",
+  "from": "  const d = troll.dirty;\n  troll.dirty = false;\n  return d;",
+  "to": "  troll.dirty = false;\n  return false;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "plots-switch-ignored",
+  "file": "troll.js",
+  "from": "if (troll.on[PLOTS] === 1 && findPlot()) return;",
+  "to": "if (findPlot()) return;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testPlots"
+  ]
+ },
+ {
+  "name": "speed-fast",
+  "file": "troll.js",
+  "from": "walk(dt * T.speed);",
+  "to": "walk(dt * T.speed * 1.5);",
+  "check": "check-troll.cjs",
+  "args": [
+   "testFetch"
+  ]
+ },
+ {
+  "name": "gene-lost",
+  "file": "troll.js",
+  "from": "pushCart(code >> 1, code & 1, posts.takenGene);",
+  "to": "pushCart(code >> 1, code & 1, 0);",
+  "check": "check-troll.cjs",
+  "args": [
+   "testFetch"
+  ]
+ },
+ {
+  "name": "no-minimap-dot",
+  "file": "minimap.js",
+  "from": "  return troll.hired === 1 && (troll.x < YARD_X0",
+  "to": "  return false && (troll.x < YARD_X0",
+  "check": "check-troll.cjs",
+  "args": [
+   "testFetch"
+  ]
+ },
+ {
+  "name": "after-hunger-step",
+  "file": "main.js",
+  "from": "  stepTroll(dt);\n  const actions = stepCrops(dt, player, stepFeed(dt, player, stepHarvester(dt, player, takeActions())));\n",
+  "to": "  const actions = stepCrops(dt, player, stepFeed(dt, player, stepHarvester(dt, player, takeActions())));\n  stepTroll(dt);\n",
+  "check": "check-troll.cjs",
+  "args": [
+   "testFetch"
+  ]
+ },
+ {
+  "name": "plot-before-rattle",
+  "file": "troll.js",
+  "from": "  if (fetchOk && (findPost(RATTLE) || findPost(HUNGRY))) return;\n  if (troll.on[PLOTS] === 1 && findPlot()) return;",
+  "to": "  if (troll.on[PLOTS] === 1 && findPlot()) return;\n  if (fetchOk && (findPost(RATTLE) || findPost(HUNGRY))) return;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testOrder"
+  ]
+ },
+ {
+  "name": "any-post-first",
+  "file": "troll.js",
+  "from": "if (fetchOk && (findPost(RATTLE) || findPost(HUNGRY))) return;",
+  "to": "if (fetchOk && findPost(-1)) return;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testOrder"
+  ]
+ },
+ {
+  "name": "fetch-without-room",
+  "file": "troll.js",
+  "from": "const fetchOk = troll.on[POSTS] === 1 && freeRoom() > 0;",
+  "to": "const fetchOk = troll.on[POSTS] === 1;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testRoom"
+  ]
+ },
+ {
+  "name": "load-ignores-room",
+  "file": "troll.js",
+  "from": "let room = Math.min(T.cart, freeRoom()) - troll.cartN;",
+  "to": "let room = T.cart - troll.cartN;",
+  "check": "check-troll.cjs",
+  "args": [
+   "testRoom"
+  ]
+ },
+ {
+  "name": "pens-only",
+  "file": "troll.js",
+  "from": "if (placeInPen(c, b === 1, g, false)) {",
+  "to": "if (placeInPen(c, b === 1, g, true)) {",
+  "check": "check-troll.cjs",
+  "args": [
+   "testRoom"
+  ]
+ },
+ {
+  "name": "waits-and-works",
+  "file": "troll.js",
+  "from": "    } else unload();\n    return;\n  }",
+  "to": "    } else unload();\n  }",
+  "check": "check-troll.cjs",
+  "args": [
+   "testWait"
+  ]
+ },
+ {
+  "name": "unfit-dropped",
+  "file": "troll.js",
+  "from": "  troll.cartN = w;\n  if (w !== n) {",
+  "to": "  troll.cartN = 0;\n  if (w !== n) {",
+  "check": "check-troll.cjs",
+  "args": [
+   "testWait"
+  ]
+ },
+ {
+  "name": "load-drops-cart",
+  "file": "troll.js",
+  "from": "    pushCart(v, big[i] ? 1 : 0, cleanGene(genes[i]));\n",
+  "to": "",
+  "check": "check-troll.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "unhired-keeps-cart",
+  "file": "troll.js",
+  "from": "const cc = troll.hired && Array.isArray(s.cart) ? s.cart : [];",
+  "to": "const cc = Array.isArray(s.cart) ? s.cart : [];",
+  "check": "check-troll.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]
