@@ -160,7 +160,7 @@ export const CONFIG = Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
     // Save format version; versions 1 to 18 are migrated, unknown versions start fresh (19: batch 4g.3).
-    version: 19,
+    version: 20,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -774,6 +774,35 @@ export const CONFIG = Object.freeze({
     plotStep: 40,
     // Seconds the Company notice card stays up after a purchase.
     noticeTime: 4,
+    // Sonic earmuffs (5a.2, GDD 14 item 153): the gear row's next item once the waders are owned, Horn-Shrapnel line. Placeholder, untuned.
+    earmuffsKind: 2,
+    earmuffsPrice: 60,
+  }),
+
+  sonic: Object.freeze({
+    // Feature switch: sonic farts in Rock-Candy Caverns (batch 5a.2, GDD 14 items 155 and 177 to 188). Off: cavern unicorns use gas jets.
+    enabled: CAVERNS_ON,
+    // Chance a cavern unicorn fires a pulse when it bolts (5a.2 assumption).
+    boltChance: 0.5,
+    // Tell before every pulse: the unicorn shakes and a ring closes in on it (GDD 14 item 155: 0.5 s; owner rule: at least 0.4 s).
+    tell: 0.5,
+    // Pulse speed, metres per second, and the farthest it runs, metres (walls bounce it, the path still counts).
+    speed: 14,
+    range: 40,
+    // A pulse hits the player within this distance of its centre.
+    hit: 0.8,
+    // Pulse body radius against crystal walls (it bounces off them).
+    body: 0.2,
+    // Pulses at once (fixed pool, oldest never reused: a pulse past the pool is not fired).
+    pool: 8,
+    // Longest move between wall tests, metres (no tunnelling through a 1.2 m wall).
+    substep: 0.4,
+    // Drawn ring: radius while flying (the hit area), and the tell ring's start and end radius.
+    ringFly: 0.8,
+    ringTellFrom: 1.6,
+    ringTellTo: 0.5,
+    // Shake of a unicorn during its tell, metres.
+    shake: 0.08,
   }),
 
   bounty: Object.freeze({
@@ -1048,6 +1077,9 @@ export const CONFIG = Object.freeze({
     chamberWall: '#9f86d6',
     // Crystal chamber roofs (hidden while the player stands inside, the cutaway).
     chamberRoof: '#6f5c9c',
+    // Sonic pulse ring and its tell ring (5a.2).
+    sonic: '#7fe8ff',
+    sonicTell: '#ffffff',
     // Barn walls.
     barn: '#c4473a',
     // Barn roof.
@@ -1343,6 +1375,9 @@ export const CONFIG = Object.freeze({
     noticePen: 'More pens, more friends!\nEvery one a future steak.',
     noticeBelt: 'Twice the riders, half the waiting!\nOur harvester loves a crowd.',
     noticePlot: 'More soil, more sugar!\nA well-fed herd pops bigger.',
+    // Counter gear row after the waders (5a.2) and its Company notice (GDD 14 item 153).
+    earmuffs: 'Earmuffs',
+    noticeEarmuffs: 'Hear no fart, fear no fart!\nDeep stock, deep profits.',
     // Goblin shed panel (4e): head with the tier added, hire, tier up, snack (a Gobstopper Gourd).
     goblin: 'Goblin',
     hire: 'Hire',

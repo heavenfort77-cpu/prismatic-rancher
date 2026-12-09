@@ -18,7 +18,7 @@ import { harv, trySend, nearestDebris, IDLE, TAP } from './harvester.js';
 import { hunt } from './hunt.js';
 import { groundNets } from './nets.js';
 import { pool, FREE, TANGLED, FLEE } from './unicorns.js';
-import { buy, maxed, WADERS, PEN, BELT, PLOT } from './shop.js';
+import { buy, maxed, shop, WADERS, PEN, BELT, PLOT } from './shop.js';
 import { bounty, handIn, canHandIn, SLOTS } from './bounty.js';
 import { feed, feedUnit, wantsFeed } from './feed.js';
 import { crops, ripe, plotPick } from './crops.js';
@@ -379,7 +379,8 @@ function yard(pl, dt) {
   if (nearestDebris(pl.x, pl.z, tmpD)) steer(pl, tmpD.x, tmpD.z, true);
   else if (horns) trimHorns(pl);
   else steer(pl, 14, 8, false);
-  tryBuy(WADERS);
+  // Waders only: the econ bot stays out of the caverns, so it never buys the earmuffs (5a.2).
+  if (!shop.waders) tryBuy(WADERS);
   tryBuy(PEN);
   tryBuy(BELT);
   if (E.unfed) tryBuy(PLOT);

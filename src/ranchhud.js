@@ -64,7 +64,7 @@ const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
 const BAR_LABEL = ['breedLabel', 'tapLabel', 'trimLabel'];
 const ITEM_KEYS = ['waders', 'morePen', 'belt', 'morePlot'];
-const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot'];
+const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
 const postPings = [];
 const PX = [];
@@ -393,7 +393,7 @@ function drawShopPanel() {
     sw.classList.remove('is-big');
     sw.style.setProperty('--c', CONFIG.colors.debrisPay[priceKind(k)]);
     setText(sw, m ? '' : String(price(k)));
-    setText(el.harvest[k], t(m ? (k === 0 ? 'owned' : 'maxed') : ITEM_KEYS[k]));
+    setText(el.harvest[k], t(m ? (k === 0 ? 'owned' : 'maxed') : k === 0 && shop.waders ? 'earmuffs' : ITEM_KEYS[k]));
     el.harvest[k].classList.toggle('is-off', m || !affordable(k));
   }
 }

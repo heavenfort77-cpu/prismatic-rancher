@@ -433,6 +433,46 @@ function collideWalls(body, r, s) {
   }
 }
 
+// A sonic pulse (5a.2) against the crystal walls of its chunk: p holds x, z and the unit
+// direction dx, dz; r is its body radius. On a hit the direction is mirrored off the face it
+// met (a long face flips the normal part, an end cap the long part) and p is put back outside.
+// True on a bounce. A chamber's walls lie wholly inside its chunk, so one slot is enough.
+// HOT
+export function bounceWalls(p, r) {
+  const s = slotOf.get(keyOf(Math.floor(p.x / S), Math.floor(p.z / S)));
+  if (s === undefined || wallCount[s] === 0) return false;
+  const base = s * MAXW * WF;
+  for (let k = 0; k < wallCount[s]; k++) {
+    const i = base + k * WF;
+    const tx = walls[i + 2];
+    const tz = walls[i + 3];
+    const ox = p.x - walls[i];
+    const oz = p.z - walls[i + 1];
+    const u = ox * tx + oz * tz;
+    const v = ox * tz - oz * tx;
+    const pu = walls[i + 4] + r - Math.abs(u);
+    const pv = walls[i + 5] + r - Math.abs(v);
+    if (pu <= 0 || pv <= 0) continue;
+    let du = p.dx * tx + p.dz * tz;
+    let dv = p.dx * tz - p.dz * tx;
+    let nu = u;
+    let nv = v;
+    if (pv <= pu) {
+      dv = -dv;
+      nv = Math.sign(v || dv || 1) * (walls[i + 5] + r);
+    } else {
+      du = -du;
+      nu = Math.sign(u || du || 1) * (walls[i + 4] + r);
+    }
+    p.dx = du * tx + dv * tz;
+    p.dz = du * tz - dv * tx;
+    p.x = walls[i] + nu * tx + nv * tz;
+    p.z = walls[i + 1] + nu * tz - nv * tx;
+    return true;
+  }
+  return false;
+}
+
 // HOT
 function collideBarn(body, r) {
   const hw = CONFIG.barn.width / 2;

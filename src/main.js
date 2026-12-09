@@ -14,6 +14,7 @@
 // hunt.js      hunt, resetHunt(), huntSave(), stepHunt() HOT, applyGas() HOT, deliverAtBarn(), refillAtPost(), makeCart(), drawCart() HOT, checkInvariants()
 // clamps.js    makeClamps(), resetClamps(), placeClamp() HOT, stepClamps() HOT, takeClampsPicked(), recallClamps(), clampCounts(), drawClamps() HOT
 // bait.js      makeBait(), clearBait(), dropBait() HOT, throwBait() HOT, stepBait() HOT, baitedAt() HOT, boostColor() HOT, baitCounts(), drawBait() HOT
+// sonic.js     makeSonic(), resetSonic(), askSonic() HOT, stepSonic() HOT, drawSonic() HOT, checkSonic() (5a.2 sonic pulses)
 // gas.js       makeGas(), resetGas(), stepGas() HOT, pickEffect() HOT, forceJet() (test), drawGas() HOT, jet
 // posts.js     posts, makePosts(), resetPosts(), postsSave(), putInPost(), takeFromPost(), takePostsDirty(), drawPosts() HOT,
 //              checkPosts(), heldAt() HOT, postIndexAt() HOT, atPost() HOT, nearPost() HOT, collidePosts() HOT
@@ -71,6 +72,7 @@ import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, refillA
 import { makeClamps, resetClamps, placeClamp, stepClamps, drawClamps, clampCounts } from './clamps.js';
 import { makeBait, clearBait, stepBait, drawBait, baitCounts } from './bait.js';
 import { jet, makeGas, resetGas, stepGas, drawGas, forceJet, pickEffect } from './gas.js';
+import { makeSonic, resetSonic, stepSonic, drawSonic, checkSonic, sonicInfo, firePulseForTest } from './sonic.js';
 import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPosts, checkPosts } from './posts.js';
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
@@ -82,7 +84,7 @@ import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShop
 import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, breedInfo, rollFoalsForTest } from './breed.js';
 import { crops, makeCrops, resetCrops, cropsSave, stepCrops, plotPick, drawCrops, takeCropsDirty, checkCrops, cropsInfo, breakCropsForTest } from './crops.js';
 import { chamberAt } from './caverns.js';
-import { rollSpawnsForTest, bigChanceIn, fleeIn, pool as unicornPool } from './unicorns.js';
+import { rollSpawnsForTest, bigChanceIn, fleeIn, pool as unicornPool, setBoltChanceForTest } from './unicorns.js';
 import { makeKettle, resetKettle, kettleSave, atKettle, stepKettle, kettlePick, checkKettle, kettleInfo, breakKettleForTest } from './kettle.js';
 import { makeMachine, resetMachine, machineSave, atWorkshop, machinePick, stepMachine, takeMachineDirty, checkMachine, machineInfo, breakMachineForTest } from './machine.js';
 import { makeTroll, resetTroll, trollSave, atDen, trollPick, stepTroll, drawTroll, takeTrollDirty, checkTroll, trollInfo, breakTrollForTest } from './troll.js';
@@ -147,6 +149,7 @@ function startRun(x, z, save) {
   resetClamps();
   clearBait();
   resetGas();
+  resetSonic();
   clearTrails();
   resetHunt(save);
   resetShop(save && save.shop);
@@ -284,6 +287,7 @@ function stepPlay(dt) {
   stepNets(dt, player);
   stepBait(dt);
   stepUnicorns(dt, player);
+  stepSonic(dt, player);
   stepClamps(player);
   stepBarn();
   // The cutaway after every player move of the step (walk, launch, faint): 5a.1.
@@ -300,6 +304,7 @@ function checkAll() {
   checkWorld(violations, player, unicornPool);
   checkFeed(violations);
   checkShop(violations);
+  checkSonic(violations);
   checkBounty(violations);
   checkBreed(violations);
   checkSustain(violations);
@@ -403,6 +408,7 @@ function drawPlay(alpha, rawMs, now) {
   drawClamps();
   drawBait(alpha);
   drawGas();
+  drawSonic();
   drawRanch(breed.holdColor);
   drawSustain(alpha);
   drawWorker(alpha);
@@ -512,6 +518,7 @@ function buildScene() {
   makeClamps(world3, mats, geos);
   makeBait(world3, mats, geos);
   makeGas(world3, mats, geos);
+  makeSonic(world3, mats, geos);
   makePosts(world3, mats, geos);
   makeCart(world3, mats, geos);
   makeYard(world3, mats, geos);
@@ -708,6 +715,9 @@ function ranchHooks() {
     cropNames: () => CONFIG.text.cropNames.slice(),
     chambers: () => chamberInfo(),
     breakRoof: breakRoofForTest,
+    sonic: sonicInfo,
+    firePulse: firePulseForTest,
+    boltChance: setBoltChanceForTest,
     chamberAt: (cx, cz) => { const o = {}; return chamberAt(cx, cz, o) ? o : null; },
     ringStats: (x, z) => ({ ring: ringAt(x, z), big: bigChanceIn(ringAt(x, z)), flee: fleeIn(ringAt(x, z)) }),
     postSpots: () => { const out = []; for (let i = 0; i < CONFIG.posts.list.length; i += 2) out.push({ x: CONFIG.posts.list[i], z: CONFIG.posts.list[i + 1] }); return out; },
@@ -735,7 +745,7 @@ function ranchHooks() {
     rates: unicornRates,
     propHits,
     feed: feedInfo,
-    shop: () => ({ waders: shop.waders, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
+    shop: () => ({ waders: shop.waders, earmuffs: shop.earmuffs, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
     mudPools,
     bounty: bountyInfo,
     econ: econInfo,

@@ -11,6 +11,8 @@ import { hunt, applyGas } from './hunt.js';
 import { settings } from './save.js';
 import { markEvent } from './perf.js';
 import { hasTrait, FIZZ } from './genes.js';
+import { RING_CAVERNS } from './world.js';
+import { askSonic, TIE } from './sonic.js';
 
 const G = CONFIG.gas;
 export const LAUNCH = 0;
@@ -71,7 +73,9 @@ export function stepGas(dt, pl) {
   if (u.jetIn > 0) return;
   // Fizz (3c): jets come sooner (gaps times CONFIG.breed.fizzJet).
   u.jetIn = (G.againMin + Math.random() * (G.againMax - G.againMin)) * (hasTrait(u.gene, FIZZ) ? CONFIG.breed.fizzJet : 1);
-  startJet(u, pl);
+  // In the caverns the tie's jet is a sonic pulse aimed where the player stands (5a.2).
+  if (CONFIG.sonic.enabled && u.ring === RING_CAVERNS) askSonic(t, TIE, pl.x, pl.z);
+  else startJet(u, pl);
 }
 
 // HOT

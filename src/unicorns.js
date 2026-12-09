@@ -14,6 +14,14 @@ import { pushOutOfYard } from './yard.js';
 import { hasTrait, rollWildGene, traitsOf, countBits, HEAT, HUSH, SWIRL, FIZZ } from './genes.js';
 
 const U = CONFIG.unicorn;
+const SON = CONFIG.sonic;
+// Chance a cavern bolt fires a pulse; only the test hook changes it (to prove the bolt path).
+let boltChance = SON.boltChance;
+
+// Test hook only: the bolt pulse chance (no argument: back to CONFIG).
+export function setBoltChanceForTest(v) {
+  boltChance = v === undefined ? SON.boltChance : v;
+}
 const A = CONFIG.aware;
 const NET = CONFIG.net;
 const RAR = CONFIG.rarity;
@@ -53,7 +61,7 @@ let lives = 0;
 // Debug flag ?nounicorns: no natural spawns, for the heap control ladder only.
 const spawnsOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nounicorns');
 // Bolts that came without a full tell (fairness rule: at least 0.4 s); must stay 0.
-export const fairness = { badBolts: 0, badJets: 0, badPops: 0 };
+export const fairness = { badBolts: 0, badJets: 0, badPops: 0, badSonic: 0 };
 // The player's last position, for the rocket's direction (set every step).
 let plX = 0;
 let plZ = 0;
@@ -66,7 +74,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function makeUnicorn(i) {
   return { i, state: FREE, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, want: 0, color: 0, big: false, gene: 0, ring: 0,
     timer: 0, wary: 0, window: 0, windowMax: 0, meter: 0, netHits: 0, trailAcc: 0, tellTime: 0,
-    life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0, bloat: FLAT, cork: 0, shakeTime: 0, flyX: 0, flyZ: 0, esc: 0 };
+    life: 0, bait: -1, baitKind: 0, baitLife: 0, jetIn: 0, bloat: FLAT, cork: 0, shakeTime: 0, flyX: 0, flyZ: 0, esc: 0, sonic: 0, sonicAsk: 0 };
 }
 
 // Clears every field a previous life could leave behind.
@@ -91,6 +99,8 @@ function resetFields(u) {
   u.shakeTime = 0;
   u.flyX = u.flyZ = 0;
   u.esc = 0;
+  u.sonic = 0;
+  u.sonicAsk = 0;
 }
 
 function instanced(scene, geo, mat) {
@@ -123,6 +133,7 @@ export function resetUnicorns() {
   for (const u of pool) resetFields(u);
   spawnTimer = 0;
   fairness.badBolts = 0;
+  fairness.badSonic = 0;
   fairness.badJets = 0;
   fairness.badPops = 0;
 }
@@ -291,6 +302,8 @@ function startFlee(u) {
   if (u.tellTime < Math.min(0.4, A.tell) - 1e-6) fairness.badBolts++;
   u.state = FLEE;
   u.timer = U.fleeTime;
+  // A cavern unicorn may fire a sonic pulse as it bolts (5a.2); sonic.js picks the ask up.
+  if (SON.enabled && u.ring === RING_CAVERNS && Math.random() < boltChance) u.sonicAsk = 1;
 }
 
 // HOT
@@ -680,7 +693,7 @@ export function drawUnicorns(alpha) {
     tmpQ.setFromAxisAngle(UP, u.prevHeading + dh * alpha);
     // 4b: bloated is wider; the pop tell shakes it; the rocket arcs up.
     const w = u.bloat === FLAT ? s : s * TT.bloatWidth;
-    const sx = u.bloat === CORKED && u.cork <= TT.warnTime ? Math.sin(u.cork * 40) * TT.shake : 0;
+    const sx = (u.bloat === CORKED && u.cork <= TT.warnTime ? Math.sin(u.cork * 40) * TT.shake : 0) + (u.sonic > 0 ? Math.sin(u.sonic * 60) * SON.shake : 0);
     const y = u.state === ROCKET ? Math.sin(Math.PI * (1 - u.timer / TT.rocketTime)) * TT.rocketLift : 0;
     bodies.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, y, z), tmpQ, tmpS.set(w, s, w)));
     // The tell box shows the "!" while alert, and as a small brass cork while corked.
@@ -733,5 +746,5 @@ export function unicornRates(i) {
 }
 
 export function unicornInfo() {
-  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, gene: u.gene, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn, bloat: u.bloat, cork: u.cork, shakeTime: u.shakeTime }));
+  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, gene: u.gene, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn, bloat: u.bloat, cork: u.cork, shakeTime: u.shakeTime, sonic: u.sonic }));
 }
