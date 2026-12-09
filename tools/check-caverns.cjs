@@ -302,7 +302,7 @@ async function testSave() {
   const s = await state();
   check('a save in the caverns loads in place (not pulled back to 320)', Math.abs(s.x - 30) < 0.5 && Math.abs(s.z - 420) < 0.5 && s.ring === 2, s.x.toFixed(1) + ',' + s.z.toFixed(1));
   const saved = await ev(() => { window.__game.continueRun(); return JSON.parse(localStorage.getItem('prismatic-rancher.save')); });
-  check('save version unchanged (no format change in 5a.1)', saved.v === SAVE_V && SAVE_V === 19, String(saved.v));
+  check('a save in the caverns writes the current version', saved.v === SAVE_V, String(saved.v));
 }
 
 (async () => {
