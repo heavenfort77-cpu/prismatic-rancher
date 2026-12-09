@@ -1,6 +1,6 @@
 # Prismatic Rancher: Guts & Glitter — Game Design Document
 
-Version 1.16, 2026-12-09 (batch 4f built: away progress; stated assumptions 112 to 118 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
+Version 1.17, 2026-12-09 (batch 4g.1 built: the machine worker; stated assumptions 119 to 126 in section 14). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (private).
 
 ## 1. Pitch and tone
@@ -64,7 +64,7 @@ Not bait (owner: not all crops are bait): Cotton Candy Grass (everyday pen feed)
 
 ## 8. Economy
 - Upgrade shop (owner 2026-12-07): a counter in the barn run by a cocolito, a chocolate truffle shopkeeper in a pink paper cup who speaks only in the Company notice voice. Approved 2026-12-07 (`art/chibi-folk/chibi_cocolito.py`, 8 directions).
-- The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, goblin and troll workers, pens, plots), Horn-Shrapnel (gear, capture tools, the orc worker); the machine worker is on the Fuel line (owner 2026-12-09).
+- The three harvest resources are the only currency, one upgrade line each: Liquid Rainbow Fuel (cart, harvester), Sparkle-Steaks (bait, goblin and troll workers, pens, plots), Horn-Shrapnel (gear, capture tools, the orc worker); the machine worker is on the Fuel line (owner 2026-12-09; built 4g.1).
 - One kill, two sustain (ADR 0004): fuel and shrapnel come from live unicorns; steaks only from a harvest.
 - Bounties pay resources for wild-caught unicorns, often with set traits or colours.
 
@@ -102,7 +102,7 @@ Box-and-shape art (the approved sprite only where it proves something), all sett
    - 4d candy kettle built 2026-12-09 (owner "go"; design note stated in chat, not waited on); stated assumptions items 90 to 99. The kettle worker (item 9) is the machine (4g).
    - 4e goblin janitor built 2026-12-09 (owner "update and go" on the worker plan); stated assumptions items 100 to 111.
    - 4f away progress built 2026-12-09 (owner "go on"; design note stated in chat, not waited on); stated assumptions items 112 to 118.
-   - 4g, after 4f: the machine (tap pump, kettle stirrer), the troll (plots, posts) and the orc (post feeding, wild patches, escapees); item 100.
+   - 4g, after 4f: the machine (tap pump, kettle stirrer), the troll (plots, posts) and the orc (post feeding, wild patches, escapees); item 100. Split (stated 2026-12-09, one scope per batch): 4g.1 machine, 4g.2 troll, 4g.3 orc. 4g.1 built 2026-12-09 (owner "go"); stated assumptions items 119 to 126.
 5. Outer rings: caverns (cutaway, ricochet), Flatulon (crater stamps, Elder harness and rodeo), trait book, Elder ending, guided first trip.
 
 ## 13. Deferred
@@ -241,3 +241,11 @@ Art for the other unicorn types, the player and the props (after the loop is app
 116. (4f, stated) No save format change: every save since batch 1 carries its timestamp (ADR 0002). A save without one gets no away progress.
 117. (4f, stated) Economy with a full cap: away gains are bounded by the stores (a tap tank holds 10 drips, one horn per unicorn, foals up to the free slots and one held per pen, one ripe crop per plot, every wild patch ripe), so 8 h away is worth about one well-timed barn visit; measured: 8 h away on a full 6-pen ranch (2 breed, 2 tap, 2 trim pens, 2 grass plots sown) gave 2 foals (held), 20 Rainbow Fuel in the tanks, 4 grown horns and 2 ripe plots. The econ bot plays without breaks, so `econ-run` does not cover it.
 118. (4f, stated) Feature switch `CONFIG.away.enabled`.
+119. (4g.1, stated 2026-12-09) The bog counts as open once the waders are owned (item 4: workers past the janitor unlock after the bog; there is no other bog unlock yet). Before that the workshop rows read Locked.
+120. (4g.1, stated) Workshop: a box east of the goblin shed (x 17.5, z 6; placeholder). Stand at it (within 1.8): row 1 the tap pump, row 2 the kettle stirrer, each with a Rainbow Fuel price swatch and its name to buy (key 1, key 2), then its switch (Pump on / Pump off, Stirrer on / Stirrer off). A part is on when bought. A purchase shows a Company notice card for 4 s (new lines, tone brief voice): pump "Tanks that empty themselves! / Your herd never stops giving."; stirrer "It never stops stirring! / Hand-mixing is for hobbyists."
+121. (4g.1, stated) Prices, placeholders: tap pump 120 Rainbow Fuel, kettle stirrer 150 (Fuel piles up unspent, item 89). The workers line in section 8: the machine is the Fuel line's worker.
+122. (4g.1, stated) Tap pump, while on: any tap tank that reaches its cap (10) is emptied at once into Rainbow Fuel, less 1 Fuel the pump keeps to run. A tank not yet full is left for the player to collect (no fee).
+123. (4g.1, stated) Kettle stirrer, while on: every 30 s of play it mixes one average batch of the kettle's chosen recipe (2 portions; one sweet and the spice used) for 1 Fuel, only into an empty bag or a bag of the same recipe (it never tips the player's bait). It waits while the kettle panel is open, while the bag is full, while the sweet or spice is not held and while there is no Fuel.
+124. (4g.1, stated) The machine counts play time only: frozen while away (item 114), so a full tank waits and the pump empties it on return.
+125. (4g.1, stated) Placeholder look: the workshop is one box (one draw call); no pump or stirrer mesh until the art pass.
+126. (4g.1, stated) Save v17: parts owned and on, the stirrer's clock. v16 migrates with no machine. A part not owned is never on. Feature switch `CONFIG.machine.enabled`. The econ bot does not buy it: prices untuned.
