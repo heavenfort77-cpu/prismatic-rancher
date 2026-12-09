@@ -18,7 +18,7 @@ const COLOR_OF = new Int8Array(CONFIG.crops.kind.length).fill(-1);
 const TRAIT_OF = new Int8Array(CONFIG.crops.kind.length).fill(-1);
 K.sweets.forEach((c, i) => { COLOR_OF[c] = K.sweetColor[i]; });
 K.spices.forEach((c, i) => { TRAIT_OF[c] = K.spiceTrait[i]; });
-export const kettle = { version: 0, sweet: -1, spice: -1, sweepT: 0, mark: 0, sweeping: false, mixes: 0, hits: 0, swaps: 0 };
+export const kettle = { version: 0, sweet: -1, spice: -1, sweepT: 0, mark: 0, sweeping: false, mixes: 0, hits: 0, swaps: 0, stirs: 0 };
 
 export function makeKettle(scene, mats) {
   if (!K.enabled) return;
@@ -42,7 +42,7 @@ export function resetKettle(save) {
   kettle.spice = K.spices.includes(s.spice) ? s.spice : -1;
   kettle.sweepT = kettle.mark = 0;
   kettle.sweeping = false;
-  kettle.mixes = kettle.hits = kettle.swaps = 0;
+  kettle.mixes = kettle.hits = kettle.swaps = kettle.stirs = 0;
   kettle.version++;
 }
 
@@ -148,7 +148,25 @@ function cycle(list, key, allowNone) {
 // recipe keeps the weaker grade).
 function mix() {
   if (!canMix()) return false;
-  const grade = kettle.mark >= K.zoneFrom && kettle.mark <= K.zoneTo ? 2 : 1;
+  applyMix(kettle.mark >= K.zoneFrom && kettle.mark <= K.zoneTo ? 2 : 1);
+  kettle.sweepT = kettle.mark = 0;
+  kettle.version++;
+  return true;
+}
+
+// 4g.1: the machine's kettle stirrer mixes one average batch of the chosen recipe, only into an
+// empty bag or a bag of the same recipe (it never tips the player's bait). False when it cannot.
+export function stirMix() {
+  if (!canMix() || (hunt.bait > 0 && !sameRecipe())) return false;
+  applyMix(1);
+  kettle.stirs++;
+  kettle.version++;
+  return true;
+}
+
+// One mix of the chosen recipe at grade (2 strong, 1 average): the sweet and spice used, the
+// portions added (the weaker grade on the same recipe, else the bag tipped first).
+function applyMix(grade) {
   const same = sameRecipe() && hunt.bait > 0;
   if (!same && hunt.bait > 0) kettle.swaps++;
   hunt.baitGrade = same ? Math.min(hunt.baitGrade, grade) : grade;
@@ -162,10 +180,7 @@ function mix() {
   hunt.cartVersion++;
   kettle.mixes++;
   if (grade === 2) kettle.hits++;
-  kettle.sweepT = kettle.mark = 0;
-  kettle.version++;
   markEvent('mix');
-  return true;
 }
 
 // Always-true kettle rules, checked every step in test runs. Allocates only on a failure.
@@ -182,5 +197,5 @@ export function breakKettleForTest() {
 
 // Test hook snapshot (read-only; allocates).
 export function kettleInfo() {
-  return { sweet: kettle.sweet, spice: kettle.spice, mark: kettle.mark, sweeping: kettle.sweeping, mixes: kettle.mixes, hits: kettle.hits, swaps: kettle.swaps, bait: hunt.bait, color: hunt.baitColor, trait: hunt.baitTrait, grade: hunt.baitGrade };
+  return { sweet: kettle.sweet, spice: kettle.spice, mark: kettle.mark, sweeping: kettle.sweeping, mixes: kettle.mixes, hits: kettle.hits, swaps: kettle.swaps, stirs: kettle.stirs, bait: hunt.bait, color: hunt.baitColor, trait: hunt.baitTrait, grade: hunt.baitGrade };
 }

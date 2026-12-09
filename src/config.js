@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 15 are migrated, unknown versions start fresh (16: batch 4e).
-    version: 16,
+    // Save format version; versions 1 to 16 are migrated, unknown versions start fresh (17: batch 4g.1).
+    version: 17,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -389,6 +389,28 @@ export const CONFIG = Object.freeze({
     cardAfter: 60,
     // Seconds the welcome-back card stays up.
     cardTime: 5,
+  }),
+
+  machine: Object.freeze({
+    // Feature switch: the machine worker (batch 4g.1; GDD 14 items 119 to 126). Opens once the waders are owned (the bog).
+    enabled: true,
+    // Workshop position, x (east of the goblin shed; placeholder box until the art pass).
+    x: 17.5,
+    // Workshop position, z.
+    z: 6,
+    // The workshop panel opens within this distance.
+    radius: 1.8,
+    // Workshop box size: width, height, depth.
+    size: Object.freeze([1.8, 1.4, 1.2]),
+    // Prices in Rainbow Fuel, per part: tap pump, kettle stirrer (placeholders; Fuel piles up unspent, GDD 14 item 89).
+    prices: Object.freeze([120, 150]),
+    // Fuel the tap pump keeps to run, per full tank it empties.
+    pumpFee: 1,
+    // Play seconds between the stirrer's batches, and the Fuel each batch costs.
+    stirEvery: 30,
+    stirFee: 1,
+    // Seconds the Company notice card stays up after a purchase.
+    noticeTime: 4,
   }),
 
   worker: Object.freeze({
@@ -970,6 +992,8 @@ export const CONFIG = Object.freeze({
     kettle: '#b07cc6',
     // Goblin shed box (4e placeholder until the art pass).
     shed: '#8a6a4a',
+    // Machine workshop box (4g.1 placeholder until the art pass).
+    workshop: '#7d8a99',
     // The bounty board box (3b.3).
     board: '#b98a52',
     // Feed bin, hungry marker and rattling marker (3b.1).
@@ -1186,6 +1210,18 @@ export const CONFIG = Object.freeze({
     // Company notice cards (4e, tone brief voice): hire and tier up.
     noticeGoblin: 'A janitor for every ranch!\nHe works for gourds and asks no questions.',
     noticeGoblinTier: 'Bigger brush, longer teeth!\nThe Company rewards loyal staff.',
+    // Workshop panel (4g.1): head, parts, on/off states, locked before the bog.
+    workshop: 'Workshop',
+    tapPump: 'Tap pump',
+    stirrer: 'Stirrer',
+    pumpOn: 'Pump on',
+    pumpOff: 'Pump off',
+    stirrerOn: 'Stirrer on',
+    stirrerOff: 'Stirrer off',
+    locked: 'Locked',
+    // Company notice cards (4g.1, tone brief voice): tap pump and kettle stirrer bought.
+    noticePump: 'Tanks that empty themselves!\nYour herd never stops giving.',
+    noticeStirrer: 'It never stops stirring!\nHand-mixing is for hobbyists.',
     // Welcome-back card (4f, Company notice voice): the line, then each gain ({n} is the count).
     noticeAway: 'The ranch kept busy while you were out!',
     awayFoals: '{n} foals',

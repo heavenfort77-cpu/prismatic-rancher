@@ -5,9 +5,10 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, PLOT0 } from './ranch.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
 import { away } from './away.js';
+import { machine, machineOpen, PUMP, STIRRER } from './machine.js';
 import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
@@ -35,6 +36,11 @@ const PLOT_HEAD = [];
 const GOBLIN_HEAD = [];
 const GOBLIN_NOTICE = ['noticeGoblin', 'noticeGoblinTier'];
 const GOURD = CONFIG.treats.gourd;
+// Workshop rows (4g.1): part name, on and off labels, notice per part.
+const PART_KEYS = ['tapPump', 'stirrer'];
+const PART_ON = ['pumpOn', 'stirrerOn'];
+const PART_OFF = ['pumpOff', 'stirrerOff'];
+const MACHINE_NOTICE = ['noticePump', 'noticeStirrer'];
 const COUNT_TEXT = [];
 const COUNT_MAX = 999;
 const CROP_NAMES = CONFIG.text.cropNames;
@@ -44,7 +50,7 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -125,7 +131,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -161,11 +167,13 @@ function drawRanchHud() {
   shown.kettle = kettle.version;
   shown.worker = worker.version;
   shown.away = away.version;
+  shown.machine = machine.version;
   shown.feedV = feed.version;
   shown.bar = -1;
-  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || away.notice);
+  show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || away.notice);
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
   else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));
+  else if (machine.notice >= 0) setText(el.notice, t(MACHINE_NOTICE[machine.notice]));
   else if (bounty.notice) setText(el.notice, t('noticeBounty'));
   else if (away.notice) setText(el.notice, away.text);
   setText(el.fuel, String(ranch.res[FUEL]));
@@ -189,6 +197,7 @@ function drawRanchHud() {
   if (ranch.open >= PLOT0) drawPlotPanel(ranch.open - PLOT0);
   else if (ranch.open === KETTLE) drawKettlePanel();
   else if (ranch.open === WORKER) drawWorkerPanel();
+  else if (ranch.open === MACHINE) drawMachinePanel();
   else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -275,6 +284,25 @@ function drawWorkerPanel() {
   setText(g, COUNT_TEXT[Math.min(COUNT_MAX + 1, crops.store[GOURD])]);
   setText(el.harvest[1], t('snack'));
   el.harvest[1].classList.toggle('is-off', !canSnack());
+  setText(el.fade, '');
+}
+
+// The workshop (4g.1): per part a Rainbow Fuel price swatch (empty once bought) and the part to
+// buy, or its on/off switch; every row Locked (greyed) until the bog is open (waders owned).
+// HOT
+function drawMachinePanel() {
+  setText(el.head, t('workshop'));
+  const open = machineOpen();
+  for (let k = PUMP; k <= STIRRER; k++) {
+    const owned = machine.owned[k] === 1;
+    const sw = el.swatches[k];
+    sw.classList.remove('is-big', 'is-ending', 'is-bred');
+    sw.classList.toggle('is-empty', owned || !open);
+    sw.style.setProperty('--c', CONFIG.colors.debrisPay[FUEL]);
+    setText(sw, owned || !open ? '' : String(CONFIG.machine.prices[k]));
+    setText(el.harvest[k], t(!open ? 'locked' : !owned ? PART_KEYS[k] : machine.on[k] ? PART_ON[k] : PART_OFF[k]));
+    el.harvest[k].classList.toggle('is-off', !open || (!owned && ranch.res[FUEL] < CONFIG.machine.prices[k]));
+  }
   setText(el.fade, '');
 }
 

@@ -40,8 +40,8 @@ export const sustain = {
   sweepPen: -1, sweepT: 0, mark: 0,
   // Horns grown, hand trims, trims in the sweet zone, the last trim's pay and slot (test hook).
   grown: 0, trims: 0, hits: 0, lastPay: 0, lastSlot: -1,
-  // 4e: horns the goblin trimmed (plain pay).
-  workerTrims: 0,
+  // 4e: horns the goblin trimmed (plain pay). 4g.1: tanks the tap pump emptied.
+  workerTrims: 0, pumped: 0,
   // Seconds left of each slot's hop (the placeholder trim gag).
   hop: new Float32Array(PS),
   // Bumped when the grown horns change (the horn mesh redraws only then or while hopping).
@@ -119,7 +119,7 @@ export function resetSustain(save) {
     if (ok && ranch.mode[p] === TRIM) oldBin += Math.max(0, Math.min(S.oldBinCap, Math.floor(n)));
     sustain.lastMode[p] = ranch.mode[p];
   }
-  sustain.made = sustain.collected = sustain.grown = sustain.trims = sustain.workerTrims = sustain.hits = sustain.lastPay = 0;
+  sustain.made = sustain.collected = sustain.grown = sustain.trims = sustain.workerTrims = sustain.pumped = sustain.hits = sustain.lastPay = 0;
   sustain.lastSlot = sustain.sweepPen = -1;
   sustain.sweepT = sustain.mark = 0;
   sustain.dirty = false;
@@ -436,6 +436,25 @@ function bankStore(p, m) {
   sustain.version++;
 }
 
+// 4g.1: the machine's tap pump empties every full tap tank, keeping `fee` Fuel to run (the rest
+// is banked). Returns the Fuel the pump kept.
+export function pumpFullTanks(fee) {
+  if (!S.enabled) return 0;
+  let kept = 0;
+  for (let p = 0; p < ranch.pens; p++) {
+    if (ranch.mode[p] !== TAP || sustain.store[p] < S.tapCap) continue;
+    const n = sustain.store[p];
+    sustain.store[p] = 0;
+    sustain.collected += n - fee;
+    sustain.pumped++;
+    bankResource(FUEL, n - fee);
+    kept += fee;
+    sustain.dirty = true;
+    sustain.version++;
+  }
+  return kept;
+}
+
 // A trim pen switched to another mode banks its grown horns at the plain amount (as 4a banked
 // the bin).
 function bankHorns(p) {
@@ -500,7 +519,7 @@ export function sustainInfo() {
   for (let i = 0; i < PS; i++) if (sustain.hop[i] > 0) hops++;
   return {
     clock: Array.from(sustain.clock), store: Array.from(sustain.store), horn: Array.from(sustain.horn), made: sustain.made, collected: sustain.collected,
-    grown: sustain.grown, trims: sustain.trims, workerTrims: sustain.workerTrims, hits: sustain.hits, lastPay: sustain.lastPay, lastSlot: sustain.lastSlot,
+    grown: sustain.grown, trims: sustain.trims, workerTrims: sustain.workerTrims, pumped: sustain.pumped, hits: sustain.hits, lastPay: sustain.lastPay, lastSlot: sustain.lastSlot,
     sweepPen: sustain.sweepPen, mark: sustain.mark, chips, hops, meshVisible: !!(horns && horns.visible),
   };
 }

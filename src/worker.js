@@ -44,13 +44,15 @@ export const worker = {
   x: W.homeX, z: W.homeZ, px: W.homeX, pz: W.homeZ,
   state: IDLE, job: NONE, pen: -1, slot: -1, atBin: false, workT: 0, pickT: 0,
   // Chores done, by kind, and snacks eaten (test hook and econ lines).
-  chores: 0, feeds: 0, trims: 0, pumpkins: 0, treats: 0, snacks: 0,
+  chores: 0, feeds: 0, trims: 0, pumpkins: 0, treats: 0, snacks: 0, walks: 0,
   // Seconds each pen slot has held its grown horn (trims wait trimWait).
   hornAge: new Float32Array(PS),
 };
-// Waypoints of the current walk (at most 3: up to the lane, along it, down to the spot).
-const wpX = new Float32Array(3);
-const wpZ = new Float32Array(3);
+// Waypoints of the current walk (at most 3: up to the lane, along it, down to the spot). Float64:
+// a Float32 home spot (7.4 became 7.400000095) never equalled CONFIG's, so an idle goblin
+// started a walk home every chore search (found in 4g.1).
+const wpX = new Float64Array(3);
+const wpZ = new Float64Array(3);
 let wpN = 0;
 let wpI = 0;
 let mesh = null;
@@ -109,7 +111,7 @@ export function resetWorker(save) {
   worker.workT = worker.pickT = 0;
   worker.notice = -1;
   worker.noticeT = 0;
-  worker.chores = worker.feeds = worker.trims = worker.pumpkins = worker.treats = worker.snacks = 0;
+  worker.chores = worker.feeds = worker.trims = worker.pumpkins = worker.treats = worker.snacks = worker.walks = 0;
   worker.hornAge.fill(0);
   worker.dirty = false;
   worker.version++;
@@ -259,6 +261,7 @@ function goTo(tx, tz) {
   wpX[wpN] = tx;
   wpZ[wpN++] = tz;
   worker.state = WALK;
+  worker.walks++;
 }
 
 // Reached the end of a walk: the bin leg of a feed goes on to the pen; home ends the chore;
@@ -452,7 +455,7 @@ export function setWorkerTierForTest(n) {
 export function workerInfo() {
   return {
     tier: worker.tier, snack: worker.snack, x: worker.x, z: worker.z, state: worker.state, job: worker.job, pen: worker.pen, slot: worker.slot,
-    chores: worker.chores, feeds: worker.feeds, trims: worker.trims, pumpkins: worker.pumpkins, treats: worker.treats, snacks: worker.snacks,
+    chores: worker.chores, feeds: worker.feeds, trims: worker.trims, pumpkins: worker.pumpkins, treats: worker.treats, snacks: worker.snacks, walks: worker.walks,
     notice: worker.notice, inScene: !!(mesh && mesh.parent), hornAge: Array.from(worker.hornAge), price: nextPrice(),
   };
 }
