@@ -153,6 +153,15 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .hud__heatFill { display: block; height: 100%; width: var(--w, 0); background: #ff8a2a; }
 .hud__heat.is-warn { animation: heatWarn 0.3s steps(2) infinite; }
 @keyframes heatWarn { 50% { border-color: #ffe14a; } }
+/* Elder rodeo (5c.1): tame progress (gold) and three balance pips; the action button's hook while the harness can clip on. */
+.hud__rodeo { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.hud__rodeo.is-hidden { display: none; }
+.hud__rodeoTrack { width: 96px; height: 10px; border: 2px solid var(--ink); border-radius: 4px; background: #3a2418; overflow: hidden; }
+.hud__rodeoFill { display: block; height: 100%; width: var(--w, 0); background: #e8b923; }
+.hud__bal { width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 50%; background: #ffd84a; }
+.hud__bal.is-off { background: transparent; }
+.act.is-hook { background: rgb(255 216 74 / 0.9); }
+.act.is-hook::before { border-radius: 0 0 50% 50%; border-top-color: transparent; transform: none; }
 </style>
 </head>
 <body>
@@ -172,6 +181,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span></div>
   <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><div id="corks" class="hud__row"></div><span id="baitIcon" class="hud__bait"></span><span id="baitCount" class="hud__stash"></span><span class="hud__feed"></span><span id="feedCount" class="hud__stash"></span></div>
   <div id="heatBar" class="hud__heat is-hidden" role="img" aria-label="Heat"><span id="heatFill" class="hud__heatFill"></span></div>
+  <div id="rodeoBar" class="hud__rodeo is-hidden" role="img" aria-label="Rodeo"><span class="hud__rodeoTrack"><span id="rodeoFill" class="hud__rodeoFill"></span></span><span id="rodeoB0" class="hud__bal"></span><span id="rodeoB1" class="hud__bal"></span><span id="rodeoB2" class="hud__bal"></span></div>
   <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
   <div id="pop" class="tie pop is-hidden"><div class="tie__bar pop__bar"><i id="popZone" class="pop__zone"></i><i id="popMark" class="pop__mark"></i></div></div>
   <section id="penPanel" class="pen is-hidden" aria-labelledby="penHead">

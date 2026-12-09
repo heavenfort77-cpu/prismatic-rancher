@@ -163,8 +163,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 18 are migrated, unknown versions start fresh (19: batch 4g.3).
-    version: 21,
+    // Save format version; versions 1 to 21 are migrated, unknown versions start fresh (22: batch 5c.1, the harness).
+    version: 22,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -792,6 +792,9 @@ export const CONFIG = Object.freeze({
     // Insulated suit (5b.1, GDD 14 item 191): the gear row's next item after the earmuffs, Horn-Shrapnel line. Placeholder, untuned.
     suitKind: 2,
     suitPrice: 120,
+    // Elder harness (5c.1, GDD 14 item 228): the gear row's next item after the suit, Horn-Shrapnel line. Placeholder, untuned.
+    harnessKind: 2,
+    harnessPrice: 200,
   }),
 
   volcano: Object.freeze({
@@ -852,6 +855,47 @@ export const CONFIG = Object.freeze({
     craterClear: 4,
     // Off-screen edge ping for the Elder within this distance of the player (HUD, wordless).
     pingRange: 60,
+  }),
+
+  harness: Object.freeze({
+    // Feature switch: the Elder harness, the big blast and the rodeo (batch 5c.1, GDD 14 items 227 to 232; owner "fo" read as go, 2026-12-09 16:16). Off: every blast is a normal one, no harness on the gear row.
+    enabled: VOLCANO_ON && true,
+    // The big blast: the bigFirst-th blast of a visit the Elder starts by itself, then every bigEvery-th after it (test blasts do not count).
+    bigFirst: 4,
+    bigEvery: 3,
+    // Big blast tell, seconds (owner rule: at least 0.4 s; GDD 14 item 229: 1.5 s).
+    bigTell: 1.5,
+    // Big blast hit radius, metres.
+    bigRadius: 5,
+    // Big blast crater radius, metres.
+    bigCrater: 4,
+    // Seconds the Elder sits dazed after a big blast (no moving, no blasts): the window to clip the harness on.
+    daze: 5,
+    // The harness clips on within this distance of the Elder's body edge, metres (the yellow ring around it shows the reach).
+    reach: 3,
+    // Buck tell: the Elder leans and a mark shows the side it will shove to (owner rule: at least 0.4 s; GDD 14 item 231: 0.6 s).
+    buckTell: 0.6,
+    // Shove: seconds the move stick is read against the shove.
+    shove: 0.3,
+    // Seconds between the end of one shove and the next tell (shortest, longest); also the wait before the first tell.
+    gapMin: 1.2,
+    gapMax: 2.0,
+    // Share of the shove the stick must be held against it to counter it.
+    counterHold: 0.5,
+    // Stick push against the shove (0 to 1) that counts as holding against it.
+    counterPush: 0.5,
+    // Balance pips at the start of a ride; a missed buck costs one, the last one throws the rider off.
+    balance: 3,
+    // Countered bucks that tame the Elder.
+    tame: 8,
+    // Elder lean during a buck tell, radians.
+    lean: 0.25,
+    // Rider slide on a missed buck, metres, and how long it shows, seconds.
+    slide: 0.8,
+    slideTime: 0.4,
+    // The side mark: a ring this far from the Elder's centre on the shove side, this radius, metres.
+    markOff: 3.4,
+    markRadius: 0.8,
   }),
 
   sonic: Object.freeze({
@@ -1162,6 +1206,10 @@ export const CONFIG = Object.freeze({
     elderHorn: '#e8b923',
     elderTell: '#ff3b3b',
     crater: '#24120a',
+    // Elder dazed: the harness reach ring (5c.1); the buck side mark; a tamed Elder's tint (multiplies its colours). Placeholders.
+    elderDaze: '#ffd84a',
+    elderBuck: '#ff8a2a',
+    elderTame: '#ffc2e2',
     // Sonic pulse ring and its tell ring (5a.2).
     sonic: '#7fe8ff',
     sonicTell: '#ffffff',
@@ -1469,6 +1517,9 @@ export const CONFIG = Object.freeze({
     // Counter gear row after the earmuffs (5b.1) and its Company notice (GDD 14 item 191).
     suit: 'Suit',
     noticeSuit: 'Fireproof to the eyebrows!\nOur finest stock comes pre-roasted.',
+    // Counter gear row after the suit (5c.1) and its Company notice (GDD 14 item 228).
+    harness: 'Harness',
+    noticeHarness: 'Built for the big ones!\nEvery Elder is a jackpot on legs.',
     // Goblin shed panel (4e): head with the tier added, hire, tier up, snack (a Gobstopper Gourd).
     goblin: 'Goblin',
     hire: 'Hire',

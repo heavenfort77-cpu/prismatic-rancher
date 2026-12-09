@@ -8,7 +8,8 @@ import { EDGE } from './caverns.js';
 const E = CONFIG.elder;
 const N = E.craters;
 // Crater centres and whether each pool slot is live; `head` is the next slot (the oldest reused).
-export const craters = { live: 0, head: 0, stamped: 0, x: new Float64Array(N), z: new Float64Array(N), on: new Uint8Array(N) };
+// r: each crater's radius (5c.1: a big blast stamps a larger one).
+export const craters = { live: 0, head: 0, stamped: 0, x: new Float64Array(N), z: new Float64Array(N), r: new Float64Array(N), on: new Uint8Array(N) };
 // The Elder's body circle while it exists.
 export const elderBody = { on: false, x: 0, z: 0 };
 // Escape search: rings of candidate spots around a body stuck deep inside craters.
@@ -23,13 +24,14 @@ export function clearCraters() {
   craters.head = 0;
 }
 
-// A new crater at x, z: the oldest slot is reused when all are live.
-export function addCrater(x, z) {
+// A new crater at x, z of radius r: the oldest slot is reused when all are live.
+export function addCrater(x, z, r) {
   const k = craters.head;
   if (craters.on[k] === 0) craters.live++;
   craters.on[k] = 1;
   craters.x[k] = x;
   craters.z[k] = z;
+  craters.r[k] = r;
   craters.head = (k + 1) % N;
   craters.stamped++;
   return k;
@@ -49,9 +51,9 @@ export function inElder(x, z, r, slack) {
 // HOT
 export function inCrater(x, z, r, slack) {
   if (craters.live === 0) return false;
-  const min = E.craterRadius + r - slack;
   for (let k = 0; k < N; k++) {
     if (craters.on[k] === 0) continue;
+    const min = craters.r[k] + r - slack;
     const dx = x - craters.x[k];
     const dz = z - craters.z[k];
     if (dx * dx + dz * dz < min * min) return true;
@@ -72,7 +74,7 @@ export function collideCraters(body, r) {
   if (craters.live === 0 && !elderBody.on) return;
   for (let pass = 0; pass < 2; pass++) {
     if (elderBody.on) pushOut(body, elderBody.x, elderBody.z, E.radius + r);
-    for (let k = 0; k < N; k++) if (craters.on[k] === 1) pushOut(body, craters.x[k], craters.z[k], E.craterRadius + r);
+    for (let k = 0; k < N; k++) if (craters.on[k] === 1) pushOut(body, craters.x[k], craters.z[k], craters.r[k] + r);
   }
   if (blockedAt(body.x, body.z, r, 0.05)) escapeCraters(body, r);
 }

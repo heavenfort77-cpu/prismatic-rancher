@@ -17,6 +17,8 @@
 // heat.js      resetHeat(), stepHeat() HOT, drawHeat() HOT, checkHeat() (5b.1 volcano heat)
 // elder.js     makeElder(), makeElderHud(), resetElder(), stepElder() HOT, drawElder() HOT, drawElderHud() HOT, checkElder() (5b.2 the Elder, blasts, craters)
 // craters.js   craters, elderBody, collideCraters() HOT (leaf: crater and Elder circles for world collide)
+// rodeo.js     rodeo, resetRodeo() (leaf: the rider's side of the Elder rodeo, 5c.1)
+// buck.js      makeBuck(), resetBuck(), stepBuck() HOT (leaf: one bucking clock, rodeo now, racecourse later)
 // sonic.js     makeSonic(), resetSonic(), askSonic() HOT, stepSonic() HOT, drawSonic() HOT, checkSonic() (5a.2 sonic pulses)
 // gas.js       makeGas(), resetGas(), stepGas() HOT, pickEffect() HOT, forceJet() (test), drawGas() HOT, jet
 // posts.js     posts, makePosts(), resetPosts(), postsSave(), putInPost(), takeFromPost(), takePostsDirty(), drawPosts() HOT,
@@ -54,11 +56,11 @@
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(), crops(), cropNames(), postSpots(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn(),
-//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z), breakElder(x, z) (5b.2) }.
+//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -77,7 +79,7 @@ import { makeBait, clearBait, stepBait, drawBait, baitCounts } from './bait.js';
 import { jet, makeGas, resetGas, stepGas, drawGas, forceJet, pickEffect } from './gas.js';
 import { makeSonic, resetSonic, stepSonic, drawSonic, checkSonic, sonicInfo, firePulseForTest } from './sonic.js';
 import { resetHeat, stepHeat, drawHeat, checkHeat, heatInfo, breakHeatForTest } from './heat.js';
-import { makeElder, makeElderHud, resetElder, stepElder, drawElder, drawElderHud, checkElder, elderInfo, placeElderForTest, setElderClockForTest, blastAtForTest, breakElderForTest } from './elder.js';
+import { makeElder, makeElderHud, resetElder, stepElder, drawElder, drawElderHud, checkElder, elderInfo, placeElderForTest, setElderClockForTest, blastAtForTest, breakElderForTest, setNaturalForTest, breakBuckForTest } from './elder.js';
 import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPosts, checkPosts } from './posts.js';
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
@@ -292,7 +294,7 @@ function stepPlay(dt) {
   stepHunt(dt, player, actions, takeTools());
   stepGas(dt, player);
   stepHeat(dt, player);
-  stepElder(dt, player);
+  stepElder(dt, player, input);
   stepNets(dt, player);
   stepBait(dt);
   stepUnicorns(dt, player);
@@ -727,6 +729,8 @@ function elderHooks() {
     elderClock: setElderClockForTest,
     blastAt: blastAtForTest,
     breakElder: breakElderForTest,
+    elderNatural: setNaturalForTest,
+    breakBuck: breakBuckForTest,
   };
 }
 
@@ -775,7 +779,7 @@ function ranchHooks() {
     rates: unicornRates,
     propHits,
     feed: feedInfo,
-    shop: () => ({ waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
+    shop: () => ({ waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, harness: shop.harness, belt: shop.belt, notice: shop.notice, buys: shop.buys, spent: Array.from(ranch.spent) }),
     mudPools,
     bounty: bountyInfo,
     econ: econInfo,

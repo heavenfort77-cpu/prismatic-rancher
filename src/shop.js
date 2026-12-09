@@ -24,13 +24,17 @@ export const ITEMS = 4;
 export const EARMUFFS = 4;
 // Notice index of the insulated suit (5b.1), the gear row's third item.
 export const SUIT = 5;
+// Notice index of the Elder harness (5c.1), the gear row's fourth item.
+export const HARNESS = 6;
 const EAR = CONFIG.caverns.enabled && CONFIG.sonic.enabled;
 const SUITS = CONFIG.volcano.enabled;
+const HARN = CONFIG.harness.enabled && CONFIG.elder.enabled;
 // Gear row stages: the next gear on sale (the row walks Waders, Earmuffs, Suit, then Owned).
 export const G_WADERS = 0;
 export const G_EARMUFFS = 1;
 export const G_SUIT = 2;
-export const G_DONE = 3;
+export const G_HARNESS = 3;
+export const G_DONE = 4;
 
 // The gear on sale now.
 // HOT
@@ -38,13 +42,14 @@ export function gearStage() {
   if (!shop.waders) return G_WADERS;
   if (EAR && !shop.earmuffs) return G_EARMUFFS;
   if (SUITS && !shop.suit) return G_SUIT;
+  if (HARN && !shop.harness) return G_HARNESS;
   return G_DONE;
 }
 const CR = CONFIG.crops;
 // Price kind and price per gear stage (the last entry, Owned, is never charged).
-const GEAR_KIND = Object.freeze([S.wadersKind, S.earmuffsKind, S.suitKind, S.wadersKind]);
-const GEAR_PRICE = Object.freeze([S.wadersPrice, S.earmuffsPrice, S.suitPrice, 0]);
-export const shop = { waders: 0, earmuffs: 0, suit: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
+const GEAR_KIND = Object.freeze([S.wadersKind, S.earmuffsKind, S.suitKind, S.harnessKind, S.wadersKind]);
+const GEAR_PRICE = Object.freeze([S.wadersPrice, S.earmuffsPrice, S.suitPrice, S.harnessPrice, 0]);
+export const shop = { waders: 0, earmuffs: 0, suit: 0, harness: 0, belt: 1, version: 0, dirty: false, notice: -1, noticeT: 0, buys: 0 };
 
 export function makeShop(scene, mats) {
   if (!S.enabled) return;
@@ -76,6 +81,8 @@ export function resetShop(save) {
   shop.earmuffs = EAR && shop.waders && s.earmuffs ? 1 : 0;
   // The suit comes after the earmuffs (or the waders with the sonic switch off); out of order is bad data.
   shop.suit = SUITS && (EAR ? shop.earmuffs : shop.waders) && s.suit ? 1 : 0;
+  // The harness comes after the suit (5c.1); one without the suit is bad data.
+  shop.harness = HARN && shop.suit && s.harness ? 1 : 0;
   shop.belt = Number.isInteger(s.belt) ? Math.max(1, Math.min(S.beltMax, s.belt)) : 1;
   shop.notice = -1;
   shop.noticeT = 0;
@@ -85,7 +92,7 @@ export function resetShop(save) {
 }
 
 export function shopSave() {
-  return { waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, belt: shop.belt };
+  return { waders: shop.waders, earmuffs: shop.earmuffs, suit: shop.suit, harness: shop.harness, belt: shop.belt };
 }
 
 // True when x,z is at the counter (its panel opens).
@@ -129,7 +136,10 @@ export function buy(k) {
   spendResource(priceKind(k), price(k));
   let notice = k;
   const g = k === WADERS ? gearStage() : -1;
-  if (g === G_SUIT) {
+  if (g === G_HARNESS) {
+    shop.harness = 1;
+    notice = HARNESS;
+  } else if (g === G_SUIT) {
     shop.suit = 1;
     notice = SUIT;
   } else if (g === G_EARMUFFS) {
@@ -174,6 +184,7 @@ export function checkShop(violations) {
   if (shop.waders !== 0 && shop.waders !== 1) violations.push('waders ' + shop.waders);
   if (shop.earmuffs !== 0 && (shop.earmuffs !== 1 || !shop.waders)) violations.push('earmuffs ' + shop.earmuffs);
   if (shop.suit !== 0 && (shop.suit !== 1 || !shop.waders || (EAR && !shop.earmuffs))) violations.push('suit ' + shop.suit);
+  if (shop.harness !== 0 && (shop.harness !== 1 || !shop.suit)) violations.push('harness ' + shop.harness);
   if (shop.belt < 1 || shop.belt > S.beltMax) violations.push('belt ' + shop.belt);
   if (ranch.pens < P.start || ranch.pens > P.max) violations.push('pens ' + ranch.pens);
 }

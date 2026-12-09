@@ -17,6 +17,7 @@ import { placeInPen, bankResource, FUEL } from './ranch.js';
 import { posts, putInPost, takeFromPost } from './posts.js';
 import { cleanGene, isBred } from './genes.js';
 import { crops } from './crops.js';
+import { rodeo } from './rodeo.js';
 
 const CART_MAX = 8;
 // Most fuel canisters a save may hold (sanity bound for bad saves only).
@@ -105,6 +106,12 @@ export function stepHunt(dt, pl, actions, tools) {
   const room = hunt.cartCount < hunt.capacity;
   hunt.tieTarget = room && pl.down <= 0 ? nearestTangled(pl.x, pl.z, CONFIG.tie.range) : -1;
   if (pl.down > 0) return;
+  // 5c.1: riding the Elder, nothing else is used; the action input clips the harness on when it can.
+  if (rodeo.riding) return;
+  if (actions > 0 && rodeo.canClip) {
+    rodeo.ask += actions;
+    return;
+  }
   if (tools.clamp > 0) useClamp(pl);
   if (tools.throws > 0) useBait(pl, true);
   if (tools.drops > 0) useBait(pl, false);

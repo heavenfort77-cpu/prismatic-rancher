@@ -64,9 +64,9 @@ const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
 const BAR_LABEL = ['breedLabel', 'tapLabel', 'trimLabel'];
 const ITEM_KEYS = ['waders', 'morePen', 'belt', 'morePlot'];
-const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs', 'noticeSuit'];
+const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs', 'noticeSuit', 'noticeHarness'];
 // Gear row label per stage (5a.2, 5b.1).
-const GEAR_KEYS = ['waders', 'earmuffs', 'suit', 'owned'];
+const GEAR_KEYS = ['waders', 'earmuffs', 'suit', 'harness', 'owned'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
 const postPings = [];
 const PX = [];
