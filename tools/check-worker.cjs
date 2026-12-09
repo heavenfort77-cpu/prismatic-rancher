@@ -149,8 +149,9 @@ async function testHire() {
 }
 
 async function testFeed() {
-  await startAt(FAR, Object.assign({ ranch: { slots: slots([0, 4]) }, worker: { tier: 1 } }, grass(6)));
-  await setHunger(0, 0, 0);
+  const food0 = new Array(9).fill(240);
+  food0[0] = 0;
+  await startAt(FAR, Object.assign({ ranch: { slots: slots([0, 4]) }, feed: { food: food0, hungry: new Array(9).fill(0) }, worker: { tier: 1 } }, grass(6)));
   await fast(4);
   const near = await track((w) => w.feeds >= 1, BIN, 60);
   const w = await worker();
@@ -160,11 +161,22 @@ async function testFeed() {
   const home = await untilGame((w) => w.state === 0 && Math.hypot(w.x - 12.5, w.z - 7.4) < 0.01, null, 40);
   await waitGame(0.1);
   const w2 = await worker();
-  check('nothing else to do: it walks back to the shed and waits', home && w2.job === 0 && w2.chores === 1, JSON.stringify({ x: w2.x, z: w2.z, state: w2.state }));
+  // Idle at the shed it stays idle: every frame for 1 s of game time (a goblin that restarts a
+  // walk home every chore search counts a walk here).
+  const walks0 = (await worker()).walks;
+  await waitGame(1);
+  const walks1 = (await worker()).walks;
+  check('idle at the shed it stays idle: no walk started in 1 s (4 chore searches)', home && walks1 === walks0 && (await worker()).state === 0, JSON.stringify({ walks0, walks1 }));
+  check('nothing else to do: it walks back to the shed and waits', home && w2.job === 0 && w2.chores === 1, JSON.stringify({ x: w2.x, z: w2.z, state: w2.state, job: w2.job, chores: w2.chores, feeds: w2.feeds, trims: w2.trims, treats: w2.treats, pumpkins: w2.pumpkins, home }));
   // Priority: a rattling pen before a pen at half food.
-  await startAt(FAR, Object.assign({ ranch: { slots: slots([0, -1, 2]) }, worker: { tier: 4 } }, grass(6)));
-  await setHunger(0, 100, 0);
-  await setHunger(1, 0, 61);
+  // Both hungers come in the save: set by two page calls, the goblin's 0.25 s chore search could
+  // run between them and start the top-up first (a test race seen in 4g.1, not a game fault).
+  const food = new Array(9).fill(240);
+  const hungry = new Array(9).fill(0);
+  food[0] = 100;
+  food[1] = 0;
+  hungry[1] = 61;
+  await startAt(FAR, Object.assign({ ranch: { slots: slots([0, -1, 2]) }, feed: { food, hungry }, worker: { tier: 4 } }, grass(6)));
   await fast(4);
   await untilGame((w) => w.feeds >= 1, null, 40);
   const f1 = await feed();

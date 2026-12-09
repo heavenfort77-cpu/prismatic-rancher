@@ -162,7 +162,9 @@ async function walkSecond(x, z, extra) {
   await waitGame(1);
   await ev(() => window.__game.bot(0, 0, false));
   const b = await ev(() => window.__game.state());
-  return Math.hypot(b.x - a.x, b.z - a.z);
+  // Speed per game second: the wait can overshoot 1 s of game time by a frame or more, so the
+  // distance alone compared walks of different lengths (4g.1: a 0.811 wade ratio).
+  return Math.hypot(b.x - a.x, b.z - a.z) / (b.t - a.t);
 }
 
 async function testMud() {

@@ -1,0 +1,162 @@
+[
+ {
+  "name": "buy-ignores-bog",
+  "file": "machine.js",
+  "from": "if (!M.enabled || k < 0 || k >= PARTS || !machineOpen()) return false;",
+  "to": "if (!M.enabled || k < 0 || k >= PARTS) return false;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "buy-free",
+  "file": "machine.js",
+  "from": "    spendResource(FUEL, M.prices[k]);\n    machine.owned[k] = 1;",
+  "to": "    machine.owned[k] = 1;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testBuy"
+  ]
+ },
+ {
+  "name": "buy-unaffordable",
+  "file": "machine.js",
+  "from": "    if (ranch.res[FUEL] < M.prices[k]) return false;\n",
+  "to": "",
+  "check": "check-machine.cjs",
+  "args": [
+   "testBuy"
+  ]
+ },
+ {
+  "name": "no-toggle",
+  "file": "machine.js",
+  "from": "    machine.on[k] ^= 1;",
+  "to": "    machine.on[k] = 1;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testBuy"
+  ]
+ },
+ {
+  "name": "pump-no-fee",
+  "file": "sustain.js",
+  "from": "    sustain.collected += n - fee;\n    sustain.pumped++;\n    bankResource(FUEL, n - fee);",
+  "to": "    sustain.collected += n;\n    sustain.pumped++;\n    bankResource(FUEL, n);",
+  "check": "check-machine.cjs",
+  "args": [
+   "testPump"
+  ]
+ },
+ {
+  "name": "pump-when-off",
+  "file": "machine.js",
+  "from": "  if (machine.on[PUMP]) {",
+  "to": "  if (machine.owned[PUMP]) {",
+  "check": "check-machine.cjs",
+  "args": [
+   "testPump"
+  ]
+ },
+ {
+  "name": "pump-not-full",
+  "file": "sustain.js",
+  "from": "if (ranch.mode[p] !== TAP || sustain.store[p] < S.tapCap) continue;",
+  "to": "if (ranch.mode[p] !== TAP || sustain.store[p] <= 0) continue;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testPump"
+  ]
+ },
+ {
+  "name": "stir-strong",
+  "file": "kettle.js",
+  "from": "  applyMix(1);\n  kettle.stirs++;",
+  "to": "  applyMix(2);\n  kettle.stirs++;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testStirrer"
+  ]
+ },
+ {
+  "name": "stir-no-fee",
+  "file": "machine.js",
+  "from": "  spendResource(FUEL, M.stirFee);\n",
+  "to": "",
+  "check": "check-machine.cjs",
+  "args": [
+   "testStirrer"
+  ]
+ },
+ {
+  "name": "stir-tips-bag",
+  "file": "kettle.js",
+  "from": "  if (!canMix() || (hunt.bait > 0 && !sameRecipe())) return false;\n  applyMix(1);",
+  "to": "  if (!canMix()) return false;\n  applyMix(1);",
+  "check": "check-machine.cjs",
+  "args": [
+   "testStirrer"
+  ]
+ },
+ {
+  "name": "stir-while-kettle-open",
+  "file": "machine.js",
+  "from": "  if (!machine.on[STIRRER] || kettleOpen) return;",
+  "to": "  if (!machine.on[STIRRER]) return;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testStirrer"
+  ]
+ },
+ {
+  "name": "stir-without-fuel",
+  "file": "machine.js",
+  "from": "if (machine.stirT < M.stirEvery || ranch.res[FUEL] < M.stirFee) return;",
+  "to": "if (machine.stirT < M.stirEvery) return;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testStirrer"
+  ]
+ },
+ {
+  "name": "machine-not-saved",
+  "file": "machine.js",
+  "from": "export function machineSave() {\n  return { owned: Array.from(machine.owned),",
+  "to": "export function machineSave() {\n  return { owned: [0, 0],",
+  "check": "check-machine.cjs",
+  "args": [
+   "testBuy"
+  ]
+ },
+ {
+  "name": "v16-not-migrated",
+  "file": "save.js",
+  "from": "if (s.v >= 2 && s.v <= 16)",
+  "to": "if (s.v >= 2 && s.v <= 15)",
+  "check": "check-machine.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "on-without-owned",
+  "file": "machine.js",
+  "from": "    machine.on[k] = machine.owned[k] && on[k] ? 1 : 0;",
+  "to": "    machine.on[k] = on[k] ? 1 : 0;",
+  "check": "check-machine.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "float32-waypoints",
+  "file": "worker.js",
+  "from": "const wpX = new Float64Array(3);\nconst wpZ = new Float64Array(3);",
+  "to": "const wpX = new Float32Array(3);\nconst wpZ = new Float32Array(3);",
+  "check": "check-worker.cjs",
+  "args": [
+   "testFeed"
+  ]
+ }
+]
