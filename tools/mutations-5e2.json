@@ -1,0 +1,110 @@
+[
+ {
+  "name": "no-unlock",
+  "file": "guide.js",
+  "from": "  const saying = G.enabled && stepSay(dt, noticeUp);",
+  "to": "  const saying = false;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "loaded-gear-says",
+  "file": "guide.js",
+  "from": "  guide.gear = gearBits();\n  guide.sayNext = 0;",
+  "to": "  guide.gear = 0;\n  guide.sayNext = 0;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "say-starts-under-notice",
+  "file": "guide.js",
+  "from": "  if (guide.sayNext === 0 || noticeUp || (guide.on && guide.showT > 0)) return false;",
+  "to": "  if (guide.sayNext === 0 || (guide.on && guide.showT > 0)) return false;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "say-not-paused",
+  "file": "guide.js",
+  "from": "  if (guide.sayT > 0) {\n    if (noticeUp) return true;",
+  "to": "  if (guide.sayT > 0) {",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "hud-say-over-notice",
+  "file": "guidehud.js",
+  "from": "  const saying = guide.sayT > 0 && !up;",
+  "to": "  const saying = guide.sayT > 0;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "say-before-trip-card",
+  "file": "guide.js",
+  "from": "  if (guide.sayNext === 0 || noticeUp || (guide.on && guide.showT > 0)) return false;",
+  "to": "  if (guide.sayNext === 0 || noticeUp) return false;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testEnd"
+  ]
+ },
+ {
+  "name": "say-long",
+  "file": "guide.js",
+  "from": "  guide.sayT = G.showTime;\n  guide.said++;",
+  "to": "  guide.sayT = G.showTime * 2;\n  guide.said++;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "wrong-line",
+  "file": "guidehud.js",
+  "from": "  if (saying) setText(el.line, UNLOCK_LINES[guide.say]);",
+  "to": "  if (saying) setText(el.line, UNLOCK_LINES[0]);",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "trip-clock-under-say",
+  "file": "guide.js",
+  "from": "  if (noticeUp || saying) return;",
+  "to": "  if (noticeUp) return;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "bog-line-unlocked",
+  "file": "config.js",
+  "from": "    unlock0: \"Bog's open! Mind the mud. The screaming's just frogs.\",",
+  "to": "    unlock0: \"The bog is open! Mind the mud.\",",
+  "check": "check-guide.cjs",
+  "args": [
+   "testUnlock"
+  ]
+ },
+ {
+  "name": "monitor-say-blind",
+  "file": "guide.js",
+  "from": "  if (guide.sayT > 0 && (guide.say < 0 || guide.say >= UNLOCKS)) violations.push",
+  "to": "  if (false) violations.push",
+  "check": "check-guide.cjs",
+  "args": []
+ }
+]

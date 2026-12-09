@@ -18,6 +18,7 @@ let page = null;
 let browser = null;
 const [LEAVE, NET, TIE, HOME, SEND, POP, COLLECT, SPEND, DONE] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const LOCKED = "Net 'em gentle! Bruised stock pops uneven.";
+const BOG = "Bog's open! Mind the mud. The screaming's just frogs.";
 const TANGLED = 6;
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
@@ -64,8 +65,8 @@ async function fresh() {
 }
 const at = (step, extra) => Object.assign({ guide: { on: 1, step } }, extra || {});
 // Game seconds a shown card stays up, the hide moment caught in the page by a class observer.
-async function cardFor() {
-  const a = await ev(() => {
+async function cardFor(which) {
+  const a = await ev((w) => {
     const e = document.getElementById('guide');
     window.__hid = null;
     const ob = new MutationObserver(() => {
@@ -74,8 +75,8 @@ async function cardFor() {
       ob.disconnect();
     });
     ob.observe(e, { attributes: true, attributeFilter: ['class'] });
-    return { t: window.__game.state().t, left: window.__game.guide().showT };
-  });
+    return { t: window.__game.state().t, left: w === 'say' ? window.__game.guide().sayT : window.__game.guide().showT };
+  }, which || 'trip');
   await until(() => window.__hid !== null, null, 30000);
   return { left: a.left, lasted: (await ev(() => window.__hid)) - a.t };
 }
@@ -196,7 +197,8 @@ async function testEnd() {
   await until(() => !window.__game.guide().on, null, 20000);
   await waitGame(0.3);
   const sg = await savedGuide();
-  check('after the goodbye the guide ends, no card, saved', !(await guide()).on && (await card()) === '' && sg && sg.on === 0, JSON.stringify(sg));
+  // 5e.2 changed this on purpose: the waders bought here bring the bog's unlock line after the goodbye.
+  check('after the goodbye the guide ends, saved; then the bog unlock line (waders bought)', !(await guide()).on && (await card()) === BOG && sg && sg.on === 0, JSON.stringify([sg, await card()]));
 }
 
 async function testSkip() {
@@ -217,6 +219,54 @@ async function testSkip() {
   check('no Skip button when the guide is off', v2);
 }
 
+// 5e.2: one line after each gear unlock, after the Company card, 6 s, never for loaded gear.
+async function testUnlock() {
+  await start({ x: 3.5, z: 6.6 }, { ranch: { res: [0, 0, 1000] }, shop: { waders: 0 } });
+  check('loaded with no new gear: no line', (await guide()).say === -1 && (await card()) === '');
+  const seen = [];
+  for (let k = 0; k < 4; k++) {
+    await page.keyboard.press('1');
+    await waitGame(0.3);
+    const during = await ev(() => [!document.getElementById('notice').classList.contains('is-hidden'), document.getElementById('guide').classList.contains('is-hidden'), window.__game.guide().sayNext]);
+    await until(() => window.__game.guide().sayT > 0 && !document.getElementById('guide').classList.contains('is-hidden'), null, 20000);
+    const c = await card();
+    seen.push(c);
+    await ev((c) => { window.__lines[9 + window.__game.guide().say] = c; }, c);
+    const cf = await cardFor('say');
+    const ok = during[0] && during[1] && during[2] === 1 << k && Math.abs(cf.lasted - cf.left) < 0.1 && cf.left <= 6 && cf.left > 3.5;
+    check('gear ' + (k + 1) + ' bought: its line after the Company card, 6 s', ok, JSON.stringify([during, cf, c]));
+  }
+  check('the bog line is locked line 3; four different lines', seen[0] === BOG && new Set(seen).size === 4, JSON.stringify(seen));
+  // A Company card arriving while a line shows (a second buy): the line hides, its time paused,
+  // then comes back; the new gear's line follows.
+  await start({ x: 3.5, z: 6.6 }, { ranch: { res: [0, 0, 1000] } });
+  await page.keyboard.press('1');
+  await until(() => window.__game.guide().sayT > 0 && window.__game.guide().sayT < 5, null, 30000);
+  await page.keyboard.press('1');
+  await waitGame(0.3);
+  const p1 = await ev(() => [window.__game.guide().sayT, document.getElementById('guide').classList.contains('is-hidden')]);
+  await waitGame(1);
+  const p2 = await ev(() => [window.__game.guide().sayT, document.getElementById('guide').classList.contains('is-hidden')]);
+  check('a Company card over a showing line: the line hides, its time paused', p1[1] && p2[1] && Math.abs(p1[0] - p2[0]) < 1e-9 && p1[0] > 0, JSON.stringify([p1, p2]));
+  await until(() => document.getElementById('notice').classList.contains('is-hidden'), null, 20000);
+  await waitGame(0.2);
+  const back = await card();
+  await until(() => window.__game.guide().say === 1, null, 20000);
+  check('then the bog line comes back, then the caverns line', back === BOG && (await guide()).say === 1);
+  // On the first trip: the trip's card first, then the line; the trip's reminder clock stands
+  // still while the line shows.
+  await start({ x: 3.5, z: 6.6 }, at(LEAVE, { ranch: { res: [0, 0, 100] } }));
+  await page.keyboard.press('1');
+  await until(() => window.__game.guide().sayT > 0, null, 30000);
+  const a = await guide();
+  await waitGame(2);
+  const b = await guide();
+  check('on the first trip: the line comes after the trip card; the trip clock waits for it', a.showT === 0 && a.say === 0 && b.waitT === a.waitT && b.sayT < a.sayT, JSON.stringify([a, b]));
+  await start({ x: 3.5, z: 6.6 }, { shop: { waders: 1, earmuffs: 1, suit: 1, harness: 1 } });
+  await waitGame(0.5);
+  check('a save with all the gear shows no line', (await guide()).say === -1 && (await guide()).said === 0 && (await card()) === '');
+}
+
 async function testSave() {
   await start({ x: 200, z: 0 }, at(POP, { ranch: { slots: [1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1] } }));
   check('a v25 guide loads at its step', (await guide()).on && (await guide()).step === POP);
@@ -232,7 +282,7 @@ async function testSave() {
 async function testWords() {
   const lines = await ev(() => window.__lines);
   const bad = [];
-  for (let k = 0; k < 9; k++) {
+  for (let k = 0; k < 13; k++) {
     const l = lines[k];
     if (typeof l !== 'string' || l === '') { bad.push(k + ' missing'); continue; }
     const parts = l.split('\n');
@@ -251,7 +301,7 @@ async function testWords() {
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   const only = process.argv[3] ? process.argv[3].split(',') : null;
   await ev(() => { window.__lines = []; });
-  for (const t of [testStart, testHunt, testBarn, testEnd, testSkip, testSave, testWords]) {
+  for (const t of [testStart, testHunt, testBarn, testEnd, testSkip, testUnlock, testSave, testWords]) {
     if (only && !only.includes(t.name)) continue;
     try {
       await t();
@@ -264,6 +314,9 @@ async function testWords() {
   await start({ x: 200, z: 0 }, at(NET));
   await ev(() => window.__game.breakGuide());
   check('the monitor fires on a planted card with the guide off', await until(() => window.__game.violations().some((x) => x.includes('guide card while the guide is off')), null, 3000));
+  await start({ x: 200, z: 0 }, {});
+  await ev(() => window.__game.breakGuide('say'));
+  check('the monitor fires on a planted unlock line out of range', await until(() => window.__game.violations().some((x) => x.includes('unlock line 9')), null, 3000));
   check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
   await browser.close();
   const fails = results.filter((r) => !r.ok).length;
