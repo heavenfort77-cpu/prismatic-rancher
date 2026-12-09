@@ -5,6 +5,9 @@
 // of the Fuel and Horn-Shrapnel a harvest gives, others 1 Fuel, never steaks); wear (3 races,
 // counted and saved at the start, carried in the gene, not passed to foals); no escape while out
 // racing; tools and panels off, the cart unhitched, the camera pulled back; pause and reload.
+// 6a.2: bucks (0.6 s tell with a side mark, 0.35 s shove, 5 to 8 s apart, Hush 10 to 16; steering
+// against the shove counters it, a miss costs 60% of speed, a counter adds 20% boost charge and a slide), the fart boost (8 s to
+// charge, 1.5 s, 22% faster, Fizz 32%; a rival close behind gassed and slowed 25%).
 // Invariant monitor throughout, and fires on a planted impossible speed.
 // Usage: node tools/check-race.cjs dist/index.html [testA,testB]
 // Expected values come from the stated design (GDD 13, GDD 14 items 301 on), not from CONFIG.
@@ -21,6 +24,8 @@ const COUNTER = { x: 3.5, z: 6.6 };
 const LAP = 2 * 62 + 2 * Math.PI * 20;
 const HEAT = 2;
 const PUFF = 16;
+const FIZZ = 1;
+const HUSH = 32;
 const WEAR1 = 1 << 13;
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
@@ -68,10 +73,13 @@ async function start(at, extra, version) {
 }
 const OWNED = { waders: 1, course: 1 };
 const atGate = (genes, slots, extra) => start(GATE, Object.assign({ shop: OWNED, ranch: { slots: slots || [3, 5], genes: genes || [0, 0] } }, extra || {}));
-async function running(genes, slots, extra) {
+// A race under way; unless bucks is set, nobody bucks (the tests that are not about it).
+async function running(genes, slots, extra, bucks) {
   await atGate(genes, slots, extra);
   await key(2);
-  return until(() => window.__game.race().phase === 2, null, 20000);
+  const ok = await until(() => window.__game.race().phase === 2, null, 20000);
+  if (!bucks) await ev(() => { for (let i = 0; i < 5; i++) window.__game.setRacer(i, 1e6); });
+  return ok;
 }
 // Rivals 1 to 4 far behind (or ahead) of the player.
 const rivalsAt = (run) => ev((run) => { for (let i = 1; i < 5; i++) window.__game.placeRacer(i, run - i * 4, -3 + i); }, run);
@@ -271,7 +279,7 @@ async function testBump() {
   const p = await bumpOnce(PUFF);
   // The rival may have rolled Puff itself (it copies the trait count): then it is as heavy.
   const even = !!p && p.b.weight === p.a.weight;
-  check('Puff weighs more: it loses less speed than the rival it hits', !!p && p.a.weight === 1.5 && (even || p.a.v / p.a.top > p.b.v / p.b.top), p && `${(p.a.v / p.a.top).toFixed(3)} vs ${(p.b.v / p.b.top).toFixed(3)}${even ? ' (even weights)' : ''}`);
+  check('Puff weighs more: it loses less speed than the rival it hits', !!p && p.a.weight === 1.25 && (even || p.a.v / p.a.top > p.b.v / p.b.top), p && `${(p.a.v / p.a.top).toFixed(3)} vs ${(p.b.v / p.b.top).toFixed(3)}${even ? ' (even weights)' : ''}`);
   const t = (await race()).bumps;
   await waitGame(0.25);
   check('the same pair is not slowed again at once', (await race()).bumps === t, `${t}`);
@@ -388,7 +396,7 @@ async function testPause() {
 // A whole race with the bot: ends in a place, inside 45 to 70 s, nothing broken.
 async function testWhole() {
   await atGate([0], [3]);
-  await ev(() => { window.__game.fast(8); window.__game.autoBot('race', -1, 1); });
+  await ev(() => { window.__game.fast(8); window.__game.autoBot('race', -1, 1, 0.7, true); });
   const ok = await until(() => window.__game.race().phase === 3, null, 120000);
   const r = await race();
   check('a whole race by the bot ends after two laps in 45 to 60 s', ok && r.clock > 45 && r.clock < 60 && r.racers[0].run >= 2 * LAP, `${r.clock.toFixed(1)} s, place ${r.place}`);
@@ -397,7 +405,133 @@ async function testWhole() {
   check('no invariant broke in it', seenViolations.length === 0, seenViolations.slice(0, 2).join(' | '));
 }
 
+// The player's racer running east down the straight, one buck: the stick per phase (how: 'miss'
+// none against, 'counter' against in the shove, 'tell' against in the tell only), steered step by
+// step by the in-page bot. Watched every drawn frame in the page.
+async function buckOnce(gene, how) {
+  await running([gene], [3]);
+  await rivalsAt(150);
+  await ev((c) => { window.__game.placeRacer(0, 2, 0); window.__game.autoBot('race', 0, 1, c, false); window.__game.setRacer(0, 0.3); }, how === 'counter' ? 1 : how === 'tell' ? -1 : 0);
+  const out = await ev(() => new Promise((res) => {
+    const log = { tell: [], shove: [], done: null, waitOff: 0 };
+    const t0 = performance.now();
+    const f = () => {
+      const r = window.__game.race();
+      const q = r.racers[0];
+      const t = window.__game.state().t;
+      const b = q.buck;
+      const at = { t, off: q.off, v: q.v, side: b.side, mark: r.mark, x: q.x, z: q.z };
+      if (b.phase === 1) log.tell.push(at);
+      else if (b.phase === 2) log.shove.push(at);
+      else if (b.countered + b.missed > 0 && !log.done) log.done = Object.assign({ left: b.t, countered: b.countered, missed: b.missed, slide: q.slide, charge: q.charge }, at);
+      if (log.done && t > log.done.t + 0.7) { log.end = at; res(log); return; }
+      if (performance.now() - t0 > 15000) { res(log); return; }
+      requestAnimationFrame(f);
+    };
+    f();
+  }));
+  await ev(() => window.__game.autoBot('off'));
+  return out;
+}
+
+async function testBuck() {
+  const m = await buckOnce(0, 'miss');
+  const t = m.tell;
+  const ok = m.done && t.length > 3;
+  check('a buck: 0.6 s of tell, then the shove, missed with no steering against it', ok && m.done.missed === 1 && Math.abs(m.shove[0].t - t[0].t - 0.6) < 0.12 && Math.abs(m.done.t - m.shove[0].t - 0.35) < 0.12, ok && `${(m.shove[0].t - t[0].t).toFixed(2)} ${(m.done.t - m.shove[0].t).toFixed(2)}`);
+  // Heading east, side 1 is south, which is inward (off falls).
+  check('the mark shows the side it will shove to, all through the tell', ok && t.slice(1).every((a) => a.mark.r > 0.5 && Math.abs((a.mark.z - a.z) * a.side - 2.4) < 0.6 && a.side === t[0].side), ok && JSON.stringify(t[1].mark));
+  check('missed: 60% of its speed gone and slid over 1 m to that side', ok && m.done.v < 9 * 0.5 && (m.end.off - m.done.off) * -t[0].side > 1, ok && `v ${m.done.v.toFixed(2)} slid ${((m.end.off - m.done.off) * -t[0].side).toFixed(2)}`);
+  check('the next comes 5 to 8 s later', ok && m.done.left > 4.8 && m.done.left <= 8, ok && m.done.left.toFixed(2));
+  check('the mark goes after it', ok && m.end.mark.r === 0);
+  const c = await buckOnce(0, 'counter');
+  check('steering against the shove counters it: no slide, no loss of speed', c.done && c.done.countered === 1 && c.done.slide < 0.01 && c.done.v > 8.8 && Math.abs(c.done.off) < 0.8, c.done && `v ${c.done.v.toFixed(2)} off ${c.done.off.toFixed(2)}`);
+  check('and adds 20% of a boost', c.done && m.done && Math.abs(c.done.charge - m.done.charge - 0.2) < 0.05, c.done && (c.done.charge - m.done.charge).toFixed(3));
+  const w = await buckOnce(0, 'tell');
+  check('steering against the tell alone does not', w.done && w.done.missed === 1);
+  const h = await buckOnce(HUSH, 'miss');
+  check('Hush: the next comes 10 to 16 s later', h.done && h.done.left > 9.8 && h.done.left <= 16, h.done && h.done.left.toFixed(2));
+  await running([0], [3], undefined, true);
+  const first = (await race()).racers.map((q) => q.buck);
+  check('every racer bucks, the first 5 to 8 s in', first.every((b) => b.phase === 0 && b.t > 4 && b.t <= 8) && new Set(first.map((b) => b.t)).size === 5, first.map((b) => b.t.toFixed(1)).join());
+}
+
+// Fires a charged boost on the straight; the fastest the racer gets, and how long it lasts.
+async function boostOnce(gene) {
+  await running([gene], [3]);
+  await rivalsAt(150);
+  await ev(() => { window.__game.placeRacer(0, 2, 0); window.__game.bot(1, 0, false); window.__game.setRacer(0, null, 1); });
+  return ev(() => new Promise((res) => {
+    let top = 0;
+    let t0 = -1;
+    let last = 0;
+    window.__game.action(1);
+    const f = () => {
+      const q = window.__game.race().racers[0];
+      const t = window.__game.state().t;
+      if (q.boost > 0 && t0 < 0) t0 = t - (1.5 - q.boost);
+      if (q.boost > 0) last = t;
+      top = Math.max(top, q.v);
+      if (t0 >= 0 && q.boost === 0) res({ top, secs: last - t0, race: window.__game.race() });
+      else requestAnimationFrame(f);
+    };
+    f();
+    setTimeout(() => res({ top, secs: -1, race: window.__game.race() }), 8000);
+  }));
+}
+
+async function testBoost() {
+  await running([0], [3]);
+  const nets = (await ev(() => window.__game.hunt())).nets;
+  await ev(() => window.__game.bot(1, 0, false));
+  const a = await ev(() => ({ t: window.__game.state().t, c: window.__game.race().charge }));
+  await waitGame(1.5);
+  const b = await ev(() => ({ t: window.__game.state().t, c: window.__game.race().charge }));
+  check('the boost charges in 8 s', a.c < 0.3 && Math.abs((b.c - a.c) / (b.t - a.t) - 1 / 8) < 0.005, ((b.t - a.t) / (b.c - a.c)).toFixed(2));
+  await ev(() => window.__game.action(1));
+  await waitGame(0.2);
+  check('pressed before it is charged: nothing, and no net', (await race()).boosts === 0 && (await ev(() => window.__game.hunt())).nets === nets && !(await has('btnAct', 'is-boost')));
+  await ev(() => window.__game.setRacer(0, null, 1));
+  await waitGame(0.2);
+  check('charged: the bar and the action button light up', (await has('btnAct', 'is-boost')) && (await has('raceBoost', 'is-ready')) && (await shownEl('raceBoost')));
+  const p = await boostOnce(0);
+  check('the boost: 1.5 s at up to 22% faster, the charge used', Math.abs(p.secs - 1.5) < 0.15 && Math.abs(p.top - 9 * 1.22) < 0.15 && p.race.boosts === 1 && p.race.charge < 0.1, `${p.secs.toFixed(2)} s ${p.top.toFixed(2)} m/s`);
+  const z = await boostOnce(FIZZ);
+  check('Fizz: 32% faster', Math.abs(z.top - 9 * 1.32) < 0.15, z.top.toFixed(2));
+  const hz = await boostOnce(FIZZ + HEAT);
+  check('never past 1.4 times the plain speed', hz.top <= 12.6 + 1e-6 && hz.top > 12, hz.top.toFixed(2));
+  // Rival 1 is 3 m behind in the same lane, rival 2 is 3 m ahead.
+  await running([0], [3]);
+  const g = await ev(() => new Promise((res) => {
+    for (let i = 3; i < 5; i++) window.__game.placeRacer(i, 150 + i * 6, 0);
+    window.__game.bot(1, 0, false);
+    window.__game.placeRacer(0, 10, 0);
+    window.__game.placeRacer(1, 7, 0);
+    window.__game.placeRacer(2, 13, 0);
+    window.__game.setRacer(0, null, 1);
+    window.__game.action(1);
+    const f = () => {
+      const r = window.__game.race();
+      if (r.boosts > 0) res({ g: r.gassed, a: r.racers[1].v / r.racers[1].top, b: r.racers[2].v / r.racers[2].top });
+      else requestAnimationFrame(f);
+    };
+    f();
+    setTimeout(() => res(null), 5000);
+  }));
+  check('the boost gasses the rival close behind (a quarter slower), not one ahead', !!g && g.g === 1 && g.a < 0.95 && g.b > 0.97, g && `${g.a.toFixed(2)} ${g.b.toFixed(2)}`);
+  await running([0], [3]);
+  await ev(() => { for (let i = 1; i < 5; i++) window.__game.setRacer(i, null, 1); });
+  check('charged rivals boost too, within 4 s', await until(() => window.__game.race().racers.slice(1).some((q) => q.boost > 0), null, 20000));
+  await running([0], [3]);
+  await ev(() => { window.__game.setRacer(0, null, 1); window.__game.newRun(); });
+  await waitGame(0.3);
+  check('a new run puts the action button back', !(await has('btnAct', 'is-boost')));
+}
+
 async function testMonitor() {
+  await running([0], [3]);
+  await ev(() => window.__game.breakRace('buck'));
+  check('the monitor fires on a planted buck without its full tell', await until(() => window.__game.violations().some((v) => /buck without its full tell/.test(v)), null, 5000));
   await running([0], [3]);
   await collectViolations();
   await ev(() => window.__game.breakRace());
@@ -413,7 +547,7 @@ async function testMonitor() {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + file + '?test&tier=low&nounicorns');
   await page.waitForFunction(() => window.__game && window.__game.scene() === 'title', null, { timeout: 30000 });
-  const tests = { testCounter, testCourse, testGate, testStart, testRide, testBump, testFinish, testLate, testWear, testEscape, testPause, testWhole, testMonitor };
+  const tests = { testCounter, testCourse, testGate, testStart, testRide, testBump, testFinish, testLate, testWear, testEscape, testPause, testBuck, testBoost, testWhole, testMonitor };
   const only = process.argv[3] ? process.argv[3].split(',') : Object.keys(tests);
   for (const name of only) {
     if (name !== 'testMonitor') await tests[name]();

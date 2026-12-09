@@ -72,8 +72,8 @@
  {
   "name": "props-on-track",
   "file": "world.js",
-  "from": " && !onCourse(x, z, CONFIG.race.clear)",
-  "to": "",
+  "from": "  const off = onCourse(x, z, CONFIG.race.clear);",
+  "to": "  const off = false;",
   "check": "check-race.cjs",
   "args": [
    "testCourse"

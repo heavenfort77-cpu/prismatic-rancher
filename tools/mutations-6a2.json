@@ -1,0 +1,232 @@
+[
+ {
+  "name": "no-bucks",
+  "file": "race.js",
+  "from": "if (C.buck.enabled && DONE[i] === 0 && race.phase === RUN) stepBucking",
+  "to": "if (false) stepBucking",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "counter-never-works",
+  "file": "race.js",
+  "from": "i === 0 ? mx : b.ax * calm, i === 0 ? mz : b.az * calm",
+  "to": "0, 0",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "tell-counts",
+  "file": "buck.js",
+  "from": "    if (b.t > 1e-9) return NONE;\n    b.phase = B_SHOVE;\n    b.t = cfg.shove;\n    b.held = 0;",
+  "to": "    if (-(mx * b.ax + mz * b.az) * b.side >= cfg.counterPush) b.held += dt;\n    else b.held = 0;\n    if (b.t > 1e-9) return NONE;\n    b.phase = B_SHOVE;\n    b.t = cfg.shove;",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "miss-costs-nothing",
+  "file": "race.js",
+  "from": "  V[i] *= 1 - C.buckLoss;\n",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "miss-no-slide",
+  "file": "race.js",
+  "from": "  SX[i] += b.ax * b.side * C.buckKick;\n  SZ[i] += b.az * b.side * C.buckKick;\n",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "slides-wrong-way",
+  "file": "race.js",
+  "from": "  SZ[i] += b.az * b.side * C.buckKick;\n",
+  "to": "  SZ[i] -= b.az * b.side * C.buckKick;\n",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "counter-still-costs",
+  "file": "race.js",
+  "from": "  if (r !== MISSED) return;",
+  "to": "  if (r === 0) return;",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "hush-ignored",
+  "file": "race.js",
+  "from": "return hasTrait(GENE[i], HUSH) ? HUSH_BUCK : C.buck;",
+  "to": "return C.buck;",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "mark-wrong-side",
+  "file": "race.js",
+  "from": "b.ax * b.side * C.markOff, b.az * b.side * C.markOff",
+  "to": "-b.ax * b.side * C.markOff, -b.az * b.side * C.markOff",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "mark-never-shows",
+  "file": "race.js",
+  "from": "telling ? C.markRadius : 0",
+  "to": "0",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "mark-stays",
+  "file": "race.js",
+  "from": "telling ? C.markRadius : 0",
+  "to": "race.countered + race.missed > 0 || telling ? C.markRadius : 0",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "tell-short",
+  "file": "config.js",
+  "from": "buck: Object.freeze({ enabled: true, buckTell: 0.6,",
+  "to": "buck: Object.freeze({ enabled: true, buckTell: 0.2,",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "boost-needs-no-charge",
+  "file": "race.js",
+  "from": "    if (CHARGE[i] < 1) continue;\n",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testBoost"
+  ]
+ },
+ {
+  "name": "boost-keeps-charge",
+  "file": "race.js",
+  "from": "    CHARGE[i] = 0;\n    BOOST",
+  "to": "    BOOST",
+  "check": "check-race.cjs",
+  "args": [
+   "testBoost"
+  ]
+ },
+ {
+  "name": "boost-no-faster",
+  "file": "race.js",
+  "from": "BOOST[i] <= 0 ? 1 :",
+  "to": "BOOST[i] <= 9 ? 1 :",
+  "check": "check-race.cjs",
+  "args": [
+   "testBoost"
+  ]
+ },
+ {
+  "name": "fizz-ignored",
+  "file": "race.js",
+  "from": "hasTrait(GENE[i], FIZZ) ? C.boostFizz : C.boostMult",
+  "to": "C.boostMult",
+  "check": "check-race.cjs",
+  "args": [
+   "testBoost"
+  ]
+ },
+ {
+  "name": "gas-hits-ahead",
+  "file": "race.js",
+  "from": " || dx * fx + dz * fz > -0.5 * d) continue;",
+  "to": ") continue;",
+  "check": "check-race.cjs",
+  "args": [
+   "testBoost"
+  ]
+ },
+ {
+  "name": "gas-hits-nobody",
+  "file": "race.js",
+  "from": "    V[j] *= 1 - C.gasLoss;\n",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testBoost"
+  ]
+ },
+ {
+  "name": "rivals-never-boost",
+  "file": "race.js",
+  "from": "if (i === 0 ? actions <= 0 : WAIT[i] > 0) continue;",
+  "to": "if (i > 0 || actions <= 0) continue;",
+  "check": "check-race.cjs",
+  "args": [
+   "testBoost"
+  ]
+ },
+ {
+  "name": "buck-monitor-off",
+  "file": "race.js",
+  "from": "if (BUCK[i].bad > 0) violations.push('a buck without its full tell, racer ' + i);",
+  "to": ";",
+  "check": "check-race.cjs",
+  "args": [
+   "testMonitor"
+  ]
+ },
+ {
+  "name": "counter-adds-nothing",
+  "file": "race.js",
+  "from": "CHARGE[i] = Math.min(1, CHARGE[i] + C.counterCharge);",
+  "to": "",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "brace-turns",
+  "file": "config.js",
+  "from": "braceTurn: 0.15,",
+  "to": "braceTurn: 1,",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ },
+ {
+  "name": "brace-drags",
+  "file": "race.js",
+  "from": "const drag = brace ? 0 : C.turnDrag;",
+  "to": "const drag = C.turnDrag;",
+  "check": "check-race.cjs",
+  "args": [
+   "testBuck"
+  ]
+ }
+]

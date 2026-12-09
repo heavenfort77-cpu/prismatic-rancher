@@ -216,7 +216,7 @@ function printDiff(a, b) {
     await page.evaluate((sv) => {
       localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: sv, x: -40, z: 42, savedAt: 0, shop: { waders: 1, course: 1 }, ranch: { slots: [3, 5, 7, 9] } }));
       window.__game.continueRun();
-      window.__game.autoBot('race', -1, 1);
+      window.__game.autoBot('race', -1, 1, 0.7, true);
     }, SAVE_V);
     for (;;) {
       const s = await page.evaluate(() => window.__game.state());
