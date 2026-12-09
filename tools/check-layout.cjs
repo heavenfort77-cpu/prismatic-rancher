@@ -7,7 +7,8 @@
 // minimap are all in view and overlap none of each other (4b added the Toot Tap button; 4c.2 the
 // Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
 // now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item;
-// 4d adds the kettle panel; 4e the goblin shed panel with its snack bar; 4g.1 the workshop panel; 4g.2 the troll den panel; 4g.3 the orc hut panel).
+// 4d adds the kettle panel; 4e the goblin shed panel with its snack bar; 4g.1 the workshop panel; 4g.2 the troll den panel; 4g.3 the orc hut panel; 5d the trait book panel, and the book's
+// new-entry mark at its widest beside the pips, clear of the minimap and pause).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -35,6 +36,8 @@ const PANELS = [
   ['troll den', { x: 22.5, z: 7.6, shop: { waders: 1 }, troll: { hired: 1, on: [1, 0] }, ranch: { res: [0, 400, 0] } }],
   // 4g.3: the orc hut, bog open, hired, four rows.
   ['orc hut', { x: 27.5, z: 7.6, shop: { waders: 1 }, orc: { hired: 1, on: [1, 0, 1] }, ranch: { res: [0, 0, 400] } }],
+  // 5d: the trait book, some entries kept and popped, medals lit (its own panel).
+  ['trait book', { x: -11.5, z: 7.0, book: { kept: 0xfffff, popped: 0x1f, medals: 8 } }, 'bookPanel'],
 ];
 const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause'];
 const results = [];
@@ -49,24 +52,24 @@ function check(name, ok, detail) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
     await page.goto('file://' + file + '?test&tier=medium&nounicorns');
     await page.waitForFunction(() => window.__game && window.__game.scene() === 'title', null, { timeout: 30000 });
-    for (const [name, save] of PANELS) {
+    for (const [name, save, panelId] of PANELS) {
       await page.evaluate((s) => {
         localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v: 10 }, s)));
         window.__game.continueRun();
       }, save);
       await page.waitForFunction(() => window.__game.ranch().open >= 0, null, { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(300);
-      const r = await page.evaluate((others) => {
+      const r = await page.evaluate(([others, panelId]) => {
         const box = (id) => {
           const e = document.getElementById(id);
           if (!e || e.getClientRects().length === 0 || e.closest('.is-hidden')) return null;
           const b = e.getBoundingClientRect();
           return { l: b.left, t: b.top, r: b.right, b: b.bottom };
         };
-        const p = box('penPanel');
+        const p = box(panelId);
         const hit = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
         return { p, hits: others.filter((id) => hit(p, box(id))), inView: !!p && p.t >= 0 && p.l >= 0 && p.b <= innerHeight && p.r <= innerWidth };
-      }, OTHERS);
+      }, [OTHERS, panelId || 'penPanel']);
       check(`${name} panel at ${w}x${h}: in view, no overlap`, r.inView && r.hits.length === 0, r.p ? `bottom ${Math.round(r.p.b)}${r.hits.length ? ' hits ' + r.hits.join(',') : ''}` : 'not shown');
     }
     if (touch) {
@@ -95,6 +98,22 @@ function check(name, ok, detail) {
         return out;
       });
       check(`touch buttons and minimap at ${w}x${h}: all in view, none overlapping`, b.length === 0, b.join(', '));
+      // 5d: the new-entry mark at its widest (three traits and the Elder) beside the pips.
+      const tl = await page.evaluate(() => {
+        const e = document.getElementById('bookTell');
+        e.classList.remove('is-hidden');
+        e.textContent = '\u25cb\u25b2\u25c6\u265b';
+        const q = e.getBoundingClientRect();
+        const out = [];
+        if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) out.push('off screen');
+        for (const id of ['minimap', 'btnPause']) {
+          const c = document.getElementById(id).getBoundingClientRect();
+          if (q.left < c.right && c.left < q.right && q.top < c.bottom && c.top < q.bottom) out.push('over ' + id);
+        }
+        e.classList.add('is-hidden');
+        return out.concat(['right ' + Math.round(q.right)]);
+      });
+      check(`book mark at ${w}x${h}: in view, clear of the minimap and pause`, tl.length === 1, tl.join(', '));
     }
     await page.close();
   }

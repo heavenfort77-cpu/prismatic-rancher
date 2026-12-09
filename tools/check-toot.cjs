@@ -121,11 +121,32 @@ async function testWaddle() {
     await startAt(60, 0);
     const i = await spawn(60, -1.5, 0, false, bloat);
     await stateIs(i, FLEE, 4000);
-    const a = await uni(i);
-    const t0 = await now();
-    await waitGame(1);
-    const b = await uni(i);
-    return Math.hypot(b.x - a.x, b.z - a.z) / ((await now()) - t0);
+    // Path length over game time, sampled every drawn frame in the page (5d: a straight line
+    // between two reads short-cut the fleeing unicorn's turns, so the ratio sat near 0.71 and once
+    // fell to 0.684).
+    await ev((i) => {
+      const g = window.__game;
+      const pos = () => g.unicorns().find((v) => v.i === i);
+      const u0 = pos();
+      const s = { x: u0.x, z: u0.z, t0: g.state().t, len: 0, t: 0, done: false };
+      window.__path = s;
+      const tick = () => {
+        const u = pos();
+        const t = g.state().t;
+        if (u) {
+          s.len += Math.hypot(u.x - s.x, u.z - s.z);
+          s.x = u.x;
+          s.z = u.z;
+          s.t = t;
+        }
+        if (!u || t - s.t0 >= 1) s.done = true;
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, i);
+    await until(() => window.__path.done, null, 20000);
+    const p = await ev(() => window.__path);
+    return p.len / (p.t - p.t0);
   }
   const flat = await fleeSpeed(0);
   const fat = await fleeSpeed(BLOATED);

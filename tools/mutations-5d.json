@@ -1,0 +1,250 @@
+[
+ {
+  "name": "no-tie-keep",
+  "file": "hunt.js",
+  "from": "  pushCart(color, big, gene);\n  // 5d: a tie keeps the unicorn's colour and traits in the trait book.\n  keepUnicorn(color, gene);",
+  "to": "  pushCart(color, big, gene);",
+  "check": "check-book.cjs",
+  "args": [
+   "testTie"
+  ]
+ },
+ {
+  "name": "no-birth-keep",
+  "file": "breed.js",
+  "from": "  keepUnicorn(foal.color, foal.gene);",
+  "to": "",
+  "check": "check-book.cjs",
+  "args": [
+   "testBirth"
+  ]
+ },
+ {
+  "name": "no-pop-stamp",
+  "file": "harvester.js",
+  "from": "  else popUnicorn(harv.color, g);",
+  "to": "",
+  "check": "check-book.cjs",
+  "args": [
+   "testPop"
+  ]
+ },
+ {
+  "name": "no-elder-pop",
+  "file": "harvester.js",
+  "from": "  if (el) popElder();\n  else popUnicorn(harv.color, g);",
+  "to": "  if (!el) popUnicorn(harv.color, g);",
+  "check": "check-book.cjs",
+  "args": [
+   "testPop"
+  ]
+ },
+ {
+  "name": "no-tame-keep",
+  "file": "elder.js",
+  "from": "  // 5d: a tame keeps the Elder in the trait book.\n  keepElder();\n",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testTame"
+  ]
+ },
+ {
+  "name": "pop-not-keep",
+  "file": "book.js",
+  "from": "function popBits(bits, triple) {\n  keepBits(bits, triple);",
+  "to": "function popBits(bits, triple) {",
+  "check": "check-book.cjs",
+  "args": [
+   "testPop"
+  ]
+ },
+ {
+  "name": "tell-long",
+  "file": "book.js",
+  "from": "      book.tellT = K.tellTime;",
+  "to": "      book.tellT = K.tellTime * 3;",
+  "check": "check-book.cjs",
+  "args": [
+   "testTie"
+  ]
+ },
+ {
+  "name": "no-tell",
+  "file": "book.js",
+  "from": "    if (!book.silent) {\n      book.tellColor",
+  "to": "    if (false) {\n      book.tellColor",
+  "check": "check-book.cjs",
+  "args": [
+   "testTie"
+  ]
+ },
+ {
+  "name": "infer-loud",
+  "file": "book.js",
+  "from": "export function inferStart() {\n  book.silent = true;",
+  "to": "export function inferStart() {\n  book.silent = false;",
+  "check": "check-book.cjs",
+  "args": [
+   "testMigration"
+  ]
+ },
+ {
+  "name": "card-long",
+  "file": "book.js",
+  "from": "  book.noticeT = K.noticeTime;",
+  "to": "  book.noticeT = K.noticeTime * 2;",
+  "check": "check-book.cjs",
+  "args": [
+   "testMedals"
+  ]
+ },
+ {
+  "name": "no-card-queue",
+  "file": "book.js",
+  "from": "      book.notice = -1;\n      nextCard();",
+  "to": "      book.notice = -1;",
+  "check": "check-book.cjs",
+  "args": [
+   "testMedals"
+  ]
+ },
+ {
+  "name": "triple-strict",
+  "file": "book.js",
+  "from": "countBits(traitsOf(gene)) >= K.tripleTraits);\n}\n\n// A unicorn harvested",
+  "to": "countBits(traitsOf(gene)) > K.tripleTraits);\n}\n\n// A unicorn harvested",
+  "check": "check-book.cjs",
+  "args": [
+   "testMedals"
+  ]
+ },
+ {
+  "name": "full-early",
+  "file": "book.js",
+  "from": "  if (book.kept === ALL) m |= 1 << FULL;",
+  "to": "  if ((book.kept | 1) === ALL) m |= 1 << FULL;",
+  "check": "check-book.cjs",
+  "args": [
+   "testMedals"
+  ]
+ },
+ {
+  "name": "ledger-early",
+  "file": "book.js",
+  "from": "  if (book.popped === ALL) m |= 1 << LEDGER;",
+  "to": "  if (book.popped !== 0) m |= 1 << LEDGER;",
+  "check": "check-book.cjs",
+  "args": [
+   "testPop"
+  ]
+ },
+ {
+  "name": "book-not-saved",
+  "file": "main.js",
+  "from": ", ending: endingSave(), book: bookSave() });",
+  "to": ", ending: endingSave() });",
+  "check": "check-book.cjs",
+  "args": [
+   "testTie"
+  ]
+ },
+ {
+  "name": "kept-unmasked",
+  "file": "book.js",
+  "from": "  book.kept = Number.isInteger(s.kept) ? s.kept & ALL : 0;",
+  "to": "  book.kept = Number.isInteger(s.kept) ? s.kept : 0;",
+  "check": "check-book.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "popped-unmasked",
+  "file": "book.js",
+  "from": "Number.isInteger(s.popped) ? s.popped & book.kept : 0;",
+  "to": "Number.isInteger(s.popped) ? s.popped : 0;",
+  "check": "check-book.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "medals-trusted",
+  "file": "book.js",
+  "from": "  book.medals = Number.isInteger(s.medals) ? s.medals & (1 << TRIPLE) : 0;",
+  "to": "  book.medals = Number.isInteger(s.medals) ? s.medals : 0;",
+  "check": "check-book.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "infer-always",
+  "file": "main.js",
+  "from": "  if (!resetBook(save && save.book) && save) inferBook();",
+  "to": "  resetBook(save && save.book);\n  if (save) inferBook();",
+  "check": "check-book.cjs",
+  "args": [
+   "testNothingNew"
+  ]
+ },
+ {
+  "name": "no-infer",
+  "file": "main.js",
+  "from": "  if (!resetBook(save && save.book) && save) inferBook();",
+  "to": "  resetBook(save && save.book);",
+  "check": "check-book.cjs",
+  "args": [
+   "testMigration"
+  ]
+ },
+ {
+  "name": "infer-no-pens",
+  "file": "main.js",
+  "from": "  for (let i = 0; i < ranch.slotColor.length; i++) if (ranch.slotColor[i] >= 0) keepUnicorn(ranch.slotColor[i], ranch.slotGene[i]);\n",
+  "to": "",
+  "check": "check-book.cjs",
+  "args": [
+   "testMigration"
+  ]
+ },
+ {
+  "name": "pen-panel-at-book",
+  "file": "ranchhud.js",
+  "from": "  show(el.panel, ranch.open >= 0 && ranch.open !== BOOK);",
+  "to": "  show(el.panel, ranch.open >= 0);",
+  "check": "check-book.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "count-traits-only",
+  "file": "book.js",
+  "from": "  for (let b = book.kept & ALL; b !== 0; b &= b - 1) n++;",
+  "to": "  n = countBits(book.kept);",
+  "check": "check-book.cjs",
+  "args": [
+   "testPanel"
+  ]
+ },
+ {
+  "name": "monitor-no-lose",
+  "file": "book.js",
+  "from": "  if ((book.lastKept & ~book.kept) !== 0) violations.push",
+  "to": "  if (false) violations.push",
+  "check": "check-book.cjs",
+  "args": []
+ },
+ {
+  "name": "prop-moved",
+  "file": "config.js",
+  "from": "    // Book prop position, x (west of the bounty board; a lectern box until the art pass).\n    x: -11.5,",
+  "to": "    // Book prop position, x (west of the bounty board; a lectern box until the art pass).\n    x: -15.5,",
+  "check": "check-book.cjs",
+  "args": [
+   "testPanel"
+  ]
+ }
+]

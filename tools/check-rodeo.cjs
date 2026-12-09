@@ -243,6 +243,9 @@ async function testTame() {
   const t = await snap();
   check('the stick held against each shove counters it; 8 counters tame it, no pip lost', ok && t.e.phase === 4 && t.e.rodeo.wins === 8 && t.e.rodeo.balance === 3 && t.e.rodeo.tames === 1 && t.e.rodeo.buck.missed === 0, JSON.stringify([t.e.phase, t.e.rodeo.wins, t.e.rodeo.buck.countered, t.e.rodeo.buck.missed]));
   check('riding: no blasts', t.e.blasts === b0);
+  // 5d: a tame keeps the Elder in the trait book (entry bit 19) and gives the Elder medal (bit 4).
+  const bk = await ev(() => window.__game.book());
+  check('tamed: the trait book keeps the Elder (Elder medal)', ((bk.kept >> 19) & 1) === 1 && ((bk.medals >> 4) & 1) === 1 && bk.popped === 0, JSON.stringify([bk.kept, bk.medals]));
   check('tamed: the rider steps down beside it, its body is back, it is tinted, the bar hides', !t.e.rodeo.riding && t.e.bodyOn && dist(t.s, t.e) >= BODY + PLAYER_R - 0.02 && t.e.tinted && !t.e.hud.barShown && t.h.knocks === 0, dist(t.s, t.e).toFixed(3));
   await ev(() => window.__game.elderClock(0.01));
   await waitGame(3);
