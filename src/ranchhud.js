@@ -18,6 +18,7 @@ import { harv, IDLE, TAP, beltFull } from './harvester.js';
 import { shop, ITEMS, price, priceKind, maxed, affordable, gearStage } from './shop.js';
 import { bounty, SLOTS, ending, canHandIn } from './bounty.js';
 import { hunt } from './hunt.js';
+import { rodeo } from './rodeo.js';
 import { posts, POST_COUNT, postX, postZ } from './posts.js';
 import { feed, postPhase, FED, treatFor, canGive } from './feed.js';
 import { show, setText } from './ui.js';
@@ -141,7 +142,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -180,6 +181,7 @@ function drawRanchHud() {
   shown.machine = machine.version;
   shown.troll = troll.version;
   shown.orc = orc.version;
+  shown.rodeo = rodeo.version;
   shown.feedV = feed.version;
   shown.bar = -1;
   show(el.notice, shop.notice >= 0 || bounty.notice || worker.notice >= 0 || machine.notice >= 0 || troll.notice || orc.notice || away.notice);
@@ -197,7 +199,7 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0);
   if (ranch.open < 0) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
   show(el.row3, ranch.open === SHOP || ranch.open === HUT || treat >= 0);
   show(el.charge, false);
@@ -472,7 +474,10 @@ function drawPanel(pen) {
     setText(el.harvest[k], t(c < 0 ? 'empty' : busy ? 'busy' : 'harvest'));
     el.harvest[k].classList.toggle('is-off', c < 0 || busy);
   }
-  if (pen >= INTAKE) return;
+  if (pen >= INTAKE) {
+    if (rodeo.atSpot) drawElderRow();
+    return;
+  }
   el.bar.setAttribute('aria-label', t(BAR_LABEL[ranch.mode[pen]]));
   if (keeps(pen)) {
     drawStore(pen);
@@ -482,6 +487,20 @@ function drawPanel(pen) {
   const two = ranch.slotColor[pen * P.slots] >= 0 && ranch.slotColor[pen * P.slots + 1] >= 0;
   const odds = Math.round(fadeOdds(ranch.slotGene[pen * P.slots], ranch.slotGene[pen * P.slots + 1]) * 100);
   setText(el.fade, two ? FADE_TEXT[odds] : '');
+}
+
+// The intake's third row while a tamed Elder waits at its spot (5c.2): its swatch (bone-white,
+// big), Elder, and Harvest (key 3), greyed while the belt holds anything.
+// HOT
+function drawElderRow() {
+  const sw = el.swatches[2];
+  sw.classList.remove('is-empty', 'is-ending', 'is-bred');
+  sw.classList.add('is-big');
+  sw.style.setProperty('--c', CONFIG.rarity.colors[CONFIG.harness.riderColor]);
+  setText(sw, t('elder'));
+  const busy = harv.phase !== IDLE || harv.queued > 0;
+  setText(el.harvest[2], t(busy ? 'busy' : 'harvest'));
+  el.harvest[2].classList.toggle('is-off', busy);
 }
 
 // True when pen p is in tap or trim mode (4a): its third row shows the store.

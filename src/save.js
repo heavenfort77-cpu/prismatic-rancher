@@ -29,7 +29,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
-    if (s.v >= 2 && s.v <= 21) return { ...s, v: SV.version };
+    if (s.v >= 2 && s.v <= 22) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;

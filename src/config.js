@@ -163,8 +163,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 21 are migrated, unknown versions start fresh (22: batch 5c.1, the harness).
-    version: 22,
+    // Save format version; versions 1 to 22 are migrated, unknown versions start fresh (23: batch 5c.2, the tamed Elder and the ending).
+    version: 23,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -896,6 +896,30 @@ export const CONFIG = Object.freeze({
     // The side mark: a ring this far from the Elder's centre on the shove side, this radius, metres.
     markOff: 3.4,
     markRadius: 0.8,
+    // 5c.2 (GDD 14 items 233 to 236; owner "go" 2026-12-09 17:30). Leading: the gap kept between the Elder's body and the player's, metres.
+    leadGap: 2,
+    // The led Elder's top speed, m/s (just over the player's walk, so it keeps up; the player cannot run while leading).
+    leadSpeed: 4.6,
+    // The Elder spot beside the harvester, x and z (north of the conveyor, inside the yard).
+    spotX: 10,
+    spotZ: 15.2,
+    // Walking speed from the yard edge to the spot, m/s.
+    spotSpeed: 3,
+    // Jackpot: the pop pays this many times the yield of a big unicorn of colour index jackpotColor (gold, rarity step 11; placeholders).
+    jackpotMult: 3,
+    jackpotColor: 11,
+    // Colour index the Elder rides the conveyor in (bone-white) and its rider scale (placeholder until the Elder designs).
+    riderColor: 9,
+    riderScale: 2,
+  }),
+
+  ending: Object.freeze({
+    // Feature switch: the Elder ending, credits on the first Elder harvest ever (batch 5c.2, GDD 9 and 14 item 237). Off: the jackpot pays, no credits.
+    enabled: true,
+    // Seconds of play after the jackpot burst before the credits fade in (so the burst reads).
+    delay: 2,
+    // Seconds the credits show before they can be closed.
+    skipAfter: 3,
   }),
 
   sonic: Object.freeze({
@@ -1520,6 +1544,11 @@ export const CONFIG = Object.freeze({
     // Counter gear row after the suit (5c.1) and its Company notice (GDD 14 item 228).
     harness: 'Harness',
     noticeHarness: 'Built for the big ones!\nEvery Elder is a jackpot on legs.',
+    // 5c.2: the Elder row on the intake panel; the Elder ending (old poacher, tone brief: upbeat about grim work, 2 lines of about 60 characters).
+    elder: 'Elder',
+    endingHead: 'The Elder Harvest',
+    endingLine: 'Biggest pop this ranch ever saw! Gentle as you like.\nThe old girl\'s in every steak now. Proud of you.',
+    endingClose: 'Back to the ranch',
     // Goblin shed panel (4e): head with the tier added, hire, tier up, snack (a Gobstopper Gourd).
     goblin: 'Goblin',
     hire: 'Hire',

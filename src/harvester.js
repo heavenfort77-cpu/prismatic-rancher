@@ -14,11 +14,14 @@ import { inPopReach } from './yard.js';
 import { markEvent } from './perf.js';
 import { useCorn } from './treats.js';
 import { hasTrait, cleanGene, FIZZ, PUFF, SPIKE, GLOW } from './genes.js';
+import { rodeo } from './rodeo.js';
+import { startEnding } from './ending.js';
 
 const H = CONFIG.harvester;
 const D = CONFIG.debris;
 const Y = CONFIG.yield;
 const BR = CONFIG.breed;
+const HN = CONFIG.harness;
 export const IDLE = 0;
 export const RIDE = 1;
 export const TAP = 2;
@@ -41,6 +44,8 @@ export const harv = {
   queued: 0, qColor: new Int8Array(CONFIG.shop.beltMax), qBig: new Uint8Array(CONFIG.shop.beltMax), qVersion: 0,
   // Genes of the rider and the waiting ones (3c: traits change the yield, breed.js).
   gene: 0, qGene: new Int32Array(CONFIG.shop.beltMax),
+  // 5c.2: the rider is the tamed Elder (the jackpot); Elder pops so far.
+  elder: 0, elderPops: 0,
 };
 const dState = new Uint8Array(D.pool);
 const dX = new Float32Array(D.pool);
@@ -98,13 +103,15 @@ export function resetHarvester(save) {
   harv.gene = 0;
   harv.along = harv.prevAlong = harv.tapT = harv.mark = harv.popT = 0;
   harv.grade = harv.collected = harv.pops = harv.firstNoTap = harv.cornPops = 0;
+  harv.elder = harv.elderPops = 0;
   harv.yields.fill(0);
   dState.fill(FREE);
   harv.debris = harv.owed = harv.overflow = 0;
   harv.queued = 0;
   harv.qVersion++;
   const r = s.rider;
-  if (r && Number.isInteger(r.color) && r.color >= 0 && r.color < CONFIG.rarity.colors.length) startRide(r.color, r.big ? 1 : 0, cleanGene(r.gene));
+  if (r && r.elder && HN.enabled) startRide(HN.riderColor, 1, 0, 1);
+  else if (r && Number.isInteger(r.color) && r.color >= 0 && r.color < CONFIG.rarity.colors.length) startRide(r.color, r.big ? 1 : 0, cleanGene(r.gene));
   const q = Array.isArray(s.queue) ? s.queue : [];
   for (const e of q) {
     if (!e || !Number.isInteger(e.color) || e.color < 0 || e.color >= CONFIG.rarity.colors.length) continue;
@@ -129,7 +136,8 @@ export function harvSave() {
   for (let i = 0; i < D.pool; i++) if (dState[i] !== FREE) pay.push(dKind[i], dAmt[i]);
   const queue = [];
   for (let i = 0; i < harv.queued; i++) queue.push({ color: harv.qColor[i], big: harv.qBig[i] === 1, gene: harv.qGene[i] });
-  return { rider: harv.phase === IDLE ? null : { color: harv.color, big: harv.big === 1, gene: harv.gene }, queue, debris: harv.debris, pay };
+  const rd = harv.phase === IDLE ? null : harv.elder ? { elder: true } : { color: harv.color, big: harv.big === 1, gene: harv.gene };
+  return { rider: rd, queue, debris: harv.debris, pay };
 }
 
 // A unicorn waits on the belt start behind the rider.
@@ -155,8 +163,9 @@ function setPay(i, kind, amount) {
   pieces.instanceColor.needsUpdate = true;
 }
 
-function startRide(color, big, gene) {
+function startRide(color, big, gene, elder) {
   harv.phase = RIDE;
+  harv.elder = elder ? 1 : 0;
   harv.color = color;
   harv.big = big;
   harv.gene = gene;
@@ -175,6 +184,21 @@ export function trySend(i) {
   if (harv.phase === IDLE) startRide(code >> 1, code & 1, ranch.takenGene);
   else enqueue(code >> 1, code & 1, ranch.takenGene);
   ranch.dirty = true;
+  markEvent('send');
+  return true;
+}
+
+// 5c.2: sends the tamed Elder waiting at its spot onto the empty belt (it rides alone). False
+// when no Elder waits or the belt holds anything.
+export function trySendElder() {
+  if (!H.enabled || !rodeo.atSpot || harv.phase !== IDLE || harv.queued > 0) return false;
+  rodeo.atSpot = false;
+  rodeo.sent++;
+  // It joins the ranch count as it is sent (penned = pens + intake + belt + harvests + ...).
+  ranch.penned++;
+  rodeo.version++;
+  rodeo.dirty = true;
+  startRide(HN.riderColor, 1, 0, 1);
   markEvent('send');
   return true;
 }
@@ -245,8 +269,10 @@ function popPhase(dt) {
 // The piñata pop: all three resources at once, thrown out as debris from the chute.
 // HOT
 function burst() {
-  const s = CONFIG.rarity.steps[harv.color];
-  const mult = (harv.big ? Y.bigMult : 1) * (harv.grade === 2 ? H.hitMult : 1);
+  // The Elder (5c.2) pays the jackpot: jackpotMult times a big unicorn of the jackpot colour.
+  const el = harv.elder === 1;
+  const s = CONFIG.rarity.steps[el ? HN.jackpotColor : harv.color];
+  const mult = (harv.big ? Y.bigMult : 1) * (el ? HN.jackpotMult : 1) * (harv.grade === 2 ? H.hitMult : 1);
   const g = harv.gene;
   harv.yields[0] = traitYield((Y.fuelBase + Y.fuelPerStep * s + (hasTrait(g, FIZZ) ? BR.fizzFuel : 0)) * mult, g);
   harv.yields[1] = traitYield((Y.steakBase + Y.steakPerStep * s + (hasTrait(g, PUFF) ? BR.puffSteaks : 0)) * mult, g);
@@ -262,7 +288,12 @@ function burst() {
   countHarvest();
   spillDebris(splitPay(Math.ceil((D.base + D.perStep * s + (harv.big ? D.bigExtra : 0)) * (corn ? T.cornDebris : 1))));
   harv.pops++;
+  if (el) {
+    harv.elderPops++;
+    startEnding();
+  }
   harv.phase = IDLE;
+  harv.elder = 0;
   harv.color = -1;
   harv.gene = 0;
   markEvent('pop');
@@ -420,7 +451,7 @@ function drawRider(alpha) {
   rider.count = 1 + harv.queued;
   if (drawnQ !== harv.qVersion) drawQueue();
   const a = harv.prevAlong + (harv.along - harv.prevAlong) * alpha;
-  const base = harv.big ? CONFIG.unicorn.bigScale : 1;
+  const base = harv.elder ? HN.riderScale : harv.big ? CONFIG.unicorn.bigScale : 1;
   const s = harv.phase === POP ? base * Math.max(0, 1 - harv.popT / H.popDelay) : base;
   const y = H.conveyorY0 + (H.conveyorY1 - H.conveyorY0) * (a / LEN);
   rider.setMatrixAt(0, tmpM.compose(tmpP.set(H.conveyorX + a, y, H.z), FACE_EAST, tmpS.set(s, s, s)));
@@ -462,7 +493,7 @@ export function checkHarvester(violations) {
 
 // Read-only snapshots for tests (allocate; never called by the game).
 export function harvInfo() {
-  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, cornPops: harv.cornPops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields), owed: harv.owed, overflow: harv.overflow, queued: harv.queued, queue: Array.from(harv.qColor.subarray(0, harv.queued)) };
+  return { phase: harv.phase, along: harv.along, len: LEN, mark: harv.mark, grade: harv.grade, speed: harv.speed, debris: harv.debris, collected: harv.collected, pops: harv.pops, cornPops: harv.cornPops, inReach: harv.inReach, color: harv.color, big: harv.big, yields: Array.from(harv.yields), owed: harv.owed, overflow: harv.overflow, queued: harv.queued, queue: Array.from(harv.qColor.subarray(0, harv.queued)), elder: harv.elder, elderPops: harv.elderPops };
 }
 
 export function debrisSpots() {

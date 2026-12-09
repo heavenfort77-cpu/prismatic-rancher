@@ -3,7 +3,7 @@
 // text written only when it changes. Every string comes from CONFIG.text.
 import { t } from './config.js';
 
-const IDS = ['heatBar', 'heatFill', 'rodeoBar', 'rodeoFill', 'rodeoB0', 'rodeoB1', 'rodeoB2', 'view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
+const IDS = ['ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar', 'heatFill', 'rodeoBar', 'rodeoFill', 'rodeoB0', 'rodeoB1', 'rodeoB2', 'view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
   'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
   'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'baitIcon', 'btnCork', 'btnLeaf', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause',
@@ -31,6 +31,10 @@ export function grabDom() {
   setText(dom.btnCredits, t('credits'));
   setText(dom.creditsHead, t('credits'));
   setText(dom.creditsBody, t('creditsBody'));
+  setText(dom.endHead, t('endingHead'));
+  setText(dom.endLine, t('endingLine'));
+  setText(dom.endBody, t('creditsBody'));
+  setText(dom.btnEndClose, t('endingClose'));
   setText(dom.btnClose, t('close'));
   dom.btnPause.setAttribute('aria-label', t('pauseLabel'));
   dom.btnAct.setAttribute('aria-label', t('actLabel'));

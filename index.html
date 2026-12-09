@@ -147,6 +147,8 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 @media (pointer: coarse) { .minimap { width: 120px; height: 120px; } }
 /* ===== CSS: STATES ===== */
 .is-hidden { display: none; }
+/* The Elder ending (5c.2): the old poacher's two lines keep their line break. */
+.menu__text--line { white-space: pre-line; font-weight: 700; }
 /* Volcano heat bar (5b.1): the tell, flashing from 70%. */
 .hud__heat { width: 72px; height: 8px; margin-top: 4px; border: 2px solid var(--ink); border-radius: 4px; background: #3a2418; overflow: hidden; }
 .hud__heat.is-hidden { display: none; }
@@ -216,6 +218,12 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <h2 id="creditsHead" class="menu__title"></h2>
   <p id="creditsBody" class="menu__text"></p>
   <button id="btnClose" class="menu__button" type="button"></button>
+</section>
+<section id="ending" class="menu menu--solid is-hidden" aria-labelledby="endHead">
+  <h2 id="endHead" class="menu__title"></h2>
+  <p id="endLine" class="menu__text menu__text--line"></p>
+  <p id="endBody" class="menu__text"></p>
+  <button id="btnEndClose" class="menu__button is-hidden" type="button"></button>
 </section>
 <section id="pause" class="menu is-hidden" aria-labelledby="pauseHead">
   <h2 id="pauseHead" class="menu__title"></h2>

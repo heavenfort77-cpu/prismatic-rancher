@@ -56,11 +56,12 @@
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(), crops(), cropNames(), postSpots(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn(),
+//   tame(x, z, phase), breakLead(), knock(), sendElder(), ending(), closeEnding() (5c.2),
 //   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -73,19 +74,21 @@ import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions
 import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt, rocketCounts, rollBloat, breakTootForTest } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
-import { hunt, violations, resetHunt, huntSave, stepHunt, deliverAtBarn, refillAtPost, postPick, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
+import { hunt, violations, resetHunt, huntSave, stepHunt, applyGas, deliverAtBarn, refillAtPost, postPick, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
 import { makeClamps, resetClamps, placeClamp, stepClamps, drawClamps, clampCounts } from './clamps.js';
 import { makeBait, clearBait, stepBait, drawBait, baitCounts } from './bait.js';
 import { jet, makeGas, resetGas, stepGas, drawGas, forceJet, pickEffect } from './gas.js';
 import { makeSonic, resetSonic, stepSonic, drawSonic, checkSonic, sonicInfo, firePulseForTest } from './sonic.js';
 import { resetHeat, stepHeat, drawHeat, checkHeat, heatInfo, breakHeatForTest } from './heat.js';
-import { makeElder, makeElderHud, resetElder, stepElder, drawElder, drawElderHud, checkElder, elderInfo, placeElderForTest, setElderClockForTest, blastAtForTest, breakElderForTest, setNaturalForTest, breakBuckForTest } from './elder.js';
+import { makeElder, makeElderHud, resetElder, stepElder, drawElder, drawElderHud, checkElder, elderInfo, placeElderForTest, setElderClockForTest, blastAtForTest, breakElderForTest, setNaturalForTest, breakBuckForTest, tameForTest, breakLeadForTest, elderSave } from './elder.js';
+import { takeRodeoDirty } from './rodeo.js';
+import { ending, resetEnding, endingSave, stepEnding, takeEndingDirty } from './ending.js';
 import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPosts, checkPosts } from './posts.js';
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
 import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
-import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
+import { makeHarvester, resetHarvester, harvSave, trySend, trySendElder, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
 import { breed, resetBreed, breedSave, stepBreed, takeBreedDirty, checkBreed, breedInfo, rollFoalsForTest } from './breed.js';
@@ -134,6 +137,11 @@ let testMode = false;
 let testSpeed = 1;
 
 // A fresh run: new state object, kept meshes reset explicitly.
+// The credits close back to play once they have shown skipAfter seconds (5c.2).
+function closeEnding() {
+  if (sceneName === 'ending' && ending.shownT >= CONFIG.ending.skipAfter) setScene('play');
+}
+
 function newRun() {
   clearSave();
   startRun(CONFIG.player.spawnX, CONFIG.player.spawnZ, null);
@@ -158,7 +166,8 @@ function startRun(x, z, save) {
   resetGas();
   resetSonic();
   resetHeat();
-  resetElder();
+  resetElder(save && save.elder);
+  resetEnding(save && save.ending);
   clearTrails();
   resetHunt(save);
   resetShop(save && save.shop);
@@ -232,6 +241,21 @@ const scenes = {
       show(dom.meter, false);
     },
   },
+  // 5c.2: the Elder ending, over the frozen yard; closable after skipAfter seconds.
+  ending: {
+    enter() {
+      show(dom.ending, true);
+      show(dom.btnEndClose, false);
+      needRender = true;
+    },
+    step(dt) {
+      if (ending.shownT >= CONFIG.ending.skipAfter) return;
+      ending.shownT += dt;
+      if (ending.shownT >= CONFIG.ending.skipAfter) show(dom.btnEndClose, true);
+    },
+    draw() { renderIfNeeded(); },
+    exit() { show(dom.ending, false); },
+  },
   pause: {
     enter() { show(dom.pause, true); needRender = true; },
     step() {},
@@ -295,6 +319,8 @@ function stepPlay(dt) {
   stepGas(dt, player);
   stepHeat(dt, player);
   stepElder(dt, player, input);
+  // 5c.2: the credits after the first Elder harvest (play is held while they show).
+  if (stepEnding(dt)) setScene('ending');
   stepNets(dt, player);
   stepBait(dt);
   stepUnicorns(dt, player);
@@ -376,6 +402,8 @@ function panelPick(pick) {
   }
   if (pick > 2) {
     if (ranch.open < INTAKE) collect(ranch.open);
+    // 5c.2: key 3 at the intake sends the tamed Elder waiting at its spot.
+    else if (ranch.open === INTAKE) trySendElder();
     return;
   }
   if (ranch.open <= INTAKE) trySend(ranch.open * CONFIG.pens.slots + pick - 1);
@@ -398,7 +426,7 @@ function stepBarn() {
   const keptChanged = takeSustainDirty();
   const cropsChanged = takeCropsDirty();
   const treatsChanged = takeTreatsDirty();
-  const workerChanged = takeWorkerDirty() | takeMachineDirty() | takeTrollDirty() | takeOrcDirty();
+  const workerChanged = takeWorkerDirty() | takeMachineDirty() | takeTrollDirty() | takeOrcDirty() | takeRodeoDirty() | takeEndingDirty();
   if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged || boardChanged || bredChanged || keptChanged || cropsChanged || treatsChanged || workerChanged) save();
   game.wasAtBarn = here;
 }
@@ -409,7 +437,7 @@ function saveGame() {
 }
 
 function save() {
-  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave(), troll: trollSave(), orc: orcSave() });
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave(), troll: trollSave(), orc: orcSave(), elder: elderSave(), ending: endingSave() });
 }
 
 // HOT
@@ -617,6 +645,7 @@ function bindButtons() {
   dom.btnQuit.addEventListener('click', () => setScene('title'));
   for (const b of [dom.btnRevTitle, dom.btnRevPause]) b.addEventListener('click', () => setReverse(!settings.reverse));
   dom.btnCredits.addEventListener('click', () => show(dom.credits, true));
+  dom.btnEndClose.addEventListener('click', closeEnding);
   dom.btnClose.addEventListener('click', () => show(dom.credits, false));
   addEventListener('keydown', (e) => {
     if (e.repeat || e.code !== 'Escape' && e.code !== 'KeyP') return;
@@ -730,6 +759,12 @@ function elderHooks() {
     blastAt: blastAtForTest,
     breakElder: breakElderForTest,
     elderNatural: setNaturalForTest,
+    tame: tameForTest,
+    breakLead: breakLeadForTest,
+    knock: () => applyGas(0, player, player.x + 1, player.z),
+    sendElder: () => trySendElder(),
+    ending: () => ({ ...ending, scene: sceneName, shown: !dom.ending.classList.contains('is-hidden'), closeShown: !dom.btnEndClose.classList.contains('is-hidden'), line: dom.endLine.textContent }),
+    closeEnding: () => closeEnding(),
     breakBuck: breakBuckForTest,
   };
 }

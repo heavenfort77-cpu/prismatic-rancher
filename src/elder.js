@@ -12,6 +12,11 @@
 // reach and the rodeo starts: bucks (buck.js) countered with the move stick tame it, missed ones cost
 // balance pips, the last throws the rider off (a knockdown). A tamed Elder stands harmless until the
 // player leaves the ring (leading it home is 5c.2).
+// 5c.2 (GDD 14 items 233 to 238): a tamed Elder is led home 2 m behind the player (who walks,
+// never runs); it is no longer reset when the player leaves the ring. A knockdown drops the lead
+// (it stands until re-clipped within reach); a faint loses a led or dropped Elder. In the yard it
+// walks to its spot beside the harvester and waits there (no hunger, no escape) until it is sent
+// from the intake panel (harvester.js trySendElder). The tamed Elder is saved.
 // Play time only; not saved. One box with its horn, one ring, one crater mesh; nothing created in play.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -24,6 +29,9 @@ import { markEvent } from './perf.js';
 import { shop } from './shop.js';
 import { rodeo, resetRodeo } from './rodeo.js';
 import { stepBuck, resetBuck, B_TELL, B_SHOVE, COUNTERED, MISSED } from './buck.js';
+import { hunt } from './hunt.js';
+import { inYard } from './yard.js';
+import { EDGE } from './caverns.js';
 
 const E = CONFIG.elder;
 const H = CONFIG.harness;
@@ -39,7 +47,13 @@ export const TELL = 1;
 // 5c.1: sitting dazed after a big blast, being ridden, tamed.
 export const DAZED = 2;
 export const RODEO = 3;
-export const TAME = 4;
+// 5c.2: tamed and led, dropped (the lead let go), walking to the spot, waiting at the spot.
+export const LED = 4;
+export const DROPPED = 5;
+export const TO_SPOT = 6;
+export const SPOT = 7;
+// Faints seen so far (a new one loses a led or dropped Elder).
+let seenFaints = 0;
 // big: the tell running is a big blast's. natural: blasts started by the Elder itself this visit
 // (the big blast count); dazeLeft: seconds of daze left.
 export const elder = {
@@ -110,11 +124,15 @@ export function makeElderHud(dom) {
   rodeoEl = { bar: dom.rodeoBar, fill: dom.rodeoFill, pips: [dom.rodeoB0, dom.rodeoB1, dom.rodeoB2], act: dom.btnAct };
 }
 
-export function resetElder() {
+// save: the tamed Elder from the save (phase and place), or nothing.
+export function resetElder(save) {
   leave();
+  seenFaints = 0;
+  loadTamed(save);
   elder.appeared = elder.resets = elder.blasts = elder.hits = elder.badBlasts = elder.thrown = elder.skipped = 0;
   elder.bigs = elder.dazes = 0;
   rodeo.clips = rodeo.throws = rodeo.tames = 0;
+  rodeo.drops = rodeo.releads = rodeo.lost = rodeo.delivered = rodeo.sent = 0;
   rodeo.buck.countered = rodeo.buck.missed = rodeo.buck.bad = 0;
   craters.stamped = 0;
 }
@@ -135,6 +153,17 @@ function leave() {
 // HOT
 export function stepElder(dt, pl, inp) {
   if (!E.enabled) return;
+  const fainted = hunt.faints > seenFaints;
+  seenFaints = hunt.faints;
+  if (elder.on && elder.phase >= LED) {
+    stepTamed(dt, pl, fainted);
+    // Craters stay with the volcano visit, not with the tamed Elder.
+    if (craters.live > 0 && ringAt(pl.x, pl.z) !== RING_VOLCANO) clearCraters();
+    rodeo.leading = elder.on && elder.phase === LED;
+    rodeo.ask = 0;
+    rodeo.canClip = HON && elder.on && elder.phase === DROPPED && pl.down <= 0 && inReach(pl);
+    return;
+  }
   if (ringAt(pl.x, pl.z) !== RING_VOLCANO) {
     if (elder.on || craters.live > 0) {
       leave();
@@ -145,7 +174,6 @@ export function stepElder(dt, pl, inp) {
   if (!elder.on) appear(pl);
   if (elder.phase === RODEO) stepRide(dt, pl, inp);
   else if (elder.phase === DAZED) stepDaze(dt, pl);
-  else if (elder.phase === TAME) stand();
   else {
     moveElder(dt, pl);
     stepBlast(dt, pl);
@@ -267,11 +295,13 @@ function throwOff(pl) {
   applyGas(0, pl, pl.x - b.side * b.ax, pl.z - b.side * b.az);
 }
 
-// Tamed: the rider steps down beside it; it stands harmless (5c.2 leads it home).
+// Tamed: the rider steps down beside it and leads it from now on (5c.2).
 // HOT
 function tame(pl) {
   endRide();
-  elder.phase = TAME;
+  elder.phase = LED;
+  rodeo.leading = true;
+  rodeo.dirty = true;
   rodeo.tames++;
   pl.x = elder.x - (E.radius + PR + 0.2);
   pl.z = elder.z;
@@ -288,6 +318,141 @@ function endRide() {
   elderBody.on = true;
   elderBody.x = elder.x;
   elderBody.z = elder.z;
+}
+
+// A tamed Elder, anywhere in the world (5c.2).
+// HOT
+function stepTamed(dt, pl, fainted) {
+  const p = elder.phase;
+  if (fainted && (p === LED || p === DROPPED)) {
+    lose();
+    return;
+  }
+  if (p === LED) {
+    if (pl.down > 0) {
+      drop();
+      return;
+    }
+    follow(dt, pl);
+    if (inYard(elder.x, elder.z)) toSpot();
+  } else if (p === DROPPED) {
+    stand();
+    if (inYard(elder.x, elder.z)) toSpot();
+    else if (rodeo.ask > 0 && rodeo.canClip) {
+      elder.phase = LED;
+      rodeo.releads++;
+      rodeo.dirty = true;
+    }
+  } else if (p === TO_SPOT) walkToSpot(dt);
+  else {
+    stand();
+    // Sent from the intake panel: it rides the conveyor now (harvester.js), so it is gone here.
+    if (!rodeo.atSpot) gone();
+  }
+}
+
+// On the lead: it walks after the player, its body keeping leadGap from theirs, never faster
+// than leadSpeed. It walks through props and walls (as the workers do); craters do not stop it.
+// HOT
+function follow(dt, pl) {
+  stand();
+  const dx = pl.x - elder.x;
+  const dz = pl.z - elder.z;
+  const d = Math.hypot(dx, dz);
+  const keep = E.radius + PR + H.leadGap;
+  if (d <= keep || d < 1e-6) return;
+  const step = Math.min(H.leadSpeed * dt, d - keep);
+  elder.x += (dx / d) * step;
+  elder.z += (dz / d) * step;
+  elder.heading = Math.atan2(dx, dz);
+  bodyAt();
+}
+
+// HOT
+function walkToSpot(dt) {
+  stand();
+  const dx = H.spotX - elder.x;
+  const dz = H.spotZ - elder.z;
+  const d = Math.hypot(dx, dz);
+  const step = H.spotSpeed * dt;
+  if (d <= step) {
+    elder.x = H.spotX;
+    elder.z = H.spotZ;
+    elder.phase = SPOT;
+    rodeo.atSpot = true;
+    rodeo.delivered++;
+    rodeo.version++;
+    rodeo.dirty = true;
+  } else {
+    elder.x += (dx / d) * step;
+    elder.z += (dz / d) * step;
+    elder.heading = Math.atan2(dx, dz);
+  }
+  bodyAt();
+}
+
+// HOT
+function bodyAt() {
+  elderBody.x = elder.x;
+  elderBody.z = elder.z;
+}
+
+// A knockdown let go of the lead: it stands where it is.
+// HOT
+function drop() {
+  stand();
+  elder.phase = DROPPED;
+  rodeo.drops++;
+  rodeo.dirty = true;
+}
+
+// In the yard (led or dropped): it walks to its spot; the lead is let go.
+// HOT
+function toSpot() {
+  elder.phase = TO_SPOT;
+  rodeo.dirty = true;
+}
+
+// A faint lost it: a new wild Elder appears on the next volcano visit.
+// HOT
+function lose() {
+  rodeo.lost++;
+  gone();
+}
+
+// HOT
+function gone() {
+  elder.on = false;
+  elderBody.on = false;
+  elder.phase = IDLE;
+  rodeo.leading = false;
+  rodeo.atSpot = false;
+  rodeo.version++;
+  rodeo.dirty = true;
+}
+
+// The tamed Elder as saved (null when there is none).
+export function elderSave() {
+  if (!E.enabled || !elder.on || elder.phase < LED) return null;
+  return { phase: elder.phase, x: elder.x, z: elder.z };
+}
+
+// A saved tamed Elder: phase LED to SPOT and a place inside the world; anything else is none.
+function loadTamed(s) {
+  if (!HON || !s || typeof s !== 'object') return;
+  const p = s.phase;
+  if (!(p === LED || p === DROPPED || p === TO_SPOT || p === SPOT)) return;
+  if (!Number.isFinite(s.x) || !Number.isFinite(s.z) || Math.hypot(s.x, s.z) > EDGE) return;
+  elder.on = true;
+  elder.phase = p;
+  elder.x = elder.prevX = p === SPOT ? H.spotX : s.x;
+  elder.z = elder.prevZ = p === SPOT ? H.spotZ : s.z;
+  elder.heading = elder.prevHeading = 0;
+  elderBody.on = true;
+  bodyAt();
+  rodeo.leading = p === LED;
+  rodeo.atSpot = p === SPOT;
+  rodeo.version++;
 }
 
 // 40 to 50 m from the player along the ring (at the player's distance from the barn, kept inside the band).
@@ -482,6 +647,7 @@ export function drawElder(alpha) {
     const r = elder.big ? H.bigRadius : E.blastRadius;
     ring.setMatrixAt(0, tmpM.makeScale(r, 1, r).setPosition(elder.bx, 0.07, elder.bz));
   } else if (use === RING_DAZE) {
+    // The harness reach: round a dazed Elder, or a tamed one whose lead was dropped (5c.2).
     const r = E.radius + H.reach;
     ring.setMatrixAt(0, tmpM.makeScale(r, 1, r).setPosition(elder.x, 0.07, elder.z));
   } else if (use === RING_BUCK) {
@@ -497,7 +663,7 @@ export function drawElder(alpha) {
 function ringUse() {
   if (!elder.on) return -1;
   if (elder.phase === TELL) return RING_TELL;
-  if (elder.phase === DAZED) return RING_DAZE;
+  if (elder.phase === DAZED || elder.phase === DROPPED) return RING_DAZE;
   if (elder.phase === RODEO && rodeo.buck.phase === B_TELL) return RING_BUCK;
   return -1;
 }
@@ -510,7 +676,7 @@ function drawLook(use) {
     ring.setColorAt(0, tmpC.set(RING_HEX[use]));
     ring.instanceColor.needsUpdate = true;
   }
-  const tamed = elder.phase === TAME;
+  const tamed = elder.phase >= LED;
   if (tamed === look.tame) return;
   look.tame = tamed;
   body.setColorAt(0, tmpC.set(tamed ? CONFIG.colors.elderTame : '#ffffff'));
@@ -600,14 +766,18 @@ export function checkElder(violations, pl) {
   if (!E.enabled) return;
   if (elder.badBlasts > 0) violations.push('elder blast hit without a full tell: ' + elder.badBlasts);
   const inRing = ringAt(pl.x, pl.z) === RING_VOLCANO;
-  if (elder.on !== inRing) violations.push('elder on ' + elder.on + ' with the player in the volcano ' + inRing);
+  const tamed = elder.on && elder.phase >= LED;
+  if (!tamed && elder.on !== inRing) violations.push('elder on ' + elder.on + ' with the player in the volcano ' + inRing);
+  if (craters.live > 0 && !inRing) violations.push('craters with the player out of the volcano: ' + craters.live);
   if (craters.live > 0 && !elder.on) violations.push('craters without the elder: ' + craters.live);
+  if (rodeo.leading !== (tamed && elder.phase === LED)) violations.push('leading ' + rodeo.leading + ' in elder phase ' + elder.phase);
+  if (rodeo.atSpot !== (tamed && elder.phase === SPOT)) violations.push('at spot ' + rodeo.atSpot + ' in elder phase ' + elder.phase);
   if (rodeo.buck.bad > 0) violations.push('rodeo buck missed without a full tell: ' + rodeo.buck.bad);
   if (rodeo.riding !== (elder.on && elder.phase === RODEO)) violations.push('riding ' + rodeo.riding + ' in elder phase ' + elder.phase);
-  if (rodeo.canClip && !(shop.harness === 1 && elder.phase === DAZED && inReach(pl))) violations.push('harness could clip on outside a daze, reach or without the harness');
+  if (rodeo.canClip && !(shop.harness === 1 && (elder.phase === DAZED || elder.phase === DROPPED) && inReach(pl))) violations.push('harness could clip on outside a daze or a dropped lead, reach or without the harness');
   if (!elder.on) return;
   const r = Math.hypot(elder.x, elder.z);
-  if (r < INNER - 0.01 || r > OUTER + 0.01) violations.push('elder out of its band ' + r.toFixed(2));
+  if (!tamed && (r < INNER - 0.01 || r > OUTER + 0.01)) violations.push('elder out of its band ' + r.toFixed(2));
   if (rodeo.riding) {
     // The rider is on its back (within the slide), its body circle off.
     if (Math.hypot(pl.x - elder.x, pl.z - elder.z) > H.slide + 0.01 || elderBody.on) violations.push('rider not on the elder');
@@ -640,7 +810,7 @@ export function setElderClockForTest(secs) {
 }
 
 export function blastAtForTest(x, z, big) {
-  if (!elder.on) return false;
+  if (!elder.on || elder.phase >= LED) return false;
   startTell(x, z, big ? H.bigTell : E.tell, !!big);
   return true;
 }
@@ -655,6 +825,21 @@ export function breakElderForTest(x, z) {
 // short buck tell (the monitor must fire on a missed buck).
 export function setNaturalForTest(n) {
   elder.natural = n;
+}
+
+// 5c.2: a tamed Elder placed at x, z in a phase (LED by default), as a tame would leave it.
+// Craters of the visit are kept (a tame keeps them too).
+export function tameForTest(x, z, phase) {
+  elder.on = false;
+  elder.phase = IDLE;
+  resetRodeo();
+  loadTamed({ phase: phase || LED, x, z });
+  return elder.on;
+}
+
+// A planted fault: the spot flag set while the Elder is not at its spot (the monitor must fire).
+export function breakLeadForTest() {
+  rodeo.atSpot = true;
 }
 
 export function breakBuckForTest() {

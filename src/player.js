@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { mudShare } from './mud.js';
 import { collide } from './world.js';
+import { rodeo } from './rodeo.js';
 
 const PC = CONFIG.player;
 
@@ -38,14 +39,16 @@ export function stepPlayer(p, inp, aimX, aimZ, dt) {
     return;
   }
   // Toffee mud slows to a crawl, or a wade with waders (3b.2).
-  const speed = (inp.running ? PC.runSpeed : PC.walkSpeed) * mudShare(p.x, p.z);
+  // Leading a tamed Elder (5c.2): walk only.
+  const run = inp.running && !rodeo.leading;
+  const speed = (run ? PC.runSpeed : PC.walkSpeed) * mudShare(p.x, p.z);
   const k = Math.min(1, PC.accel * dt);
   p.vx += (inp.moveX * speed - p.vx) * k;
   p.vz += (inp.moveZ * speed - p.vz) * k;
   p.x += p.vx * dt;
   p.z += p.vz * dt;
   collide(p, PC.radius);
-  p.running = inp.running;
+  p.running = run;
   if (aimX !== 0 || aimZ !== 0) p.facing = Math.atan2(-aimX, -aimZ);
   else if (inp.moveX !== 0 || inp.moveZ !== 0) p.facing = Math.atan2(-inp.moveX, -inp.moveZ);
 }
