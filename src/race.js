@@ -7,6 +7,10 @@
 // place a small fee; never Sparkle-Steaks (ADR 0004). Each race adds one wear, carried in the gene
 // number (genes.js), so it goes wherever the unicorn goes. The racer stays in its pen slot as
 // data (ranch.racing = the slot): its box is hidden and it cannot escape until the race ends.
+// 6a.2: every racer bucks now and then (buck.js): a tell (it leans, an orange ring shows the side),
+// then a sideways shove the rider counters by steering against it; a missed one costs speed and
+// a slide. Hush bucks less often. The action press fires the fart boost once it is charged: faster
+// for a moment (Fizz faster still), and a rival close behind the player is gassed and slowed.
 // Fixed pools: typed arrays, one static course mesh, one instanced mesh of racers and one of
 // rival riders, both hidden between races. Play time only; a race is not saved.
 import * as THREE from 'three';
@@ -16,8 +20,9 @@ import { ranch, bankResource, FUEL, SHRAP, RACE } from './ranch.js';
 import { shop } from './shop.js';
 import { rodeo } from './rodeo.js';
 import { yieldOf } from './harvester.js';
-import { hasTrait, traitsOf, countBits, packGene, wearOf, addWear, HEAT, PUFF, TRAITS } from './genes.js';
+import { hasTrait, traitsOf, countBits, packGene, wearOf, addWear, HEAT, PUFF, HUSH, FIZZ, TRAITS } from './genes.js';
 import { LEN, HALF_WIDTH, pt, trackS, trackOff, trackPoint, holdInRails } from './track.js';
+import { makeBuck, resetBuck, stepBuck, B_WAIT, B_TELL, B_SHOVE, COUNTERED, MISSED } from './buck.js';
 import { paint } from './materials.js';
 import { markEvent } from './perf.js';
 
@@ -34,7 +39,9 @@ export const RESULT = 3;
 // last race's pay. clock: seconds since the start; late: seconds since the last rival finished.
 export const race = {
   phase: OFF, t: 0, clock: 0, late: 0, pick: -1, place: 1, lap: 1, fuel: 0, shrap: 0, done: 0,
-  version: 0, races: 0, wins: 0, bumps: 0, rails: 0, bad: 0,
+  version: 0, races: 0, wins: 0, bumps: 0, rails: 0,
+  // 6a.2: the player's bucks countered and missed, boosts fired, rivals gassed, boost charge 0 to 1.
+  countered: 0, missed: 0, boosts: 0, gassed: 0, charge: 0,
 };
 // Racer 0 is the player's. Place and last place, heading (0 = north), speed, distance run, finish
 // order (0 = still running), top speed, bump weight, lane (metres from the centre line), colour,
@@ -58,16 +65,30 @@ const BUMPT = new Float64Array(N);
 // Sideways speed from the last bump, fading (metres a second, along x and z).
 const SX = new Float64Array(N);
 const SZ = new Float64Array(N);
+// 6a.2: buck clocks; boost charge (0 to 1), seconds of boost left, a rival's wait before it boosts,
+// whether a rival will counter its next buck.
+const BUCK = [];
+for (let i = 0; i < N; i++) BUCK.push(makeBuck());
+const CHARGE = new Float64Array(N);
+const BOOST = new Float64Array(N);
+const WAIT = new Float64Array(N);
+const CALM = new Uint8Array(N);
+const HUSH_BUCK = Object.freeze({ ...C.buck, gapMin: C.buck.gapMin * C.hushGap, gapMax: C.buck.gapMax * C.hushGap });
+const CAP = C.speed * C.capMult;
 const aim = { x: 0, z: 0 };
 let course = null;
 let bodies = null;
 let riders = null;
+// Ring 0 the player's buck mark, rings 1 to N the boost puffs.
+let rings = null;
 let shownOn = false;
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpP = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
+const tmpR = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
+const FWD = new THREE.Vector3(0, 0, 1);
 const colors = [];
 
 export function makeRace(scene, mats, geos) {
@@ -79,6 +100,8 @@ export function makeRace(scene, mats, geos) {
   scene.add(course);
   bodies = pooled(scene, geos.unicorn, mats.prop, N, colors[0]);
   riders = pooled(scene, geos.player, mats.prop, N - 1, new THREE.Color(CONFIG.colors.rivalRider));
+  rings = pooled(scene, geos.netRing, mats.prop, N + 1, new THREE.Color(CONFIG.colors.racePuff));
+  rings.setColorAt(0, new THREE.Color(CONFIG.colors.raceBuck));
 }
 
 function pooled(scene, geo, mat, n, color) {
@@ -159,7 +182,8 @@ export function resetRace() {
   race.phase = OFF;
   race.pick = -1;
   race.fuel = race.shrap = 0;
-  race.races = race.wins = race.bumps = race.rails = race.bad = 0;
+  race.races = race.wins = race.bumps = race.rails = 0;
+  race.countered = race.missed = race.boosts = race.gassed = race.charge = 0;
   race.version++;
   ranch.racing = -1;
 }
@@ -228,6 +252,7 @@ function startRace() {
     WT[i] = hasTrait(GENE[i], PUFF) ? C.puffWeight : 1;
     LANE[i] = me ? 0 : C.rivalLane[i - 1] + (Math.random() * 2 - 1) * C.laneForm;
     lineUp(i, (g - mid) * C.gridGap);
+    readyUp(i);
   }
   race.phase = COUNT;
   race.t = C.count;
@@ -235,6 +260,7 @@ function startRace() {
   race.place = race.lap = 1;
   race.fuel = race.shrap = 0;
   race.done = 0;
+  race.charge = 0;
   race.races++;
   race.version++;
   markEvent('race');
@@ -256,6 +282,22 @@ function lineUp(i, off) {
   DONE[i] = 0;
 }
 
+// Buck clock and boost of racer i, fresh for a race.
+function readyUp(i) {
+  const b = BUCK[i];
+  b.countered = b.missed = b.bad = 0;
+  const cfg = buckCfg(i);
+  resetBuck(b, cfg.gapMin + Math.random() * (cfg.gapMax - cfg.gapMin));
+  CHARGE[i] = BOOST[i] = 0;
+  WAIT[i] = Math.random() * C.rivalWait;
+  CALM[i] = 0;
+}
+
+// HOT
+function buckCfg(i) {
+  return hasTrait(GENE[i], HUSH) ? HUSH_BUCK : C.buck;
+}
+
 // One fixed play step. While a race is on it moves every racer, pins the player to theirs and
 // takes every action press; otherwise the presses go on to the game. Returns the presses left.
 // HOT
@@ -272,7 +314,10 @@ export function stepRace(dt, pl, inp, actions) {
   if (race.phase === COUNT) {
     race.t -= dt;
     if (race.t <= 1e-9) race.phase = RUN;
-  } else stepField(dt, inp);
+  } else {
+    if (C.boost && race.phase === RUN) stepBoosts(dt, actions);
+    stepField(dt, inp);
+  }
   if (race.phase === RUN) {
     race.clock += dt;
     stepPlaces(dt);
@@ -287,10 +332,71 @@ export function stepRace(dt, pl, inp, actions) {
   return 0;
 }
 
+// Boost charges and firing: the player on an action press, a rival a while after it is charged.
+// HOT
+function stepBoosts(dt, actions) {
+  for (let i = 0; i < N; i++) {
+    BOOST[i] = Math.max(0, BOOST[i] - dt);
+    if (DONE[i] > 0) continue;
+    if (BOOST[i] === 0) CHARGE[i] = Math.min(1, CHARGE[i] + dt / C.boostCharge);
+    if (CHARGE[i] < 1) continue;
+    if (i > 0) WAIT[i] -= dt;
+    if (i === 0 ? actions <= 0 : WAIT[i] > 0) continue;
+    CHARGE[i] = 0;
+    BOOST[i] = C.boostTime;
+    WAIT[i] = Math.random() * C.rivalWait;
+    if (i === 0) gasBehind();
+  }
+  race.charge = CHARGE[0];
+}
+
+// The player's boost gasses every rival close behind.
+// HOT
+function gasBehind() {
+  race.boosts++;
+  markEvent('jet');
+  const fx = -Math.sin(HD[0]);
+  const fz = -Math.cos(HD[0]);
+  for (let j = 1; j < N; j++) {
+    if (DONE[j] > 0) continue;
+    const dx = X[j] - X[0];
+    const dz = Z[j] - Z[0];
+    const d = Math.hypot(dx, dz);
+    if (d > C.gasReach || dx * fx + dz * fz > -0.5 * d) continue;
+    V[j] *= 1 - C.gasLoss;
+    BUMPT[j] = C.bumpEvery;
+    race.gassed++;
+  }
+}
+
+// One step of racer i's bucking: mx, mz is the stick (a rival steers against one it will counter).
+// HOT
+function stepBucking(i, mx, mz, dt) {
+  const b = BUCK[i];
+  // Sideways is across the way the racer faces.
+  b.ax = Math.cos(HD[i]);
+  b.az = -Math.sin(HD[i]);
+  const was = b.phase;
+  const calm = i > 0 && CALM[i] === 1 ? -b.side : 0;
+  const r = stepBuck(b, dt, i === 0 ? mx : b.ax * calm, i === 0 ? mz : b.az * calm, buckCfg(i));
+  if (was === B_WAIT && b.phase === B_TELL) CALM[i] = Math.random() < C.rivalCounter ? 1 : 0;
+  if (r === COUNTERED) {
+    // A countered buck pays in boost.
+    CHARGE[i] = Math.min(1, CHARGE[i] + C.counterCharge);
+    if (i === 0) race.countered++;
+  }
+  if (r !== MISSED) return;
+  if (i === 0) race.missed++;
+  V[i] *= 1 - C.buckLoss;
+  SX[i] += b.ax * b.side * C.buckKick;
+  SZ[i] += b.az * b.side * C.buckKick;
+}
+
 // HOT
 function stepField(dt, inp) {
   for (let i = 0; i < N; i++) {
     BUMPT[i] = Math.max(0, BUMPT[i] - dt);
+    if (C.buck.enabled && DONE[i] === 0 && race.phase === RUN) stepBucking(i, inp.moveX, inp.moveZ, dt);
     if (DONE[i] > 0) drive(i, 0, 0, dt);
     else if (i === 0) drive(0, inp.moveX, inp.moveZ, dt);
     else {
@@ -350,6 +456,12 @@ export function racerAim(lane, out) {
   out.z = aim.z;
 }
 
+// Racer i's top speed now.
+// HOT
+function topOf(i) {
+  return TOP[i] * (BOOST[i] <= 0 ? 1 : hasTrait(GENE[i], FIZZ) ? C.boostFizz : C.boostMult);
+}
+
 // Turns racer i toward the wanted direction and moves it. Speed follows how far the stick is
 // pushed; a hard turn costs speed.
 // HOT
@@ -360,11 +472,16 @@ function drive(i, wx, wz, dt) {
     let d = Math.atan2(-wx, -wz) - HD[i];
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
-    HD[i] += Math.max(-C.turn * dt, Math.min(C.turn * dt, d));
-    want = TOP[i] * push * (1 - C.turnDrag * Math.min(1, Math.abs(d)));
+    // Steering against a shove braces (6a.2): it barely turns the racer and costs no speed, or
+    // countering a buck would cost more than missing it.
+    const brace = BUCK[i].phase === B_SHOVE && -(wx * BUCK[i].ax + wz * BUCK[i].az) * BUCK[i].side >= C.buck.counterPush;
+    const drag = brace ? 0 : C.turnDrag;
+    const turn = C.turn * (brace ? C.braceTurn : 1);
+    HD[i] += Math.max(-turn * dt, Math.min(turn * dt, d));
+    want = Math.min(CAP, topOf(i)) * push * (1 - drag * Math.min(1, Math.abs(d)));
   }
   const dv = want - V[i];
-  V[i] += Math.max(-C.brake * dt, Math.min(C.accel * dt, dv));
+  V[i] += Math.max(-C.brake * dt, Math.min(C.accel * (BOOST[i] > 0 ? C.boostAccel : 1) * dt, dv));
   X[i] += (-Math.sin(HD[i]) * V[i] + SX[i]) * dt;
   Z[i] += (-Math.cos(HD[i]) * V[i] + SZ[i]) * dt;
   const fade = Math.max(0, 1 - C.kickFade * dt);
@@ -477,7 +594,7 @@ export function drawRace(alpha, playerMesh) {
   const on = race.phase !== OFF;
   if (on !== shownOn) {
     shownOn = on;
-    bodies.visible = riders.visible = on;
+    bodies.visible = riders.visible = rings.visible = on;
     if (on) paintField();
   }
   if (!on) return;
@@ -486,6 +603,9 @@ export function drawRace(alpha, playerMesh) {
     if (d > Math.PI) d -= Math.PI * 2;
     if (d < -Math.PI) d += Math.PI * 2;
     tmpQ.setFromAxisAngle(UP, PH[i] + d * alpha);
+    const b = BUCK[i];
+    const telling = race.phase === RUN && b.phase !== B_WAIT && DONE[i] === 0;
+    if (telling) tmpQ.multiply(tmpR.setFromAxisAngle(FWD, -b.side * C.lean));
     const hop = BUMPT[i] > 0 ? Math.sin((BUMPT[i] / C.bumpEvery) * Math.PI) * C.bumpHop : 0;
     tmpP.set(PX[i] + (X[i] - PX[i]) * alpha, hop, PZ[i] + (Z[i] - PZ[i]) * alpha);
     const s = i === 0 && ranch.slotBig[ranch.racing] ? CONFIG.unicorn.bigScale : 1;
@@ -495,10 +615,22 @@ export function drawRace(alpha, playerMesh) {
     else {
       playerMesh.position.y = tmpP.y;
       playerMesh.updateMatrixWorld();
+      drawRing(0, telling ? C.markRadius : 0, b.ax * b.side * C.markOff, b.az * b.side * C.markOff);
     }
+    // The boost puff: a ring left behind the tail, growing.
+    const gone = BOOST[i] > 0 ? 1 - BOOST[i] / C.boostTime : 0;
+    drawRing(i + 1, BOOST[i] > 0 ? 0.4 + gone * 0.8 : 0, Math.sin(HD[i]) * (1.2 + gone), Math.cos(HD[i]) * (1.2 + gone));
   }
+  rings.instanceMatrix.needsUpdate = true;
   bodies.instanceMatrix.needsUpdate = true;
   riders.instanceMatrix.needsUpdate = true;
+}
+
+// Ring k at radius r, offset from the racer drawn last (tmpP).
+// HOT
+function drawRing(k, r, dx, dz) {
+  tmpM.makeScale(r, r, r);
+  rings.setMatrixAt(k, tmpM.setPosition(tmpP.x + dx, 0.15, tmpP.z + dz));
 }
 
 // HOT
@@ -525,13 +657,38 @@ export function checkRace(violations, pl) {
   for (let i = 0; i < N; i++) {
     const o = Math.abs(trackOff(X[i], Z[i]));
     if (!(o <= HALF_WIDTH - C.body + 1e-6)) violations.push('racer ' + i + ' outside the rails ' + o.toFixed(2));
-    if (!(V[i] >= 0 && V[i] <= C.speed * 1.4 + 1e-6)) violations.push('racer ' + i + ' speed ' + V[i]);
+    if (!(V[i] >= 0 && V[i] <= CAP + 1e-6)) violations.push('racer ' + i + ' speed ' + V[i]);
   }
+  for (let i = 0; i < N; i++) if (BUCK[i].bad > 0) violations.push('a buck without its full tell, racer ' + i);
   if (race.place < 1 || race.place > N) violations.push('place ' + race.place);
 }
 
-// Planted fault: an impossible speed (the monitor must fire).
-export function breakRaceForTest() {
+// The player's buck, for the test bot's steering: the stick push that counters it (0, 0 outside a
+// tell or shove).
+// HOT
+export function buckAim(out) {
+  const b = BUCK[0];
+  const on = race.phase === RUN && b.phase !== B_WAIT;
+  out.x = on ? -b.ax * b.side : 0;
+  out.z = on ? -b.az * b.side : 0;
+  return on ? (b.phase === B_SHOVE ? 2 : 1) : 0;
+}
+
+// Test hook: racer i's buck clock, seconds to its next tell, and its boost charge.
+export function setRacerForTest(i, buckWait, charge) {
+  if (buckWait !== undefined && buckWait !== null) resetBuck(BUCK[i], buckWait);
+  if (charge !== undefined && charge !== null) CHARGE[i] = charge;
+}
+
+// Planted faults (the monitor must fire): an impossible speed, or a buck without its full tell.
+export function breakRaceForTest(kind) {
+  if (kind === 'buck') {
+    BUCK[0].phase = B_SHOVE;
+    BUCK[0].t = 0.05;
+    BUCK[0].told = 0.1;
+    BUCK[0].held = 0;
+    return;
+  }
   V[0] = 99;
 }
 
@@ -547,7 +704,11 @@ export function placeRacerForTest(i, run, off) {
 }
 
 export function raceInfo() {
+  // The buck mark's ring: radius and place.
+  if (rings) rings.getMatrixAt(0, tmpM);
+  const e = tmpM.elements;
+  const mark = { r: rings ? e[0] : 0, x: e[12], z: e[14] };
   const racers = [];
-  for (let i = 0; i < N; i++) racers.push({ x: X[i], z: Z[i], v: V[i], run: RUNLEN[i], off: trackOff(X[i], Z[i]), done: DONE[i], top: TOP[i], weight: WT[i], gene: GENE[i], color: COL[i], bumpT: BUMPT[i] });
-  return { ...race, lamps: lamps(), slot: ranch.racing, len: LEN, racers, courseShown: !!course && course.visible, fieldShown: !!bodies && bodies.visible };
+  for (let i = 0; i < N; i++) racers.push({ x: X[i], z: Z[i], v: V[i], run: RUNLEN[i], off: trackOff(X[i], Z[i]), done: DONE[i], top: TOP[i], weight: WT[i], gene: GENE[i], color: COL[i], bumpT: BUMPT[i], charge: CHARGE[i], boost: BOOST[i], slide: Math.hypot(SX[i], SZ[i]), buck: { phase: BUCK[i].phase, t: BUCK[i].t, side: BUCK[i].side, told: BUCK[i].told, ax: BUCK[i].ax, az: BUCK[i].az, countered: BUCK[i].countered, missed: BUCK[i].missed } });
+  return { ...race, mark, lamps: lamps(), slot: ranch.racing, len: LEN, racers, courseShown: !!course && course.visible, fieldShown: !!bodies && bodies.visible };
 }

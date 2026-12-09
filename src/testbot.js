@@ -26,7 +26,7 @@ import { sustain, collect, grownIn, BREED, TAP as TAP_MODE, TRIM } from './susta
 import { breed } from './breed.js';
 import { penX, gateZ } from './yard.js';
 import { elder } from './elder.js';
-import { race, OFF as RACE_OFF, racerAim, canStart } from './race.js';
+import { race, OFF as RACE_OFF, racerAim, buckAim, canStart } from './race.js';
 import { RACE } from './ranch.js';
 
 const RADIUS = 160;
@@ -80,10 +80,13 @@ const TAP_PEN = 1;
 const GRASS = CONFIG.crops.grass;
 
 // Race mode (6a.1): starts a race at the gate and runs its lane (metres from the centre line) with
-// the stick pushed this far.
-const raceBot = { lane: 0, push: 1 };
+// the stick pushed this far; 6a.2: counters this share of bucks, and boosts whenever it can.
+const raceBot = { lane: 0, push: 1, counter: 0, boost: false, roll: 0, was: 0 };
 
-export function setAutoBot(m, lane, push) {
+export function setAutoBot(m, lane, push, counter, boost) {
+  raceBot.counter = counter || 0;
+  raceBot.boost = !!boost;
+  raceBot.was = 0;
   raceBot.lane = lane || 0;
   raceBot.push = push || 1;
   mode = m === 'race' || m === 'run' || m === 'hunt' || m === 'cave' || m === 'volcano' || m === 'yard' || m === 'econ' ? m : 'off';
@@ -160,6 +163,16 @@ function stepRaceBot() {
   if (race.phase === RACE_OFF) {
     b.x = b.z = 0;
     if (ranch.open === RACE && canStart()) input.pick = 2;
+    return;
+  }
+  if (raceBot.boost && race.charge >= 1) input.actions++;
+  const k = buckAim(tmpD);
+  if (k === 1 && raceBot.was !== 1) raceBot.roll = Math.random();
+  raceBot.was = k;
+  // Only the shove itself is steered against (below 0: only the tell, which counters nothing).
+  if (k === (raceBot.counter < 0 ? 1 : 2) && raceBot.roll < Math.abs(raceBot.counter)) {
+    b.x = tmpD.x;
+    b.z = tmpD.z;
     return;
   }
   racerAim(raceBot.lane, tmpD);

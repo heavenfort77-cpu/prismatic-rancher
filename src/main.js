@@ -64,11 +64,11 @@
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(), crops(), cropNames(), postSpots(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn(),
 //   tame(x, z, phase), breakLead(), knock(), sendElder(), ending(), closeEnding() (5c.2),
-//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1), book(), breakBook(kind) (5d), guide(), skipGuide(), breakGuide() (5e.1), race(), breakRace(), placeRacer(i, run, off), view() (6a.1) }.
+//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2), orc(), breakOrc() (4g.3), elder(), placeElder(x, z), elderClock(secs), blastAt(x, z, big), breakElder(x, z) (5b.2), elderNatural(n), breakBuck() (5c.1), book(), breakBook(kind) (5d), guide(), skipGuide(), breakGuide() (5e.1), race(), breakRace(), placeRacer(i, run, off), view() (6a.1), setRacer(i, buckWait, charge) (6a.2) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook, skipGuide, breakGuide, breakRace, placeRacer.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook, skipGuide, breakGuide, breakRace, placeRacer, setRacer.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -109,7 +109,7 @@ import { makeBook, resetBook, bookSave, atBook, stepBook, takeBookDirty, checkBo
 import { makeBookHud, drawBookHud } from './bookhud.js';
 import { resetGuide, guideSave, skipGuide, stepGuide, takeGuideDirty, checkGuide, guideInfo, breakGuideForTest } from './guide.js';
 import { makeGuideHud, drawGuideHud } from './guidehud.js';
-import { race, OFF as RACE_OFF, makeRace, resetRace, atGate, racePick, stepRace, drawRace, checkRace, raceInfo, breakRaceForTest, placeRacerForTest } from './race.js';
+import { race, OFF as RACE_OFF, makeRace, resetRace, atGate, racePick, stepRace, drawRace, checkRace, raceInfo, breakRaceForTest, placeRacerForTest, setRacerForTest } from './race.js';
 import { makeRaceHud, drawRaceHud } from './racehud.js';
 import { makeOrc, resetOrc, orcSave, atHut, orcPick, stepOrc, drawOrc, takeOrcDirty, checkOrc, orcInfo, breakOrcForTest } from './orc.js';
 import { runAway, awaySeconds, stepAway, resetAway, awayInfo } from './away.js';
@@ -888,6 +888,7 @@ function bookHooks() {
     race: raceInfo,
     breakRace: breakRaceForTest,
     placeRacer: placeRacerForTest,
+    setRacer: setRacerForTest,
     view: () => ({ scale: viewScale, height: camera.top - camera.bottom, halfW: camera.right }),
   };
 }

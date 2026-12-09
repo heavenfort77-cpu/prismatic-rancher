@@ -9,7 +9,7 @@ const IDS = ['ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar'
   'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'baitIcon', 'btnCork', 'btnLeaf', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause',
   'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'penModes', 'feedCount', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
   'penSwatch0', 'penSwatch1', 'penSwatch2', 'penPay0', 'penPay1', 'penPay2', 'penRow2', 'penTraits0', 'penTraits1', 'penGen0', 'penGen1', 'penBreed', 'penBar', 'penBarFill', 'penFade', 'btnHarv0', 'btnHarv1', 'btnHarv2', 'penRow3', 'penSwatch3', 'penCharge', 'btnHarv3', 'notice', 'minimap', 'bookPanel', 'bookHead', 'bookCount', 'bookMedals', 'bookColors', 'bookMarks', 'bookTell', 'guide', 'guideName', 'guideLine', 'btnSkipGuide',
-  'penRow4', 'penSwatch4', 'btnHarv4', 'raceBoard', 'raceLamps', 'raceLamp0', 'raceLamp1', 'raceLamp2', 'raceRun', 'racePlace', 'raceLap', 'racePay', 'raceFuel', 'raceShrap'];
+  'penRow4', 'penSwatch4', 'btnHarv4', 'raceBoard', 'raceLamps', 'raceLamp0', 'raceLamp1', 'raceLamp2', 'raceRun', 'racePlace', 'raceLap', 'racePay', 'raceFuel', 'raceShrap', 'raceBoost', 'raceBoostFill'];
 
 export const dom = {};
 const shown = new Map();

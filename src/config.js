@@ -993,7 +993,7 @@ export const CONFIG = Object.freeze({
     heatMult: 1.06,
     heatShare: 0.5,
     // Puff trait: bump weight (a plain racer weighs 1).
-    puffWeight: 1.5,
+    puffWeight: 1.25,
     // Racer body radius; share of speed an even bump costs; seconds before the same racer can be slowed by a bump again; hop height.
     body: 0.9,
     bumpLoss: 0.15,
@@ -1018,6 +1018,33 @@ export const CONFIG = Object.freeze({
     fee: 1,
     // Races a unicorn can run before it is worn out (at most 7: three bits of the gene).
     wearMax: 3,
+    // Bucks (batch 6a.2, GDD 14 items 319 on; the clock is buck.js): the tell (owner rule: at least 0.4 s), the shove, seconds between bucks, and the share of the shove the stick must push this hard against it.
+    buck: Object.freeze({ enabled: true, buckTell: 0.6, shove: 0.35, gapMin: 5, gapMax: 8, counterHold: 0.4, counterPush: 0.5 }),
+    // Hush trait: this many times longer between bucks.
+    hushGap: 2,
+    // A missed buck: share of speed lost, sideways knock in metres a second. Chance a rival counters one of its own.
+    buckLoss: 0.6,
+    buckKick: 9,
+    // Steering against a shove turns the racer at this share of its turn rate; a countered buck adds this much boost charge (0 to 1).
+    braceTurn: 0.15,
+    counterCharge: 0.2,
+    rivalCounter: 0.6,
+    // The tell: the racer leans (radians) and an orange ring of this radius shows this far out on the side it will shove to.
+    lean: 0.35,
+    markOff: 2.4,
+    markRadius: 0.6,
+    // Fart boost (batch 6a.2): on or off, seconds to charge, seconds it lasts, top speed and speeding up times these, and the top speed with Fizz. No racer ever passes capMult times the plain speed.
+    boost: true,
+    boostCharge: 8,
+    boostTime: 1.5,
+    boostMult: 1.22,
+    boostFizz: 1.32,
+    boostAccel: 2.5,
+    capMult: 1.4,
+    // The player's boost gasses a rival this close behind: share of speed it loses. A charged rival boosts within this many seconds.
+    gasReach: 4,
+    gasLoss: 0.25,
+    rivalWait: 4,
     // Rider height on a racer and size of the rival riders.
     seat: 1.05,
     riderScale: 0.8,
@@ -1435,6 +1462,9 @@ export const CONFIG = Object.freeze({
     raceGate: '#5a3f9a',
     rivalRider: '#6d6470',
     mapCourse: '#ffd23f',
+    // Race buck mark and boost puff (6a.2 placeholders).
+    raceBuck: '#ff9d2e',
+    racePuff: '#9be37a',
     // The trait book lectern box (5d placeholder).
     book: '#7a4a2e',
     // Feed bin, hungry marker and rattling marker (3b.1).
@@ -1657,6 +1687,7 @@ export const CONFIG = Object.freeze({
     raceGo: 'Race',
     racePlace: 'Place',
     raceLap: 'Lap',
+    raceBoost: 'Boost',
     // Counter gear row after the waders (5a.2) and its Company notice (GDD 14 item 153).
     earmuffs: 'Earmuffs',
     noticeEarmuffs: 'Hear no fart, fear no fart!\nDeep stock, deep profits.',

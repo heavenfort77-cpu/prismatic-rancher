@@ -290,8 +290,11 @@ function placeProp(s, t, k, want, cx, cz) {
   const ty = TYPES[t];
   const x = (cx + rand()) * S;
   const z = (cz + rand()) * S;
-  const ok = want && ringAt(x, z) === ty.ring && Math.hypot(x, z) > W.barnClearRadius && !inYard(x, z) && !onCourse(x, z, CONFIG.race.clear) && !nearPost(x, z, CONFIG.posts.clear);
-  const scale = ok ? 1 + (rand() * 2 - 1) * P.scaleJitter : 0;
+  const ok = want && ringAt(x, z) === ty.ring && Math.hypot(x, z) > W.barnClearRadius && !inYard(x, z) && !nearPost(x, z, CONFIG.posts.clear);
+  // The racecourse (6a.1) takes its props away after the roll, so every other prop stays put.
+  const off = onCourse(x, z, CONFIG.race.clear);
+  const size = ok ? 1 + (rand() * 2 - 1) * P.scaleJitter : 0;
+  const scale = off ? 0 : size;
   tmpQ.setFromAxisAngle(UP, rand() * Math.PI * 2);
   tmpM.compose(tmpP.set(x, 0, z), tmpQ, tmpS.set(scale, scale, scale));
   const parts = typeParts[t];
@@ -301,7 +304,7 @@ function placeProp(s, t, k, want, cx, cz) {
     parts[p].setMatrixAt(idx, tmpM);
     parts[p].setColorAt(idx, list[Math.floor(rand() * list.length)]);
   }
-  if (ok && ty.hit > 0) addHit(s, x, z, ty.hit * scale);
+  if (ok && !off && ty.hit > 0) addHit(s, x, z, ty.hit * scale);
 }
 
 // The chamber of chunk cx, cz into slot s: wall boxes, collision data and roof (5a.1).
