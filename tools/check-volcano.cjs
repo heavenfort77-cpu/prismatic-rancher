@@ -135,7 +135,8 @@ async function testGear() {
   await waitGame(0.1);
   const s = await shop();
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('buy: suit owned, 120 Horn-Shrapnel spent, Owned, saved', s.suit === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Owned' && saved.shop.suit === 1 && saved.v === SAVE_V);
+  // 5c.1: after the suit the gear row offers the Harness (GDD 14 item 228), changed on purpose.
+  check('buy: suit owned, 120 Horn-Shrapnel spent, Harness next, saved', s.suit === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Harness' && saved.shop.suit === 1 && saved.v === SAVE_V);
   check('its Company notice card shows', (await text('notice')).startsWith('Fireproof to the eyebrows!'));
 }
 
@@ -160,9 +161,14 @@ async function testSpawns() {
     window.__game.continueRun();
     window.__game.fast(8);
   }, [HOT.x, HOT.z, SAVE_V]);
+  // The Elder (5b.2) appears on entry and can wander into sight; its blasts would knock the
+  // standing player down to a faint (back to the barn). This test is about wild spawns, so its
+  // blast clock is held off, set in the same page call that sees it appear.
+  await p2.waitForFunction(() => { if (!window.__game.elder().on) return false; window.__game.elderClock(1e6); return true; }, null, { timeout: 30000 });
   await p2.waitForFunction(() => window.__game.state().t > 30, null, { timeout: 120000 });
   const u = await p2.evaluate(() => window.__game.unicorns());
-  check('natural spawns in the volcano: 6 kept alive, volcano ring', u.length === 6 && u.every((w) => w.ring === 3), JSON.stringify(u.map((w) => w.ring)));
+  const fh = await p2.evaluate(() => ({ f: window.__game.hunt().faints, b: window.__game.elder().blasts }));
+  check('natural spawns in the volcano: 6 kept alive, volcano ring', u.length === 6 && u.every((w) => w.ring === 3) && fh.f === 0, JSON.stringify(u.map((w) => w.ring)) + ' faints ' + fh.f + ' blasts ' + fh.b);
   check('no page errors on the spawn page', errs.length === 0, errs.slice(0, 2).join(' | '));
   await p2.close();
   // A tied volcano unicorn jets gas (sonic pulses stay in the caverns).

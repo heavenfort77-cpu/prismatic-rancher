@@ -1,0 +1,333 @@
+[
+ {
+  "name": "big-never",
+  "file": "elder.js",
+  "from": "  return HON && n >= H.bigFirst && (n - H.bigFirst) % H.bigEvery === 0;",
+  "to": "  return false;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "big-every-2nd",
+  "file": "elder.js",
+  "from": "(n - H.bigFirst) % H.bigEvery === 0",
+  "to": "(n - H.bigFirst) % 2 === 0",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "big-tell-short",
+  "file": "elder.js",
+  "from": "startTell(pl.x, pl.z, big ? H.bigTell : E.tell, big);",
+  "to": "startTell(pl.x, pl.z, E.tell, big);",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "big-ring-small",
+  "file": "elder.js",
+  "from": "  const radius = big ? H.bigRadius : E.blastRadius;",
+  "to": "  const radius = E.blastRadius;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "big-crater-small",
+  "file": "elder.js",
+  "from": "stampCrater(pl, big ? H.bigCrater : E.craterRadius);",
+  "to": "stampCrater(pl, E.craterRadius);",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "no-daze",
+  "file": "elder.js",
+  "from": "  elder.phase = DAZED;\n",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "daze-moves",
+  "file": "elder.js",
+  "from": "  else if (elder.phase === DAZED) stepDaze(dt, pl);",
+  "to": "  else if (elder.phase === DAZED) { stepDaze(dt, pl); moveElder(dt, pl); }",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "daze-blasts",
+  "file": "elder.js",
+  "from": "  else if (elder.phase === DAZED) stepDaze(dt, pl);",
+  "to": "  else if (elder.phase === DAZED) { stepDaze(dt, pl); if (elder.phase === DAZED) stepBlast(dt, pl); }",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "daze-forever",
+  "file": "elder.js",
+  "from": "  elder.dazeLeft -= dt;",
+  "to": "  elder.dazeLeft -= 0;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testDaze"
+  ]
+ },
+ {
+  "name": "test-blast-counts",
+  "file": "elder.js",
+  "from": "  startTell(x, z, big ? H.bigTell : E.tell, !!big);",
+  "to": "  elder.natural++;\n  startTell(x, z, big ? H.bigTell : E.tell, !!big);",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testBig"
+  ]
+ },
+ {
+  "name": "clip-no-harness",
+  "file": "elder.js",
+  "from": "elder.phase === DAZED && shop.harness === 1 && pl.down <= 0",
+  "to": "elder.phase === DAZED && pl.down <= 0",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "clip-far",
+  "file": "elder.js",
+  "from": "  const r = E.radius + H.reach;\n  return",
+  "to": "  const r = E.radius + H.reach * 3;\n  return",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "clip-not-dazed",
+  "file": "elder.js",
+  "from": "elder.on && elder.phase === DAZED && shop.harness === 1",
+  "to": "elder.on && elder.phase !== RODEO && shop.harness === 1",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "tools-while-riding",
+  "file": "hunt.js",
+  "from": "  if (rodeo.riding) return;\n",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "clip-fires-net",
+  "file": "hunt.js",
+  "from": "    rodeo.ask += actions;\n    return;\n",
+  "to": "    rodeo.ask += actions;\n",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "rider-free",
+  "file": "elder.js",
+  "from": "      return;\n    }\n  }\n  pin(pl);\n}",
+  "to": "      return;\n    }\n  }\n}",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "buck-tell-short",
+  "file": "buck.js",
+  "from": "    b.t = cfg.buckTell;",
+  "to": "    b.t = 0.2;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testTame"
+  ]
+ },
+ {
+  "name": "counter-always",
+  "file": "buck.js",
+  "from": "  if (against >= cfg.counterPush) b.held += dt;",
+  "to": "  b.held += dt;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testThrow"
+  ]
+ },
+ {
+  "name": "counter-wrong-way",
+  "file": "buck.js",
+  "from": "  const against = -(mx * b.ax + mz * b.az) * b.side;",
+  "to": "  const against = (mx * b.ax + mz * b.az) * b.side;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testTame"
+  ]
+ },
+ {
+  "name": "tame-sooner",
+  "file": "elder.js",
+  "from": "    if (rodeo.wins >= H.tame) {",
+  "to": "    if (rodeo.wins >= 4) {",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testTame"
+  ]
+ },
+ {
+  "name": "never-thrown",
+  "file": "elder.js",
+  "from": "    if (rodeo.balance <= 0) {",
+  "to": "    if (rodeo.balance < -9) {",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testThrow"
+  ]
+ },
+ {
+  "name": "throw-no-knock",
+  "file": "elder.js",
+  "from": "  applyGas(0, pl, pl.x - b.side * b.ax, pl.z - b.side * b.az);",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testThrow"
+  ]
+ },
+ {
+  "name": "throw-inside",
+  "file": "elder.js",
+  "from": "  pl.x = elder.x + b.side * b.ax * off;\n  pl.z = elder.z + b.side * b.az * off;\n  pl.prevX = pl.x;\n  pl.prevZ = pl.z;\n  collideCraters(pl, PR);\n",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testThrow"
+  ]
+ },
+ {
+  "name": "blast-while-riding",
+  "file": "elder.js",
+  "from": "  if (elder.phase === RODEO) stepRide(dt, pl, inp);",
+  "to": "  if (elder.phase === RODEO) { stepRide(dt, pl, inp); if (elder.phase === RODEO) stepBlast(dt, pl); }",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testThrow"
+  ]
+ },
+ {
+  "name": "tame-blasts",
+  "file": "elder.js",
+  "from": "  else if (elder.phase === TAME) stand();",
+  "to": "  else if (elder.phase === TAME) { stand(); stepBlast(dt, pl); }",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testTame"
+  ]
+ },
+ {
+  "name": "tame-leaves-ride-on",
+  "file": "elder.js",
+  "from": "  endRide();\n  elder.phase = TAME;",
+  "to": "  elder.phase = TAME;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testTame"
+  ]
+ },
+ {
+  "name": "leave-keeps-ride",
+  "file": "elder.js",
+  "from": "  elder.natural = 0;\n  resetRodeo();",
+  "to": "  elder.natural = 0;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "harness-not-saved",
+  "file": "shop.js",
+  "from": "harness: shop.harness, belt: shop.belt };",
+  "to": "belt: shop.belt };",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testGear",
+   "testSave"
+  ]
+ },
+ {
+  "name": "harness-without-suit",
+  "file": "shop.js",
+  "from": "  shop.harness = HARN && shop.suit && s.harness ? 1 : 0;",
+  "to": "  shop.harness = HARN && s.harness ? 1 : 0;",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testGear"
+  ]
+ },
+ {
+  "name": "harness-before-suit",
+  "file": "shop.js",
+  "from": "  if (SUITS && !shop.suit) return G_SUIT;\n  if (HARN && !shop.harness) return G_HARNESS;",
+  "to": "  if (HARN && !shop.harness) return G_HARNESS;\n  if (SUITS && !shop.suit) return G_SUIT;",
+  "check": "check-volcano.cjs",
+  "args": [
+   "testGear"
+  ]
+ },
+ {
+  "name": "bar-not-shown",
+  "file": "elder.js",
+  "from": "    rodeoEl.bar.classList.toggle('is-hidden', !on);\n",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "hook-not-shown",
+  "file": "elder.js",
+  "from": "    rodeoEl.act.classList.toggle('is-hook', hook);\n",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testClip"
+  ]
+ },
+ {
+  "name": "pips-not-drawn",
+  "file": "elder.js",
+  "from": "  for (let i = 0; i < rodeoEl.pips.length; i++) rodeoEl.pips[i].classList.toggle('is-off', i >= rodeo.balance);",
+  "to": "",
+  "check": "check-rodeo.cjs",
+  "args": [
+   "testThrow"
+  ]
+ }
+]

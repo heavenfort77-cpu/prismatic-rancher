@@ -85,13 +85,15 @@ async function start(at, extra, version) {
   }, [at.x, at.z, extra, version || SAVE_V]);
   await waitGame(0.2);
 }
-async function loadAway(awaySecs, extra) {
+async function loadAway(awaySecs, extra, keep) {
   await collectViolations();
-  await ev(([secs, extra, v, x, z]) => {
+  await ev(([secs, extra, v, x, z, keep]) => {
     localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v, x, z, savedAt: Date.now() - secs * 1000 }, extra || {})));
     window.__game.continueRun();
+    // keep: the orc as the load left it, read before any play step.
+    if (keep) window.__orcAfterLoad = window.__game.orc();
     window.__game.fast(1);
-  }, [awaySecs, extra, SAVE_V, FAR.x, FAR.z]);
+  }, [awaySecs, extra, SAVE_V, FAR.x, FAR.z, !!keep]);
 }
 const orcDots = async () => (await ev(() => window.__game.minimap())).marks.filter((m) => m.kind === MK_ORC).length;
 // Speed on a straight leg out of the yard (job PICK, walking): game-time distance over game time.
@@ -239,10 +241,11 @@ async function testWait() {
 }
 
 async function testAway() {
-  await loadAway(3600, kit([1, 1, 1], { crops: cropsWith({ patch: fill(NPATCH, 0) }) }));
-  await waitGame(0.1);
-  const o = await orc();
-  check('frozen away: after an hour nothing picked, the orc at its hut', o.picks === 0 && o.feeds === 0 && Math.hypot(o.x - HOME.x, o.z - HOME.z) < 1.5);
+  // The away run happens inside the load; the orc is read in the same page call, before any play
+  // step (a wall-clock wait let it walk off in play on a slow page: 5c.1 gate run).
+  await loadAway(3600, kit([1, 1, 1], { crops: cropsWith({ patch: fill(NPATCH, 0) }) }), true);
+  const o = await ev(() => window.__orcAfterLoad);
+  check('frozen away: after an hour nothing picked, the orc at its hut', o.picks === 0 && o.feeds === 0 && Math.hypot(o.x - HOME.x, o.z - HOME.z) < 1e-6, JSON.stringify([o.picks, o.feeds, o.x, o.z]));
 }
 
 async function testSave() {
