@@ -81,7 +81,8 @@ async function testWaders() {
   const r = await ranch();
   check('buying waders: 20 Horn-Shrapnel spent, waders owned', s.waders === 1 && r.res.join() === '30,30,10' && s.spent.join() === '0,0,20', JSON.stringify({ s, res: r.res }));
   check('its Company notice card shows', !(await hidden('#notice')) && (await text('notice')).startsWith('Toffee-proof to the hip!'));
-  check('the item now reads Owned', (await text('btnHarv0')) === 'Owned' && await off('btnHarv0'));
+  // 5a.2: the gear row moves on to the earmuffs once the waders are owned (Owned only after both).
+  check('the gear row now offers the Earmuffs', (await text('btnHarv0')) === 'Earmuffs');
   await key(1);
   check('owned waders cannot be bought again', (await ranch()).res[2] === 10 && (await shop()).buys === 1);
   await fast(4);

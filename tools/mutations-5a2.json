@@ -1,0 +1,182 @@
+[
+ {
+  "name": "earmuffs-free",
+  "file": "shop.js",
+  "from": "  spendResource(priceKind(k), price(k));\n",
+  "to": "",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testGear"
+  ]
+ },
+ {
+  "name": "earmuffs-ignored",
+  "file": "sonic.js",
+  "from": "  if (shop.earmuffs) {",
+  "to": "  if (false) {",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testPulse"
+  ]
+ },
+ {
+  "name": "no-knockdown",
+  "file": "sonic.js",
+  "from": "  applyGas(0, pl, px[k] - pdx[k], pz[k] - pdz[k]);",
+  "to": "",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testPulse"
+  ]
+ },
+ {
+  "name": "pulse-no-range",
+  "file": "sonic.js",
+  "from": "    if (ran[k] >= SN.range - 1e-6) ph[k] = OFF;",
+  "to": "",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testPulse"
+  ]
+ },
+ {
+  "name": "pulse-slow",
+  "file": "sonic.js",
+  "from": "  let left = SN.speed * dt;",
+  "to": "  let left = SN.speed * dt * 0.5;",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testPulse"
+  ]
+ },
+ {
+  "name": "no-bounce",
+  "file": "sonic.js",
+  "from": "    if (bounceWalls(p, SN.body)) {",
+  "to": "    if (false) {",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testBounce"
+  ]
+ },
+ {
+  "name": "bounce-wrong-face",
+  "file": "world.js",
+  "from": "    if (pv <= pu) {\n      dv = -dv;",
+  "to": "    if (pv > pu) {\n      dv = -dv;",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testBounce"
+  ]
+ },
+ {
+  "name": "bolt-no-ask",
+  "file": "unicorns.js",
+  "from": "Math.random() < boltChance) u.sonicAsk = 1;",
+  "to": "Math.random() < boltChance) u.sonicAsk = 0;",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testBolt"
+  ]
+ },
+ {
+  "name": "bolt-any-ring",
+  "file": "unicorns.js",
+  "from": "  if (SON.enabled && u.ring === RING_CAVERNS && Math.random() < boltChance)",
+  "to": "  if (SON.enabled && Math.random() < boltChance)",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testBolt"
+  ]
+ },
+ {
+  "name": "bolt-fires-forward",
+  "file": "sonic.js",
+  "from": "  let dx = Math.sin(u.heading);\n  let dz = Math.cos(u.heading);",
+  "to": "  let dx = -Math.sin(u.heading);\n  let dz = -Math.cos(u.heading);",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testBolt"
+  ]
+ },
+ {
+  "name": "no-tell",
+  "file": "sonic.js",
+  "from": "  if (tellT[k] < SN.tell) return;",
+  "to": "",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testBolt"
+  ]
+ },
+ {
+  "name": "no-shake",
+  "file": "sonic.js",
+  "from": "  u.sonic = Math.max(0, SN.tell - tellT[k]);",
+  "to": "",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testBolt"
+  ]
+ },
+ {
+  "name": "tie-still-jets",
+  "file": "gas.js",
+  "from": "  if (CONFIG.sonic.enabled && u.ring === RING_CAVERNS) askSonic(t, TIE, pl.x, pl.z);\n  else startJet(u, pl);",
+  "to": "  startJet(u, pl);",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testTie"
+  ]
+ },
+ {
+  "name": "tie-pulse-everywhere",
+  "file": "gas.js",
+  "from": "  if (CONFIG.sonic.enabled && u.ring === RING_CAVERNS) askSonic",
+  "to": "  if (CONFIG.sonic.enabled) askSonic",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testTie"
+  ]
+ },
+ {
+  "name": "earmuffs-not-saved",
+  "file": "shop.js",
+  "from": "  return { waders: shop.waders, earmuffs: shop.earmuffs, belt: shop.belt };",
+  "to": "  return { waders: shop.waders, belt: shop.belt };",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testGear"
+  ]
+ },
+ {
+  "name": "earmuffs-without-waders",
+  "file": "shop.js",
+  "from": "  shop.earmuffs = EAR && shop.waders && s.earmuffs ? 1 : 0;",
+  "to": "  shop.earmuffs = EAR && s.earmuffs ? 1 : 0;",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "v19-not-migrated",
+  "file": "save.js",
+  "from": "if (s.v >= 2 && s.v <= 19) return",
+  "to": "if (s.v >= 2 && s.v <= 18) return",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "fairness-off",
+  "file": "sonic.js",
+  "from": "  if (tellT[k] < MIN_TELL - 1e-6) fairness.badSonic++;\n",
+  "to": "",
+  "check": "check-sonic.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]
