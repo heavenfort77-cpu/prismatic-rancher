@@ -1,0 +1,200 @@
+[
+ {
+  "name": "no-fresh-start",
+  "file": "guide.js",
+  "from": "  guide.on = G.enabled && (fresh || (s !== null && s.on === 1));",
+  "to": "  guide.on = G.enabled && s !== null && s.on === 1;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "old-saves-guided",
+  "file": "guide.js",
+  "from": "  guide.on = G.enabled && (fresh || (s !== null && s.on === 1));",
+  "to": "  guide.on = G.enabled && (fresh || s === null || s.on === 1);",
+  "check": "check-guide.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "leave-far",
+  "file": "guide.js",
+  "from": "Math.hypot(pl.x, pl.z) > G.leaveDist) goTo(NET);",
+  "to": "Math.hypot(pl.x, pl.z) > G.leaveDist * 2) goTo(NET);",
+  "check": "check-guide.cjs",
+  "args": [
+   "testHunt"
+  ]
+ },
+ {
+  "name": "card-long",
+  "file": "guide.js",
+  "from": "  guide.waitT = 0;\n  guide.showT = G.showTime;\n  guide.shows++;\n  guide.dirty = true;",
+  "to": "  guide.waitT = 0;\n  guide.showT = G.showTime * 2;\n  guide.shows++;\n  guide.dirty = true;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testHunt"
+  ]
+ },
+ {
+  "name": "start-card-long",
+  "file": "guide.js",
+  "from": "  guide.showT = guide.on ? G.showTime : 0;",
+  "to": "  guide.showT = guide.on ? G.showTime * 2 : 0;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "no-remind",
+  "file": "guide.js",
+  "from": "  if (guide.waitT < G.remindEvery) return;",
+  "to": "  if (guide.waitT < 1e9) return;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "remind-fast",
+  "file": "guide.js",
+  "from": "  if (guide.waitT < G.remindEvery) return;",
+  "to": "  if (guide.waitT < G.remindEvery / 2) return;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testStart"
+  ]
+ },
+ {
+  "name": "no-back-home",
+  "file": "guide.js",
+  "from": "  else if (s === HOME && hunt.cartCount === 0) goTo(NET);\n",
+  "to": "",
+  "check": "check-guide.cjs",
+  "args": [
+   "testHunt"
+  ]
+ },
+ {
+  "name": "no-back-tie",
+  "file": "guide.js",
+  "from": "  else if (s === TIE && hunt.tieTarget < 0) goTo(NET);\n",
+  "to": "",
+  "check": "check-guide.cjs",
+  "args": [
+   "testHunt"
+  ]
+ },
+ {
+  "name": "no-back-send",
+  "file": "guide.js",
+  "from": "  else if (s === SEND && !anythingToSend()) goTo(LEAVE);\n",
+  "to": "",
+  "check": "check-guide.cjs",
+  "args": [
+   "testBarn"
+  ]
+ },
+ {
+  "name": "collect-skipped",
+  "file": "guide.js",
+  "from": "  else if (s === COLLECT && harv.debris === 0) goTo(SPEND);",
+  "to": "  else if (s === COLLECT) goTo(SPEND);",
+  "check": "check-guide.cjs",
+  "args": [
+   "testBarn"
+  ]
+ },
+ {
+  "name": "notice-not-waited",
+  "file": "guide.js",
+  "from": "  if (noticeUp) return;\n",
+  "to": "",
+  "check": "check-guide.cjs",
+  "args": [
+   "testEnd"
+  ]
+ },
+ {
+  "name": "card-over-notice",
+  "file": "guidehud.js",
+  "from": "  const card = guide.on && guide.showT > 0 && !up;",
+  "to": "  const card = guide.on && guide.showT > 0;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testEnd"
+  ]
+ },
+ {
+  "name": "done-never-ends",
+  "file": "guide.js",
+  "from": "    if (guide.step === DONE) {\n      guide.on = false;",
+  "to": "    if (guide.step === DONE) {\n      guide.on = true;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testEnd"
+  ]
+ },
+ {
+  "name": "skip-not-saved",
+  "file": "main.js",
+  "from": "    skipGuide();\n    drawGuideHud();\n    saveGame();",
+  "to": "    skipGuide();\n    drawGuideHud();",
+  "check": "check-guide.cjs",
+  "args": [
+   "testSkip"
+  ]
+ },
+ {
+  "name": "skip-button-always",
+  "file": "guidehud.js",
+  "from": "  show(el.skip, guide.on);",
+  "to": "  show(el.skip, true);",
+  "check": "check-guide.cjs",
+  "args": [
+   "testSkip"
+  ]
+ },
+ {
+  "name": "guide-not-saved",
+  "file": "main.js",
+  "from": ", book: bookSave(), guide: guideSave() });",
+  "to": ", book: bookSave() });",
+  "check": "check-guide.cjs",
+  "args": [
+   "testHunt"
+  ]
+ },
+ {
+  "name": "bad-step-kept",
+  "file": "guide.js",
+  "from": "s.step >= 0 && s.step < STEPS ? s.step : 0;",
+  "to": "s.step >= 0 ? s.step : 0;",
+  "check": "check-guide.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "monitor-off",
+  "file": "guide.js",
+  "from": "  if (!guide.on && guide.showT > 0) violations.push",
+  "to": "  if (false) violations.push",
+  "check": "check-guide.cjs",
+  "args": []
+ },
+ {
+  "name": "locked-line",
+  "file": "config.js",
+  "from": "    guide1: \"Net 'em gentle! Bruised stock pops uneven.",
+  "to": "    guide1: \"Net them gently! Bruised stock pops uneven.",
+  "check": "check-guide.cjs",
+  "args": [
+   "testHunt"
+  ]
+ }
+]

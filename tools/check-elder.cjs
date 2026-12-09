@@ -82,8 +82,25 @@ async function testAppear() {
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2;
     const r = 500 + k * 15;
-    await start({ x: Math.cos(a) * r, z: Math.sin(a) * r });
-    const s = await snap();
+    // The spot is read in the first drawn frame after it appears (5e.1: a read 0.2 s later let it
+    // wander up to 0.28 m first: 39.89 m once, under the 40 m arc's 39.99 m chord).
+    await collectViolations();
+    await ev(([x, z, extra, v]) => {
+      window.__game.botOff();
+      localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v, x, z }, extra)));
+      window.__game.continueRun();
+      window.__game.fast(1);
+      window.__appear = null;
+      const base = window.__game.elder().appeared;
+      const tick = () => {
+        const e = window.__game.elder();
+        if (e.appeared > base) window.__appear = { e, s: window.__game.state() };
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, [Math.cos(a) * r, Math.sin(a) * r, gear(), SAVE_V]);
+    await until(() => window.__appear !== null, null, 10000);
+    const s = await ev(() => window.__appear);
     const d = gap(s.e, s.s);
     const er = Math.hypot(s.e.x, s.e.z);
     if (!(s.e.on && s.e.appeared === 1 && d >= 39.9 && d <= 50.01 && er >= 484 - 0.01 && er <= 636 + 0.01 && s.e.bodyShown)) bad.push([k, d.toFixed(2), er.toFixed(1), s.e.appeared]);
@@ -135,6 +152,28 @@ async function testBlast() {
   await ev(() => window.__game.placeElder(580, 0));
   await until(() => window.__game.elder().seen, null, 5000);
   const seen = await snap();
+  // The tell's start and the hit are stamped in the first drawn frame after each (5e.1: a poll
+  // that saw the tell late made the tell-to-hit gap read 0.967). A frame can hold several steps,
+  // so the tell's start is the stamp less the tell time already run, which must fit inside that
+  // frame (so a wrong tell timer cannot hide itself); the hit stamp can only be late.
+  await ev(() => {
+    window.__tellAt = null;
+    window.__tellFits = null;
+    window.__hitAt = null;
+    let prev = window.__game.state().t;
+    const tick = () => {
+      const e = window.__game.elder();
+      const t = window.__game.state().t;
+      if (window.__tellAt === null && e.phase === 1) {
+        window.__tellAt = t - e.told;
+        window.__tellFits = e.told >= 0 && e.told <= t - prev + 1e-6;
+      }
+      if (window.__hitAt === null && e.hits > 0) window.__hitAt = t;
+      prev = t;
+      if (window.__hitAt === null) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   await until(() => window.__game.elder().phase === 1, null, 20000);
   const tell = await snap();
   check('the first tell starts no sooner than 3 s after it sees the player', tell.t - seen.t >= 2.95 && tell.t - seen.t <= 3.2, (tell.t - seen.t).toFixed(3));
@@ -144,7 +183,11 @@ async function testBlast() {
   check('the Elder stands still through its tell', Math.abs(mid.e.x - tell.e.x) < 1e-6 && Math.abs(mid.e.z - tell.e.z) < 1e-6 && mid.e.phase === 1);
   await until(() => window.__game.elder().hits > 0, null, 5000);
   const hit = await snap();
-  check('after the full 1.0 s tell the blast knocks the player down (suit and earmuffs on)', hit.t - tell.t >= 0.98 && hit.t - tell.t <= 1.1 && hit.h.knocks === 1 && hit.h.pips === 2, (hit.t - tell.t).toFixed(3));
+  await until(() => window.__hitAt !== null, null, 5000);
+  const told = await ev(() => window.__tellAt);
+  const fits = await ev(() => window.__tellFits);
+  hit.t = await ev(() => window.__hitAt);
+  check('after the full 1.0 s tell the blast knocks the player down (suit and earmuffs on)', fits && hit.t - told >= 0.98 && hit.t - told <= 1.1 && hit.h.knocks === 1 && hit.h.pips === 2, (hit.t - told).toFixed(3));
   check('a crater at the blast centre; the player is not left inside it', hit.e.live === 1 && Math.abs(hit.e.craters[0].x - tell.e.bx) < 1e-6 && dist(hit.s, { x: tell.e.bx, z: tell.e.bz }) >= 2.5 + PLAYER_R - 0.05, dist(hit.s, { x: tell.e.bx, z: tell.e.bz }).toFixed(3));
   await waitGame(1.5);
   const after = await snap();

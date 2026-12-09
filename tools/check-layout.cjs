@@ -8,7 +8,7 @@
 // Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
 // now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item;
 // 4d adds the kettle panel; 4e the goblin shed panel with its snack bar; 4g.1 the workshop panel; 4g.2 the troll den panel; 4g.3 the orc hut panel; 5d the trait book panel, and the book's
-// new-entry mark at its widest beside the pips, clear of the minimap and pause).
+// new-entry mark at its widest beside the pips, clear of the minimap and pause; 5e.1 the old poacher's card).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -72,6 +72,26 @@ function check(name, ok, detail) {
       }, [OTHERS, panelId || 'penPanel']);
       check(`${name} panel at ${w}x${h}: in view, no overlap`, r.inView && r.hits.length === 0, r.p ? `bottom ${Math.round(r.p.b)}${r.hits.length ? ' hits ' + r.hits.join(',') : ''}` : 'not shown');
     }
+    // 5e.1: the old poacher's prompt card on a new run (the longest line), in view and clear of
+    // the action button, sticks, tool buttons and pause (it sits in the Company card's place).
+    await page.evaluate(() => { localStorage.removeItem('prismatic-rancher.save'); window.__game.newRun(); });
+    await page.waitForTimeout(400);
+    const gc = await page.evaluate((others) => {
+      document.getElementById('guideLine').textContent = "That's the whole job! The rest you'll learn.\nI'll be about when there's news.";
+      const e = document.getElementById('guide');
+      if (e.classList.contains('is-hidden')) return ['not shown'];
+      const q = e.getBoundingClientRect();
+      const out = [];
+      if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) out.push('off screen');
+      for (const id of others) {
+        const o = document.getElementById(id);
+        if (!o || !o.getClientRects().length || o.closest('.is-hidden')) continue;
+        const c = o.getBoundingClientRect();
+        if (q.left < c.right && c.left < q.right && q.top < c.bottom && c.top < q.bottom) out.push('over ' + id);
+      }
+      return out.concat(['bottom ' + Math.round(q.bottom)]);
+    }, OTHERS);
+    check(`guide card at ${w}x${h}: in view, clear of the buttons and the minimap`, gc.length === 1, gc.join(', '));
     if (touch) {
       // The leaf button shows only with a pip missing and a leaf held (4c.2), away from the barn
       // (pips refill there; 4d's kettle panel, the last one measured, stands inside its reach).
