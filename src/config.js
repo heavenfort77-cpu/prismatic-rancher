@@ -129,8 +129,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 16 are migrated, unknown versions start fresh (17: batch 4g.1).
-    version: 17,
+    // Save format version; versions 1 to 17 are migrated, unknown versions start fresh (18: batch 4g.2).
+    version: 18,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -410,6 +410,46 @@ export const CONFIG = Object.freeze({
     stirEvery: 30,
     stirFee: 1,
     // Seconds the Company notice card stays up after a purchase.
+    noticeTime: 4,
+  }),
+
+  troll: Object.freeze({
+    // Feature switch: the troll worker (batch 4g.2; GDD 14 items 127 to 138). Opens once the waders are owned (the bog).
+    enabled: true,
+    // Den position, x (east of the workshop; placeholder box until the art pass).
+    x: 22.5,
+    // Den position, z.
+    z: 6,
+    // The den panel opens within this distance.
+    radius: 1.8,
+    // Den box size: width, height, depth.
+    size: Object.freeze([2.2, 1.8, 1.4]),
+    // Where the troll waits and unloads, south of the den.
+    homeX: 22.5,
+    homeZ: 7.4,
+    // Lane walked in the yard between far spots (the goblin's lane), z.
+    laneZ: 8,
+    // Spots more than this far apart in x are reached by the lane.
+    laneFar: 2.5,
+    // A target more than this far from the lane in z is outside the yard: walked to straight from the lane.
+    farZ: 20,
+    // Distance at which a spot counts as reached.
+    reach: 0.25,
+    // Where the troll stands at a post: this far south of it.
+    postOut: 1.5,
+    // Hire price in Sparkle-Steaks (resource kind 1); placeholder, untuned (GDD 14 item 4: a large one-time cost).
+    priceKind: 1,
+    price: 300,
+    // Walk speed in m/s (big and slow; toffee mud slows only the player).
+    speed: 3.0,
+    // Seconds a load at a post, a plot harvest or an unload takes on the spot.
+    work: 2.0,
+    // Unicorns its cart holds.
+    cart: 2,
+    // Box size: width, height (big: about twice the goblin T1).
+    boxWidth: 1.1,
+    height: 1.9,
+    // Seconds the Company notice card stays up after the hire.
     noticeTime: 4,
   }),
 
@@ -994,6 +1034,11 @@ export const CONFIG = Object.freeze({
     shed: '#8a6a4a',
     // Machine workshop box (4g.1 placeholder until the art pass).
     workshop: '#7d8a99',
+    // Troll den box and the troll box (4g.2 placeholders until the art pass).
+    den: '#6e5d4b',
+    troll: '#9a8f6a',
+    // Minimap troll dot while it is out of the yard (4g.2).
+    mapTroll: '#a0642d',
     // The bounty board box (3b.3).
     board: '#b98a52',
     // Feed bin, hungry marker and rattling marker (3b.1).
@@ -1222,6 +1267,14 @@ export const CONFIG = Object.freeze({
     // Company notice cards (4g.1, tone brief voice): tap pump and kettle stirrer bought.
     noticePump: 'Tanks that empty themselves!\nYour herd never stops giving.',
     noticeStirrer: 'It never stops stirring!\nHand-mixing is for hobbyists.',
+    // Troll den panel (4g.2): head, the posts and plots switches.
+    trollDen: 'Troll den',
+    postsOn: 'Posts on',
+    postsOff: 'Posts off',
+    plotsOn: 'Plots on',
+    plotsOff: 'Plots off',
+    // Company notice card (4g.2, tone brief voice): troll hired.
+    noticeTroll: 'Strong back, no questions asked!\nEvery stray finds its way home.',
     // Welcome-back card (4f, Company notice voice): the line, then each gain ({n} is the count).
     noticeAway: 'The ranch kept busy while you were out!',
     awayFoals: '{n} foals',

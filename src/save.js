@@ -21,7 +21,7 @@ export const settings = { reverse: true };
 // bin is banked as Horn-Shrapnel by sustain.js) and version 12 saves (Batch 4b.1: a free feed bin, no
 // crops; the bin's portions become Cotton Candy Grass in crops.js) and version 13 saves (Batch 4c.1: no treat
 // charges, no loaded corn, no bought plots or clover marks) and version 14 saves (Batch 4c.3: plain bait,
-// no kettle choices) and version 15 saves (Batch 4d: no goblin) and version 16 saves (Batch 4f: no machine) are migrated; missing fields take their defaults.
+// no kettle choices) and version 15 saves (Batch 4d: no goblin) and version 16 saves (Batch 4f: no machine) and version 17 saves (Batch 4g.1: no troll) are migrated; missing fields take their defaults.
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SV.key);
@@ -29,7 +29,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
-    if (s.v >= 2 && s.v <= 16) return { ...s, v: SV.version };
+    if (s.v >= 2 && s.v <= 17) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;

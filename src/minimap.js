@@ -4,7 +4,8 @@
 // the radius. Shapes, not colour alone: ranch = yellow barn, pens and harvester (a yellow house
 // on the rim points home when out of range); clamp = red arch (with a dot when holding a
 // unicorn); landed net = white ring (walk over to pick up); tangled unicorn = green dot in a
-// white ring (go tie it); player = blue arrow. Anything out of range sits on the rim.
+// white ring (go tie it); player = blue arrow; the troll out of the yard = brown dot (4g.2).
+// Anything out of range sits on the rim.
 // A 2D canvas, redrawn at most every CONFIG.minimap.every s and only when something changed.
 import { CONFIG } from './config.js';
 import { ranch } from './ranch.js';
@@ -13,6 +14,8 @@ import { groundNets } from './nets.js';
 import { pool, TANGLED } from './unicorns.js';
 import { posts, POST_COUNT, heldAt, postX, postZ } from './posts.js';
 import { postPhase, FED } from './feed.js';
+import { troll } from './troll.js';
+import { YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
 
 const M = CONFIG.minimap;
 const C = CONFIG.colors;
@@ -26,6 +29,10 @@ export const MK_TANGLED = 6;
 // Pickup post (3a.1), and one dot per unicorn it holds.
 export const MK_POST = 7;
 export const MK_POST_DOT = 8;
+// The troll while it is out of the yard (4g.2): a brown dot.
+export const MK_TROLL = 9;
+// Troll moves that count as a change on the map, units (it walks 3 m/s out there).
+const TROLL_STEP = 2;
 const REC_MAX = 64;
 const rec = new Float32Array(REC_MAX * 4);
 let recN = 0;
@@ -93,7 +100,14 @@ function signature() {
   const g = groundNets();
   for (let i = 0; i < g.length; i++) if (g[i].on) s += g[i].x * 2.3 + g[i].z * 2.9 + 101 + i;
   for (let i = 0; i < pool.length; i++) if (pool[i].state === TANGLED) s += pool[i].x * 3.1 + pool[i].z * 3.7 + 211 + i;
+  if (trollOut()) s += Math.round(troll.x / TROLL_STEP) * 4.1 + Math.round(troll.z / TROLL_STEP) * 4.7 + 401;
   return s;
+}
+
+// True when the troll is hired and out of the yard (the minimap shows it there).
+// HOT
+function trollOut() {
+  return troll.hired === 1 && (troll.x < YARD_X0 || troll.x > YARD_X1 || troll.z < YARD_Z0 || troll.z > YARD_Z1);
 }
 
 // HOT
@@ -111,6 +125,7 @@ function drawMap(pl) {
   ctx.clip();
   drawRanchShapes(pl);
   drawPosts(pl);
+  drawTroll(pl);
   // Nets first, so a clamp's arch stays visible over the unicorn it holds.
   drawNets(pl);
   drawClamps(pl);
@@ -207,6 +222,21 @@ function drawPosts(pl) {
       ctx.stroke();
     }
   }
+}
+
+// The troll out of the yard: a brown dot with an ink ring.
+// HOT
+function drawTroll(pl) {
+  if (!trollOut()) return;
+  place(pl, troll.x, troll.z);
+  record(MK_TROLL, mx, my, onEdge);
+  ctx.beginPath();
+  ctx.arc(mx, my, M.marker * dpr / 2, 0, Math.PI * 2);
+  ctx.fillStyle = C.mapTroll;
+  ctx.fill();
+  ctx.lineWidth = 1.2 * dpr;
+  ctx.strokeStyle = C.mapInk;
+  ctx.stroke();
 }
 
 // Clamps as red arches; a held unicorn adds a dot under the arch.

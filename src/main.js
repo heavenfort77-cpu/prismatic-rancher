@@ -32,6 +32,7 @@
 // crops.js     crops, makeCrops(), resetCrops(), cropsSave(), stepCrops() HOT, plotPick(), drawCrops() HOT, takeCropsDirty(), checkCrops(), cropsInfo() (crops, plots, wild patches, grass feed; 4c.1)
 // kettle.js    kettle, makeKettle(), resetKettle(), kettleSave(), atKettle() HOT, stepKettle() HOT, kettlePick(), checkKettle(), kettleInfo() (candy kettle, 4d)
 // machine.js   machine, makeMachine(), resetMachine(), machineSave(), atWorkshop() HOT, machinePick(), stepMachine() HOT, takeMachineDirty(), checkMachine(), machineInfo() (machine worker, 4g.1)
+// troll.js     troll, makeTroll(), resetTroll(), trollSave(), atDen() HOT, trollPick(), stepTroll() HOT, drawTroll() HOT, takeTrollDirty(), checkTroll(), trollInfo() (troll worker, 4g.2)
 // away.js      away, runAway(), awaySeconds(), stepAway() HOT, resetAway(), awayInfo() (away progress, 4f)
 // worker.js    worker, makeWorker(), resetWorker(), workerSave(), atShed() HOT, workerPick(), stepWorker() HOT, drawWorker() HOT, takeWorkerDirty(), checkWorker(), workerInfo() (goblin janitor, 4e)
 // treats.js    treats, resetTreats(), treatsSave(), useCharge() HOT, useCorn() HOT, takeTreatsDirty(), checkTreats(), treatsInfo() (non-bait crop charges, 4c.2)
@@ -48,11 +49,11 @@
 //   ranch(), harv(), debris(), send(slot), breakRanch(), minimap(), posts(), propHits(), yard(), yardPush(x, z),
 //   feed(), setHunger(unit, food, hungry), shop(), mudPools(), bounty(), setBounty(k, color, kind, left), econ(), breed(), crops(), cropNames(), postSpots(),
 //   rollFoals(n, colorA, bigA, geneA, colorB, bigB, geneB), rollWild(n, x, z), rates(i), sustain(), breakSustain(), breakHorn(),
-//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1) }.
+//   treats(), breakTreats(), setCrop(c, n), setPips(n) (4c.2), kettle(), breakKettle(), baitBoost(), spawnRoll(n, x, z) (4d), worker(), breakWorker(), setWorkerTier(n) (4e), away(), runAway(secs) (4f), machine(), breakMachine() (4g.1), troll(), breakTroll() (4g.2) }.
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -73,7 +74,7 @@ import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPo
 import { makeHud, updateHud } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
-import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
+import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
@@ -82,6 +83,7 @@ import { crops, makeCrops, resetCrops, cropsSave, stepCrops, plotPick, drawCrops
 import { rollSpawnsForTest } from './unicorns.js';
 import { makeKettle, resetKettle, kettleSave, atKettle, stepKettle, kettlePick, checkKettle, kettleInfo, breakKettleForTest } from './kettle.js';
 import { makeMachine, resetMachine, machineSave, atWorkshop, machinePick, stepMachine, takeMachineDirty, checkMachine, machineInfo, breakMachineForTest } from './machine.js';
+import { makeTroll, resetTroll, trollSave, atDen, trollPick, stepTroll, drawTroll, takeTrollDirty, checkTroll, trollInfo, breakTrollForTest } from './troll.js';
 import { runAway, awaySeconds, stepAway, resetAway, awayInfo } from './away.js';
 import { makeWorker, resetWorker, workerSave, atShed, workerPick, stepWorker, drawWorker, takeWorkerDirty, checkWorker, workerInfo, breakWorkerForTest, setWorkerTierForTest } from './worker.js';
 import { readBoost } from './bait.js';
@@ -158,6 +160,7 @@ function startRun(x, z, save) {
   resetKettle(save && save.kettle);
   resetWorker(save && save.worker);
   resetMachine(save && save.machine);
+  resetTroll(save && save.troll);
   resetAway();
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
@@ -256,10 +259,14 @@ function stepPlay(dt) {
   if (ranch.open < 0 && atKettle(player.x, player.z)) ranch.open = KETTLE;
   if (ranch.open < 0 && atShed(player.x, player.z)) ranch.open = WORKER;
   if (ranch.open < 0 && atWorkshop(player.x, player.z)) ranch.open = MACHINE;
+  if (ranch.open < 0 && atDen(player.x, player.z)) ranch.open = DEN;
   stepShop(dt);
   stepBounty(dt);
   stepKettle(dt, ranch.open === KETTLE);
   panelPick(takePick());
+  // The troll takes from posts before the hunger step, as the player's fetch does, so an emptied
+  // post is back to fed in the same step (4g.2).
+  stepTroll(dt);
   const actions = stepCrops(dt, player, stepFeed(dt, player, stepHarvester(dt, player, takeActions())));
   stepBreed(dt);
   stepSustain(dt);
@@ -292,6 +299,7 @@ function checkAll() {
   checkKettle(violations);
   checkWorker(violations);
   checkMachine(violations);
+  checkTroll(violations);
 }
 
 // A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
@@ -318,6 +326,10 @@ function panelPick(pick) {
   }
   if (ranch.open === MACHINE) {
     machinePick(pick);
+    return;
+  }
+  if (ranch.open === DEN) {
+    trollPick(pick);
     return;
   }
   if (ranch.open >= PLOT0) {
@@ -354,7 +366,7 @@ function stepBarn() {
   const keptChanged = takeSustainDirty();
   const cropsChanged = takeCropsDirty();
   const treatsChanged = takeTreatsDirty();
-  const workerChanged = takeWorkerDirty() | takeMachineDirty();
+  const workerChanged = takeWorkerDirty() | takeMachineDirty() | takeTrollDirty();
   if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged || boardChanged || bredChanged || keptChanged || cropsChanged || treatsChanged || workerChanged) save();
   game.wasAtBarn = here;
 }
@@ -365,7 +377,7 @@ function saveGame() {
 }
 
 function save() {
-  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave() });
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave(), troll: trollSave() });
 }
 
 // HOT
@@ -380,6 +392,7 @@ function drawPlay(alpha, rawMs, now) {
   drawRanch(breed.holdColor);
   drawSustain(alpha);
   drawWorker(alpha);
+  drawTroll(alpha);
   drawCrops();
   drawHarvester(alpha);
   drawPosts();
@@ -496,6 +509,7 @@ function buildScene() {
   makeKettle(world3, mats);
   makeWorker(world3, mats);
   makeMachine(world3, mats);
+  makeTroll(world3, mats);
   makeBoard(world3, mats);
   makeMud(world3, mats);
   const barn = new THREE.Mesh(geos.barn, mats.solid);
@@ -684,6 +698,8 @@ function ranchHooks() {
     away: awayInfo,
     machine: machineInfo,
     breakMachine: breakMachineForTest,
+    troll: trollInfo,
+    breakTroll: breakTrollForTest,
     runAway: (secs) => runAway(secs),
     breakWorker: breakWorkerForTest,
     setWorkerTier: setWorkerTierForTest,
