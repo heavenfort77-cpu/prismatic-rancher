@@ -70,6 +70,7 @@ Not bait (owner: not all crops are bait): Cotton Candy Grass (everyday pen feed)
 
 ## 9. Progression and ending
 - Long-term goal: fill the trait book. The first Elder harvest rolls the credits (the Elder ending); play continues afterwards.
+- Trait book (owner 2026-12-09 19:05, before the 5d design note): it holds the traits, the colours and the Elder; filling it earns achievements; it opens at a prop in the barn. Still open: what counts as an entry (a trait seen, caught, bred or harvested).
 - Guided first trip with the old poacher; short prompts at each new step; can be skipped on a new save.
 
 ## 10. Art (ADR 0005)
