@@ -23,6 +23,8 @@ const PANELS = [
   ['plot', { x: -9.5, z: 1.0, crops: { store: [6, 0, 0, 0, 0, 12], found: [1, 0, 0, 0, 0, 1], plot: [5], plotT: [300] } }],
   // 4c.2: the intake with its Popping Corn row.
   ['intake', { x: 4.6, z: 12, ranch: { intake: [3, 5] } }],
+  // 5c.2: the intake with a tamed Elder waiting at its spot (the Elder row) and its corn row.
+  ['intake with Elder', { x: 4.6, z: 12, ranch: { intake: [3, 5] }, shop: { waders: 1, earmuffs: 1, suit: 1, harness: 1 }, elder: { phase: 7, x: 10, z: 15.2 } }],
   // 4d: the kettle with the longest sweet and spice names.
   ['kettle', { x: 7.5, z: 6.6, crops: { store: [6, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], found: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] }, kettle: { sweet: 5, spice: 18 } }],
   // 4e: the goblin shed, hired at T2 with a snack working (the bar row shows).

@@ -6,8 +6,7 @@
 // body edge, the action input clips it on (hook on the action button), otherwise the action fires a
 // net as before; riding: the rider is pinned on its back, its body circle off, no nets or blasts;
 // bucks: a 0.6 s tell (lean and a side mark), a 0.3 s shove countered by holding the stick against
-// it for half of it, 1.2 to 2.0 s apart; 8 counters tame it (stands harmless, tinted, until the
-// player leaves the ring); 3 misses throw the rider off (a knockdown toward the shove side, the last
+// it for half of it, 1.2 to 2.0 s apart; 8 counters tame it (harmless, tinted, then led: 5c.2); 3 misses throw the rider off (a knockdown toward the shove side, the last
 // pip a faint); the HUD bar and pips; nothing of the ride saved; frozen while away. Invariant
 // monitor throughout, and fires on a planted short buck tell.
 // Usage: node tools/check-rodeo.cjs dist/index.html [testA,testB]
@@ -249,19 +248,14 @@ async function testTame() {
   await waitGame(3);
   const st = await snap();
   check('tamed: it stands still and never blasts, no hook', st.e.phase === 4 && st.e.blasts === t.e.blasts && Math.abs(st.e.x - t.e.x) < 1e-9 && !st.e.rodeo.canClip && st.h.knocks === 0);
-  // Leaving the ring resets it (leading it home is 5c.2).
+  // 5c.2 changed this on purpose: the tamed Elder is led (no reset when leaving the ring);
+  // check-lead.cjs covers the lead in full.
   await ev(() => window.__game.bot(-1, 0, true));
   await until(() => window.__game.state().ring !== 3, null, 60000);
   await waitGame(0.2);
   await ev(() => window.__game.botOff());
   const out = await elder();
-  check('leaving the ring: the tamed Elder is gone (the reset)', !out.on && out.phase === 0);
-  await ev(() => window.__game.bot(1, 0, true));
-  await until(() => window.__game.state().ring === 3 && window.__game.elder().on, null, 60000);
-  await ev(() => window.__game.botOff());
-  await waitGame(0.2);
-  const back = await elder();
-  check('back in: a new wild Elder, not tamed, not tinted', back.on && back.phase === 0 && !back.tinted && back.appeared === 2, JSON.stringify([back.phase, back.tinted, back.appeared]));
+  check('leaving the ring: the tamed Elder comes along on the lead (5c.2)', out.on && out.phase === 4 && out.tinted && out.appeared === 1, JSON.stringify([out.on, out.phase, out.appeared]));
 }
 
 async function testThrow() {

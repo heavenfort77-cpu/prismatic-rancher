@@ -1,0 +1,304 @@
+[
+ {
+  "name": "no-walk-cap",
+  "file": "player.js",
+  "from": "  const run = inp.running && !rodeo.leading;",
+  "to": "  const run = inp.running;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testFollow"
+  ]
+ },
+ {
+  "name": "lead-fast",
+  "file": "elder.js",
+  "from": "Math.min(H.leadSpeed * dt, d - keep)",
+  "to": "Math.min(H.leadSpeed * 3 * dt, d - keep)",
+  "check": "check-lead.cjs",
+  "args": [
+   "testFollow"
+  ]
+ },
+ {
+  "name": "lead-gap",
+  "file": "elder.js",
+  "from": "  const keep = E.radius + PR + H.leadGap;",
+  "to": "  const keep = E.radius + PR + 0.5;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testFollow"
+  ]
+ },
+ {
+  "name": "no-leading-flag",
+  "file": "elder.js",
+  "from": "    rodeo.leading = elder.on && elder.phase === LED;",
+  "to": "    rodeo.leading = false;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testFollow"
+  ]
+ },
+ {
+  "name": "reset-on-leave",
+  "file": "elder.js",
+  "from": "  if (elder.on && elder.phase >= LED) {\n    stepTamed",
+  "to": "  if (elder.on && elder.phase >= LED && ringAt(pl.x, pl.z) === RING_VOLCANO) {\n    stepTamed",
+  "check": "check-lead.cjs",
+  "args": [
+   "testRing"
+  ]
+ },
+ {
+  "name": "craters-follow",
+  "file": "elder.js",
+  "from": "    if (craters.live > 0 && ringAt(pl.x, pl.z) !== RING_VOLCANO) clearCraters();\n",
+  "to": "",
+  "check": "check-lead.cjs",
+  "args": [
+   "testRing"
+  ]
+ },
+ {
+  "name": "no-drop",
+  "file": "elder.js",
+  "from": "    if (pl.down > 0) {\n      drop();",
+  "to": "    if (pl.down > 99) {\n      drop();",
+  "check": "check-lead.cjs",
+  "args": [
+   "testDrop"
+  ]
+ },
+ {
+  "name": "dropped-follows",
+  "file": "elder.js",
+  "from": "  } else if (p === DROPPED) {\n    stand();",
+  "to": "  } else if (p === DROPPED) {\n    follow(dt, pl);",
+  "check": "check-lead.cjs",
+  "args": [
+   "testDrop"
+  ]
+ },
+ {
+  "name": "no-reclip",
+  "file": "elder.js",
+  "from": "elder.phase === DROPPED && pl.down <= 0 && inReach(pl);",
+  "to": "elder.phase === -1 && pl.down <= 0 && inReach(pl);",
+  "check": "check-lead.cjs",
+  "args": [
+   "testDrop"
+  ]
+ },
+ {
+  "name": "faint-keeps",
+  "file": "elder.js",
+  "from": "  if (fainted && (p === LED || p === DROPPED)) {",
+  "to": "  if (fainted && p === -1) {",
+  "check": "check-lead.cjs",
+  "args": [
+   "testLose"
+  ]
+ },
+ {
+  "name": "faint-keeps-dropped",
+  "file": "elder.js",
+  "from": "  if (fainted && (p === LED || p === DROPPED)) {",
+  "to": "  if (fainted && p === LED) {",
+  "check": "check-lead.cjs",
+  "args": [
+   "testLose"
+  ]
+ },
+ {
+  "name": "yard-no-spot",
+  "file": "elder.js",
+  "from": "    follow(dt, pl);\n    if (inYard(elder.x, elder.z)) toSpot();\n",
+  "to": "    follow(dt, pl);\n",
+  "check": "check-lead.cjs",
+  "args": [
+   "testHome"
+  ]
+ },
+ {
+  "name": "spot-wrong",
+  "file": "elder.js",
+  "from": "  const dx = H.spotX - elder.x;",
+  "to": "  const dx = H.spotX + 3 - elder.x;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testHome"
+  ]
+ },
+ {
+  "name": "spot-not-flagged",
+  "file": "elder.js",
+  "from": "    rodeo.atSpot = true;\n    rodeo.delivered++;",
+  "to": "    rodeo.delivered++;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testHome"
+  ]
+ },
+ {
+  "name": "send-while-busy",
+  "file": "harvester.js",
+  "from": "!rodeo.atSpot || harv.phase !== IDLE || harv.queued > 0",
+  "to": "!rodeo.atSpot",
+  "check": "check-lead.cjs",
+  "args": [
+   "testIntake"
+  ]
+ },
+ {
+  "name": "send-not-penned",
+  "file": "harvester.js",
+  "from": "  ranch.penned++;\n  rodeo.version++;",
+  "to": "  rodeo.version++;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testIntake"
+  ]
+ },
+ {
+  "name": "elder-not-gone",
+  "file": "elder.js",
+  "from": "    if (!rodeo.atSpot) gone();",
+  "to": "    if (!rodeo.atSpot) stand();",
+  "check": "check-lead.cjs",
+  "args": [
+   "testIntake"
+  ]
+ },
+ {
+  "name": "no-elder-row",
+  "file": "ranchhud.js",
+  "from": "|| (ranch.open === INTAKE && rodeo.atSpot));",
+  "to": ");",
+  "check": "check-lead.cjs",
+  "args": [
+   "testIntake"
+  ]
+ },
+ {
+  "name": "key3-nothing",
+  "file": "main.js",
+  "from": "    else if (ranch.open === INTAKE) trySendElder();\n",
+  "to": "",
+  "check": "check-lead.cjs",
+  "args": [
+   "testIntake"
+  ]
+ },
+ {
+  "name": "jackpot-mult",
+  "file": "harvester.js",
+  "from": "(el ? HN.jackpotMult : 1)",
+  "to": "(el ? 2 : 1)",
+  "check": "check-lead.cjs",
+  "args": [
+   "testJackpot"
+  ]
+ },
+ {
+  "name": "jackpot-colour",
+  "file": "harvester.js",
+  "from": "CONFIG.rarity.steps[el ? HN.jackpotColor : harv.color]",
+  "to": "CONFIG.rarity.steps[harv.color]",
+  "check": "check-lead.cjs",
+  "args": [
+   "testJackpot"
+  ]
+ },
+ {
+  "name": "rider-not-saved",
+  "file": "harvester.js",
+  "from": "harv.elder ? { elder: true } :",
+  "to": "harv.elder ? null :",
+  "check": "check-lead.cjs",
+  "args": [
+   "testIntake",
+   "testSave"
+  ]
+ },
+ {
+  "name": "tamed-not-saved",
+  "file": "elder.js",
+  "from": "  if (!E.enabled || !elder.on || elder.phase < LED) return null;",
+  "to": "  return null;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testHome",
+   "testSave"
+  ]
+ },
+ {
+  "name": "bad-save-accepted",
+  "file": "elder.js",
+  "from": "Math.hypot(s.x, s.z) > EDGE) return;",
+  "to": "false) return;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "ending-no-delay",
+  "file": "ending.js",
+  "from": "  ending.wait = N.delay;",
+  "to": "  ending.wait = 0.05;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testEnding"
+  ]
+ },
+ {
+  "name": "ending-every-time",
+  "file": "ending.js",
+  "from": "  if (!N.enabled || ending.seen || ending.wait >= 0) return;",
+  "to": "  if (!N.enabled || ending.wait >= 0) return;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testEnding"
+  ]
+ },
+ {
+  "name": "ending-early-close",
+  "file": "main.js",
+  "from": "sceneName === 'ending' && ending.shownT >= CONFIG.ending.skipAfter",
+  "to": "sceneName === 'ending'",
+  "check": "check-lead.cjs",
+  "args": [
+   "testEnding"
+  ]
+ },
+ {
+  "name": "ending-runs-play",
+  "file": "main.js",
+  "from": "    step(dt) {\n      if (ending.shownT >= CONFIG.ending.skipAfter) return;",
+  "to": "    step(dt) {\n      stepPlay(dt);\n      if (ending.shownT >= CONFIG.ending.skipAfter) return;",
+  "check": "check-lead.cjs",
+  "args": [
+   "testEnding"
+  ]
+ },
+ {
+  "name": "ending-not-saved",
+  "file": "ending.js",
+  "from": "  return { seen: ending.seen };",
+  "to": "  return { seen: 0 };",
+  "check": "check-lead.cjs",
+  "args": [
+   "testEnding"
+  ]
+ },
+ {
+  "name": "ending-no-line",
+  "file": "ui.js",
+  "from": "  setText(dom.endLine, t('endingLine'));\n",
+  "to": "",
+  "check": "check-lead.cjs",
+  "args": [
+   "testEnding"
+  ]
+ }
+]

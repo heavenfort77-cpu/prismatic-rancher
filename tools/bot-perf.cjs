@@ -210,6 +210,27 @@ function printDiff(a, b) {
   }
   if (volcs[2].memory.geometries !== volcs[0].memory.geometries || volcs[2].memory.textures !== volcs[0].memory.textures) fails.push(`volcano GPU memory grew: geo ${volcs[0].memory.geometries}->${volcs[2].memory.geometries}`);
 
+  // Leading a tamed Elder home (5c.2): one walk from the meadow at 120 m into the yard, the
+  // Elder drawn and following the whole way; it lets go of the lead in the yard.
+  await page.evaluate((sv) => {
+    localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v: sv, x: 120, z: 0, savedAt: 0, shop: { waders: 1, earmuffs: 1, suit: 1, harness: 1 }, elder: { phase: 4, x: 125, z: 0 } }));
+    window.__game.continueRun();
+    // The in-page bot of the volcano visits is still steering: off first, then a plain walk west.
+    window.__game.autoBot('off');
+    window.__game.bot(-1, 0, false);
+  }, SAVE_V);
+  for (;;) {
+    const s = await page.evaluate(() => window.__game.state());
+    if (s.t >= 26) break;
+    await page.waitForTimeout(100);
+  }
+  const lead = await snapshot(page);
+  await page.evaluate(() => window.__game.botOff());
+  const le = await page.evaluate(() => window.__game.elder());
+  console.log(line('lead', lead, `elder phase ${le.phase} x ${le.x.toFixed(1)}`));
+  gateCounts('lead', lead, P);
+  if (le.phase !== 6 && le.phase !== 7) fails.push(`lead: the Elder did not reach the yard (phase ${le.phase}, x ${le.x.toFixed(1)})`);
+
   const visits = [];
   for (let v = 0; v < VISITS; v++) {
     await startAt(page, BOUNDARY, 0);
