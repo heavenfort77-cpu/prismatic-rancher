@@ -23,6 +23,7 @@ const SOFT = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swif
 const GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'];
 const ARGS = [...(realGpu ? GPU : SOFT), '--enable-precise-memory-info', '--js-flags=--expose-gc'];
 const BOUNDARY = 160;
+const CAVE_R = 400;
 const HEAP_LIMIT_MB = 0.5;
 const fails = [];
 
@@ -48,7 +49,7 @@ async function startAt(page, x, z) {
 // pressure, which showed as heap growth (heap-ladder: run 0.110 vs run-inpage 0.019 MB/visit).
 // The harness only reads state here. Hub: standing at the barn. Heavy: hunting the bog edge.
 async function runPhase(page, mode) {
-  await page.evaluate((m) => window.__game.autoBot(m === 'heavy' ? 'hunt' : m === 'yard' ? 'yard' : 'off'), mode);
+  await page.evaluate((m) => window.__game.autoBot(m === 'heavy' ? 'hunt' : m === 'cave' ? 'cave' : m === 'yard' ? 'yard' : 'off'), mode);
   for (;;) {
     const s = await page.evaluate(() => window.__game.state());
     if (s.t >= 26) return s;
@@ -153,6 +154,21 @@ function printDiff(a, b) {
   const y0 = yards[0];
   const y2 = yards[2];
   if (y2.memory.geometries !== y0.memory.geometries || y2.memory.textures !== y0.memory.textures) fails.push(`yard GPU memory grew: geo ${y0.memory.geometries}->${y2.memory.geometries}, tex ${y0.memory.textures}->${y2.memory.textures}`);
+
+  // Rock-Candy Caverns (5a.1): 3 hunting visits circling at 400, chambers and walls loaded.
+  const caves = [];
+  for (let v = 0; v < 3; v++) {
+    await startAt(page, CAVE_R, 0);
+    const end = await runPhase(page, 'cave');
+    const st = await snapshot(page);
+    caves.push(st);
+    const ch = await page.evaluate(() => window.__game.chambers().length);
+    console.log(line('cave' + (v + 1), st, `ring ${end.ring} chambers ${ch} chunks ${end.world.loaded}/${end.world.slots} unicorns ${await page.evaluate(() => window.__game.unicorns().length)}`));
+    gateCounts('cave' + (v + 1), st, P);
+    if (end.ring !== 2) fails.push(`cave${v + 1}: not in the caverns (ring ${end.ring})`);
+    if (end.world.loaded !== end.world.slots || end.world.queued > 2) fails.push(`cave${v + 1}: streaming fell behind (${JSON.stringify(end.world)})`);
+  }
+  if (caves[2].memory.geometries !== caves[0].memory.geometries || caves[2].memory.textures !== caves[0].memory.textures) fails.push(`cave GPU memory grew: geo ${caves[0].memory.geometries}->${caves[2].memory.geometries}`);
 
   const visits = [];
   for (let v = 0; v < VISITS; v++) {

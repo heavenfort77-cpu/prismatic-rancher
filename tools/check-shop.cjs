@@ -14,7 +14,8 @@ const file = path.resolve(process.argv[2] || 'dist/index.html');
 const results = [];
 let page = null;
 const COUNTER = { x: 3.5, z: 6.6 };
-const OPEN_SHOP = 10;
+// 5a.1: the cavern post (post 4) moved the counter's panel code from 10 to 11.
+const OPEN_SHOP = 11;
 const GATE = { x: 9.5, z: 2.5 };
 
 const ev = (fn, arg) => page.evaluate(fn, arg);

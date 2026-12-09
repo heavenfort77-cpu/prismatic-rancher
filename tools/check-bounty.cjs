@@ -13,7 +13,8 @@ const file = path.resolve(process.argv[2] || 'dist/index.html');
 const results = [];
 let page = null;
 const BOARD = { x: -7.5, z: 6.6 };
-const OPEN_BOARD = 11;
+// 5a.1: the cavern post (post 4) moved the board's panel code from 11 to 12.
+const OPEN_BOARD = 12;
 const STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11];
 const fuelPay = (c) => 4 + 2 * STEPS[c];
 const shrapPay = (c) => 2 + STEPS[c];

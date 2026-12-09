@@ -1,0 +1,172 @@
+[
+ {
+  "name": "ring-no-caverns",
+  "file": "world.js",
+  "from": "  return CV.enabled && d < W.cavernRadius ? RING_CAVERNS : RING_EDGE;",
+  "to": "  return RING_EDGE;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testRing"
+  ]
+ },
+ {
+  "name": "edge-at-bog",
+  "file": "world.js",
+  "from": "  const max = EDGE - r;",
+  "to": "  const max = W.bogRadius - r;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testRing"
+  ]
+ },
+ {
+  "name": "walls-no-collide",
+  "file": "world.js",
+  "from": "        if (wallCount[s] > 0) collideWalls(body, r, s);\n",
+  "to": "",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testWalls"
+  ]
+ },
+ {
+  "name": "roof-never-hides",
+  "file": "world.js",
+  "from": "  if (want >= 0) roofMatrix(want, false);\n",
+  "to": "",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testRoof"
+  ]
+ },
+ {
+  "name": "roof-stays-hidden",
+  "file": "world.js",
+  "from": "  if (roofHidden >= 0) roofMatrix(roofHidden, chamberOn[roofHidden] === 1);\n",
+  "to": "",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testRoof"
+  ]
+ },
+ {
+  "name": "roof-not-stepped",
+  "file": "main.js",
+  "from": "  updateRoofs(player.x, player.z);\n  if (testMode) checkAll();",
+  "to": "  if (testMode) checkAll();",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testRoof"
+  ]
+ },
+ {
+  "name": "two-gaps",
+  "file": "caverns.js",
+  "from": "    if (k === ch.gap) continue;",
+  "to": "    if (k === ch.gap || k === (ch.gap + 2) % slots) continue;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testChambers"
+  ]
+ },
+ {
+  "name": "chamber-out-of-ring",
+  "file": "caverns.js",
+  "from": "  if (d - outer < W.bogRadius + C.ringMargin || d + outer > W.cavernRadius - C.ringMargin) return false;",
+  "to": "  if (d + outer > W.cavernRadius - C.ringMargin) return false;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testChambers"
+  ]
+ },
+ {
+  "name": "chamber-near-post",
+  "file": "caverns.js",
+  "from": "  for (let i = 0; i < L.length; i += 2) if (Math.hypot(x - L[i], z - L[i + 1]) < outer + C.postClear) return false;\n",
+  "to": "",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testChambers"
+  ]
+ },
+ {
+  "name": "chamber-every-chunk",
+  "file": "caverns.js",
+  "from": "  if (rand() >= C.chamberChance) return false;",
+  "to": "  rand();",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testChambers"
+  ]
+ },
+ {
+  "name": "cavern-weights-bog",
+  "file": "unicorns.js",
+  "from": "ring === RING_CAVERNS ? RAR.cavernWeights : RAR.meadowWeights;",
+  "to": "ring === RING_CAVERNS ? RAR.bogWeights : RAR.meadowWeights;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testUnicorns"
+  ]
+ },
+ {
+  "name": "cavern-flee-bog",
+  "file": "unicorns.js",
+  "from": "ring === RING_CAVERNS ? U.fleeCavern : U.fleeMeadow;",
+  "to": "ring === RING_CAVERNS ? U.fleeBog : U.fleeMeadow;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testUnicorns"
+  ]
+ },
+ {
+  "name": "cavern-target-0",
+  "file": "unicorns.js",
+  "from": "ring === RING_CAVERNS ? U.cavernTarget : 0;",
+  "to": "0;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testSpawns"
+  ]
+ },
+ {
+  "name": "cavern-patches-none",
+  "file": "crops.js",
+  "from": "  if (!CONFIG.caverns.enabled) return out;\n  for",
+  "to": "  return out;\n  for",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testPatches"
+  ]
+ },
+ {
+  "name": "patches-near-chamber",
+  "file": "crops.js",
+  "from": "!(clearAt(r * Math.cos(a), r * Math.sin(a), mud, posts) && !nearChamber(r * Math.cos(a), r * Math.sin(a), C.patchClear))",
+  "to": "!clearAt(r * Math.cos(a), r * Math.sin(a), mud, posts)",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testPatches"
+  ]
+ },
+ {
+  "name": "cavern-patches-first",
+  "file": "crops.js",
+  "from": "    if (C.ring[c] > 1) continue;",
+  "to": "    if (C.ring[c] > 2) continue;",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testPatches"
+  ]
+ },
+ {
+  "name": "world-monitor-off",
+  "file": "main.js",
+  "from": "  checkWorld(violations, player, unicornPool);\n",
+  "to": "",
+  "check": "check-caverns.cjs",
+  "args": [
+   "testSave"
+  ]
+ }
+]
