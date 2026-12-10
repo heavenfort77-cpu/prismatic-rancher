@@ -1,10 +1,11 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-10 14:20 (Brunei). Read this file first; nothing else is needed to start. The master GDD is `docs/GDD.md` in the repo (v1.40; the Project's copy is older): open only the items named here. Older handoffs: `docs/tracking/archive/` (the last one, `HANDOFF-2026-12-10b.md`, holds the long Open list and batch tables). The owner's rules (Project instructions) apply to every step; he is on a phone: short factual replies, no deadlines, no apologies.
+Updated 2026-12-10 15:40 (Brunei). Read this file first; nothing else is needed to start. The master GDD is `docs/GDD.md` in the repo (v1.41; the Project's copy is older): open only the items named here. Older handoffs: `docs/tracking/archive/` (the last one, `HANDOFF-2026-12-10b.md`, holds the long Open list and batch tables). The owner's rules (Project instructions) apply to every step; he is on a phone: short factual replies, no deadlines, no apologies.
 
 ## Where the job is
 - **R1, the race office (GDD 14 items 356 to 360), on branch `race-office`, not on main:** built and checked; the building's look and the clerk's lines wait for the owner's yes, then merge to main. Save format v28.
-- **R2, bots and controls (GDD 14 items 361 to 364), on the same branch:** 24 playthrough bots and a 510-check controls test; four faults found and fixed (missed nets never given back, stuck walk keys, New game erasing a ranch in one press, unicorns inside cavern walls). Waiting on the owner: tie strength (item 363, `CONFIG.tie.tapFill` 0.085 to 0.11 measured) and the long wait for the harness (item 364, cause not proven).
+- **R2, bots and controls (GDD 14 items 361 to 364), on the same branch:** 24 playthrough bots and a 510-check controls test; four faults found and fixed (missed nets never given back, stuck walk keys, New game erasing a ranch in one press, unicorns inside cavern walls).
+- **R3, the three sticking points and more probing (GDD 14 items 365 to 369), on the same branch:** tie, gear prices and meadow gas changed and measured; small-phone panels, money at the office and per-frame uploads fixed. Waiting on the owner: merge to main, and how the Mac speed test measures (item 369).
 - **In the game on main (commit 7668fc0), not published:** W1 the walk (GDD 14 item 353), W2 the worn trait marks and icons (354), M1 the owner's ten music tracks (355). Owner approved at 10:47 ("use it. and approval"); taken as a yes to W1, W2, the yard pieces and the clean HUD.
 - **Publishing is blocked by speed only.** Run 10: 6 of 6 Linux jobs pass; the Mac job has 2 FAIL lines (see Performance). That is the next job: cause first, no look changed without asking.
 - Waiting from the owner: music for the title, the credits and the quiet beat (prompts 1, 12, 13 in `docs/music-prompts.md`); the music generator's name and that its plan allows commercial use (CREDITS.md row).
@@ -24,7 +25,7 @@ Updated 2026-12-10 14:20 (Brunei). Read this file first; nothing else is needed 
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD), W1, W2, M1.
 - Not published because the Mac fps job fails. See Performance.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). The walk, marks, yard pieces and clean HUD (10:47).
-- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 365); looks still go to the owner as samples. Save format v28 on `race-office`, v27 on main (`tools/expect.cjs`).
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 370); looks still go to the owner as samples. Save format v28 on `race-office`, v27 on main (`tools/expect.cjs`).
 - Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 
@@ -38,7 +39,7 @@ Updated 2026-12-10 14:20 (Brunei). Read this file first; nothing else is needed 
 ## Checks
 - During a batch run only the affected and failed checks, fast: `node -r ./tools/fast.cjs tools/check-x.cjs dist/index.html`; always `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`. Normal speed only: layout, minimap (and `phone`), runtime.
 - One full run at the end, on GitHub: `sh tools/ci-run.sh` (6 Linux jobs, under 2 min; `mac` also waits for the fps job, 11 min). Count the FAIL lines; only one run at a time gets through, the next one queues.
-- Full list: 38 checks (office and controls new on `race-office`) and 36 planted faults; seven more faults for the walk and music in `tools/mutations-7.json` (the four walk ones caught here; the three music ones not run: real-speed, slow) (`tools/ci-parts.txt`). Last full results: run 13 (9cfb07c, `race-office`) 6 of 6 Linux jobs. The check-meet flake `its first runner home wins: posted` was the check reading one play step too early; fixed. Playthrough bots (a report, not a gate): `node -r ./tools/fast.cjs tools/check-jam.cjs dist/index.html genre:aptitude,...|all 120 out.json`, about 40 s a bot.
+- Full list: 39 checks (office, controls and fuzz new on `race-office`) and 40 planted faults; seven more faults for the walk and music in `tools/mutations-7.json` (the four walk ones caught here; the three music ones not run: real-speed, slow) (`tools/ci-parts.txt`). Last full results: run 13 (9cfb07c, `race-office`) 6 of 6 Linux jobs. The check-meet flake `its first runner home wins: posted` was the check reading one play step too early; fixed. Playthrough bots (a report, not a gate): `node -r ./tools/fast.cjs tools/check-jam.cjs dist/index.html genre:aptitude,...|all 120 out.json`, about 40 s a bot.
 
 ## Performance (open; blocks publishing)
 Limits: worst frame 100 ms, p95 25 ms, 60 fps, the bog within 10% of the hub.
@@ -56,7 +57,7 @@ Limits: worst frame 100 ms, p95 25 ms, 60 fps, the bog within 10% of the hub.
 - Triangles 108,000 to 5,600; 30 draw calls. Our code per frame, measured here: 0.3 to 0.5 ms, no growth over 30 visits.
 - Run 8's two long frames were inside our frame function (195 ms with 167 ms ours; 109 with 95), so they are not proven to be the machine; garbage collection or a graphics driver stall inside a draw call are guesses. The slowdown over time in run 7 did not repeat in run 8. The blank control page also spiked (1,336 ms at the start of run 8), so the machine is noisy too.
 - Run 10's FAIL lines: the bog 152 fps against the hub's 233 (the rule: within 10%); volc1 worst frame 112 ms.
-- Next step, when the owner asks: time step, draw and render apart inside each long frame.
+- **Cause found 2026-12-10 (item 369): the machine, not the game.** Ladder: `tools/perf-ladder.cjs`, branch `ci/ladder`. Each long frame is now logged by part (logic, drawing). The gate itself is the owner's to change: measure the hub and the bog back to back, at the screen's own rate, against an empty page in the same run.
 
 ## Open, art and HUD
 - `CONFIG.camera.viewHeightPhone` went 17 to 20 with the sprites (the boxes were smaller).
