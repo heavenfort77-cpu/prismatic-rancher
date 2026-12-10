@@ -2,7 +2,7 @@
 set -e
 rm -rf out/itch/unz out/itch/*.zip
 mkdir -p out/itch/unz
-(cd dist && zip -qr -9 ../out/itch/Prismatic-Rancher-itch.zip .)
-(cd out/itch/unz && unzip -q ../Prismatic-Rancher-itch.zip)
+(cd dist && zip -qr -9 ../out/itch/Rainbow-Rancher-itch.zip .)
+(cd out/itch/unz && unzip -q ../Rainbow-Rancher-itch.zip)
 cmp out/itch/unz/index.html dist/index.html
-ls -l out/itch/Prismatic-Rancher-itch.zip
+ls -l out/itch/Rainbow-Rancher-itch.zip
