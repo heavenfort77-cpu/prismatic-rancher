@@ -319,9 +319,10 @@ function burst() {
 // is a share of it).
 // HOT
 export function yieldOf(k, s, g, mult) {
-  if (k === 0) return traitYield((Y.fuelBase + Y.fuelPerStep * s + (hasTrait(g, FIZZ) ? BR.fizzFuel : 0)) * mult, g);
-  if (k === 1) return traitYield((Y.steakBase + Y.steakPerStep * s + (hasTrait(g, PUFF) ? BR.puffSteaks : 0)) * mult, g);
-  return traitYield((Y.shrapBase + Math.ceil(s / 2) + (hasTrait(g, SPIKE) ? BR.spikeShrap : 0)) * mult, g);
+  const more = Math.max(0, s - Y.rareFrom) * Y.rareMore[k];
+  if (k === 0) return traitYield((Y.fuelBase + Y.fuelPerStep * s + more + (hasTrait(g, FIZZ) ? BR.fizzFuel : 0)) * mult, g);
+  if (k === 1) return traitYield((Y.steakBase + Y.steakPerStep * s + more + (hasTrait(g, PUFF) ? BR.puffSteaks : 0)) * mult, g);
+  return traitYield((Y.shrapBase + Math.ceil(s / 2) + more + (hasTrait(g, SPIKE) ? BR.spikeShrap : 0)) * mult, g);
 }
 
 // A yield rounded, then raised by Glow (3c: times CONFIG.breed.glowMult, rounded up).

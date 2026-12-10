@@ -630,7 +630,7 @@ export const CONFIG = Object.freeze({
     postOut: 1.5,
     // Hire and tier-up prices, Sparkle-Steaks (resource kind 1); untuned. Four tiers (owner 2026-12-11: "each tier should be better").
     priceKind: 1,
-    prices: Object.freeze([300, 300, 450, 600]),
+    prices: Object.freeze([200, 200, 300, 400]),
     // Per tier: walk speed in m/s (big and slow; toffee mud slows only the player).
     speed: Object.freeze([3.0, 3.6, 4.2, 5.0]),
     // Per tier: seconds a load at a post, a plot harvest or an unload takes on the spot.
@@ -671,7 +671,7 @@ export const CONFIG = Object.freeze({
     binOut: 1.2,
     // Hire and tier-up prices, Horn-Shrapnel (resource kind 2); untuned. Four tiers (owner 2026-12-11: "each tier should be better").
     priceKind: 2,
-    prices: Object.freeze([200, 150, 200, 250]),
+    prices: Object.freeze([120, 100, 150, 200]),
     // Per tier: run speed in m/s (fast: above a meadow flee; the last two outrun the player).
     speed: Object.freeze([7.0, 7.4, 7.9, 8.5]),
     // Per tier: seconds feeding a post, picking a patch or an unload takes on the spot.
@@ -713,7 +713,7 @@ export const CONFIG = Object.freeze({
     binOut: 1.2,
     // Hire and tier-up prices, Sparkle-Steaks (resource kind 1); placeholders, untuned (the econ bot does not hire).
     priceKind: 1,
-    prices: Object.freeze([150, 150, 250, 400]),
+    prices: Object.freeze([100, 125, 200, 300]),
     // Per tier T1 to T4: walk speed in m/s.
     speed: Object.freeze([2.6, 3.2, 3.8, 4.5]),
     // Per tier: seconds a job takes on the spot.
@@ -917,16 +917,16 @@ export const CONFIG = Object.freeze({
     wadersPrice: 20,
     // One more pen: Sparkle-Steaks (GDD 14 item 7); price rises per pen past the starting 4.
     penKind: 1,
-    penPrice: 240,
-    penStep: 60,
+    penPrice: 200,
+    penStep: 50,
     // Conveyor capacity (Fuel line, owner grill 2026-12-07 22:00): riders on the belt at once after the upgrade.
     beltKind: 0,
     beltPrice: 90,
     beltMax: 2,
     // One more plot (4c.2, GDD 14 item 7: Sparkle-Steaks); price rises per plot past the starting 4. Placeholders, tuned in 4c.3.
     plotKind: 1,
-    plotPrice: 120,
-    plotStep: 40,
+    plotPrice: 80,
+    plotStep: 30,
     // Seconds the Company notice card stays up after a purchase.
     noticeTime: 4,
     // Sonic earmuffs (5a.2, GDD 14 item 153): the gear row's next item once the waders are owned, Horn-Shrapnel line. Placeholder, untuned.
@@ -1129,7 +1129,7 @@ export const CONFIG = Object.freeze({
     clear: 2,
     // Price at the counter once the bog is open (resource kind 1, Sparkle-Steaks; owner 2026-12-07). Placeholder, untuned.
     priceKind: 1,
-    price: 400,
+    price: 300,
     // Racers in a race (the player and the rivals) and laps (owner: two laps, 45 to 60 s).
     field: 5,
     laps: 2,
@@ -1165,12 +1165,15 @@ export const CONFIG = Object.freeze({
     rivalLane: Object.freeze([-3, -2, -1, 0]),
     // How much a rival's speed share and lane vary from race to race, either way.
     rivalForm: 0.015,
+    // A rival more than easeGap metres ahead of the player goes at easeSpeed of its speed (1: never eases off).
+    easeGap: 3,
+    easeSpeed: 0.75,
     laneForm: 0.6,
     // Rivals and the bot aim this far ahead along the lane; a rival looks this far ahead for someone to pass.
     lookAhead: 7,
     passAhead: 3.5,
-    // First place pays this share of the Fuel and Horn-Shrapnel a harvest of the same unicorn would (rounded up); other places this much Fuel.
-    winShare: 1 / 3,
+    // Each place pays this share of the Fuel and Horn-Shrapnel a harvest of the same unicorn would (rounded up), first to last (balance 2026-12-11, GDD 14 item 379); a place with none pays this much Fuel.
+    placeShare: Object.freeze([1, 0.5, 0.25, 0, 0]),
     fee: 1,
     // Races a unicorn can run before it is worn out (at most 7: three bits of the gene).
     wearMax: 3,
@@ -1223,13 +1226,13 @@ export const CONFIG = Object.freeze({
     ride: 60,
     // Laps in a bet race.
     laps: 1,
-    // Form, favourite first: top speed as a share of the plain speed and how much it varies either way; the measured chance to win (simBets, 8,000 races); what 1 staked pays. Chance times pay is about 0.9 (owner: a house edge, so betting is a sink).
-    speeds: Object.freeze([1.024, 0.979, 0.96, 0.943, 0.924]),
+    // Form, favourite first: top speed as a share of the plain speed and how much it varies either way; the measured chance to win (simBets, 10,000 races, balance 2026-12-11); what 1 staked pays. Chance times pay is about 0.9 (owner: a house edge, so betting is a sink).
+    speeds: Object.freeze([1.025, 0.979, 0.9605, 0.941, 0.9245]),
     form: 0.02,
-    chance: Object.freeze([0.427, 0.227, 0.152, 0.125, 0.068]),
-    odds: Object.freeze([2, 4, 6, 7, 13]),
+    chance: Object.freeze([0.455, 0.221, 0.147, 0.107, 0.07]),
+    odds: Object.freeze([2, 4, 6, 8, 13]),
     // Stakes, in Rainbow Fuel or Horn-Shrapnel.
-    stakes: Object.freeze([5, 10, 20]),
+    stakes: Object.freeze([5, 20, 50]),
     // Tote board: where the panel opens, and within what distance.
     toteX: -34,
     toteZ: 42,
@@ -1302,11 +1305,11 @@ export const CONFIG = Object.freeze({
     // How often each colour is asked for, commonest first (only meadow and bog colours; tuned in 3b.3).
     weights: Object.freeze([4, 8, 10, 10, 9, 8, 6, 3, 0, 2, 0, 0]),
     // Fuel pay: base plus this per rarity step (placeholder, tuned in 3b.3).
-    fuelBase: 4,
-    fuelPerStep: 2,
+    fuelBase: 6,
+    fuelPerStep: 5,
     // Shrapnel pay: base plus this per rarity step.
-    shrapBase: 2,
-    shrapPerStep: 1,
+    shrapBase: 3,
+    shrapPerStep: 2,
     // Pay multiplier for a big type.
     bigMult: 2,
     // Seconds the Company notice card stays up after a hand-in.
@@ -1360,11 +1363,11 @@ export const CONFIG = Object.freeze({
     // Feature switch: tap and trim pens (batch 4a). Off: also set pens.modesOpen back to breed only.
     enabled: true,
     // Play seconds per drip of Rainbow Fuel, per fed unicorn in a tap pen (4a assumption, GDD 14 item 46).
-    tapTime: 120,
+    tapTime: 60,
     // Most Rainbow Fuel a tap pen's tank holds; a full tank stops the pen.
-    tapCap: 10,
+    tapCap: 20,
     // Play seconds for a horn to regrow, per fed unicorn in a trim pen (GDD 14 item 47).
-    trimTime: 180,
+    trimTime: 90,
     // Version 11 saves only: the most a 4a trim bin held; a saved bin is banked as Horn-Shrapnel on load (4b.1 removed the bin).
     oldBinCap: 6,
     // Trim tap (4b.1, owner grill 2026-12-08): seconds for the marker to sweep the bar once (same as the pop tap).
@@ -1429,6 +1432,9 @@ export const CONFIG = Object.freeze({
     steakPerStep: 2,
     // Horn-Shrapnel per harvest: base plus one per two rarity steps, rounded up.
     shrapBase: 1,
+    // Past this rarity step every step pays this much more Fuel, Steaks and Shrapnel: a trip to the deep rings is long (balance 2026-12-11, GDD 14 item 379).
+    rareFrom: 3,
+    rareMore: Object.freeze([2, 3, 1]),
     // Multiplier on every yield for a big type.
     bigMult: 2,
   }),

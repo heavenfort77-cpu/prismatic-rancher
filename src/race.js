@@ -474,7 +474,9 @@ export function racerAim(lane, out) {
 // Racer i's top speed now.
 // HOT
 function topOf(i) {
-  return TOP[i] * (BOOST[i] <= 0 ? 1 : hasTrait(GENE[i], FIZZ) ? C.boostFizz : C.boostMult);
+  // A rival well ahead of the player's racer eases off, so a beginner is in the race (2026-12-11). Bet races have no player.
+  const ease = race.mine && i > 0 && RUNLEN[i] - RUNLEN[0] > C.easeGap ? C.easeSpeed : 1;
+  return TOP[i] * ease * (BOOST[i] <= 0 ? 1 : hasTrait(GENE[i], FIZZ) ? C.boostFizz : C.boostMult);
 }
 
 // Turns racer i toward the wanted direction and moves it. Speed follows how far the stick is
@@ -557,12 +559,13 @@ function aheadOf(j) {
 // HOT
 function showResult() {
   const slot = ranch.racing;
-  if (race.place === 1) {
+  const share = C.placeShare[race.place - 1];
+  if (race.place === 1) race.wins++;
+  if (share > 0) {
     const s = CONFIG.rarity.steps[ranch.slotColor[slot]];
     const m = ranch.slotBig[slot] ? CONFIG.yield.bigMult : 1;
-    race.fuel = Math.ceil(yieldOf(FUEL, s, ranch.slotGene[slot], m) * C.winShare);
-    race.shrap = Math.ceil(yieldOf(SHRAP, s, ranch.slotGene[slot], m) * C.winShare);
-    race.wins++;
+    race.fuel = Math.ceil(yieldOf(FUEL, s, ranch.slotGene[slot], m) * share);
+    race.shrap = Math.ceil(yieldOf(SHRAP, s, ranch.slotGene[slot], m) * share);
   } else race.fuel = C.fee;
   owe(FUEL, race.fuel);
   owe(SHRAP, race.shrap);
