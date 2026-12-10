@@ -75,7 +75,12 @@ async function start(at, extra, version) {
   await waitGame(0.2);
 }
 const OWNED = { waders: 1, course: 1 };
-const atGate = (genes, slots, extra) => start(GATE, Object.assign({ shop: OWNED, ranch: { slots: slots || [3, 5], genes: genes || [0, 0] } }, extra || {}));
+// R1: the race desk is key 1 in the race office's menu.
+async function atDesk(extra) {
+  await start(GATE, extra);
+  await key(1);
+}
+const atGate = (genes, slots, extra) => atDesk(Object.assign({ shop: OWNED, ranch: { slots: slots || [3, 5], genes: genes || [0, 0] } }, extra || {}));
 // A race under way; unless bucks is set, nobody bucks (the tests that are not about it).
 async function running(genes, slots, extra, bucks) {
   await atGate(genes, slots, extra);
@@ -153,9 +158,9 @@ async function testGate() {
   check('with every unicorn worn out: No racer, both greyed', (await text('btnHarv0')) === 'No racer' && (await has('btnHarv0', 'is-off')) && (await has('btnHarv1', 'is-off')));
   await key(2);
   check('and Race does nothing', (await race()).phase === 0);
-  await start(GATE, { shop: OWNED, ranch: { intake: [3, 5] } });
+  await atDesk({ shop: OWNED, ranch: { intake: [3, 5] } });
   check('unicorns at the intake cannot race', (await text('btnHarv0')) === 'No racer');
-  await start(GATE, { shop: Object.assign({ earmuffs: 1, suit: 1, harness: 1 }, OWNED), ranch: { slots: [3] }, elder: { phase: 4, x: GATE.x + 5, z: GATE.z } });
+  await atDesk({ shop: Object.assign({ earmuffs: 1, suit: 1, harness: 1 }, OWNED), ranch: { slots: [3] }, elder: { phase: 4, x: GATE.x + 5, z: GATE.z } });
   await key(2);
   check('leading the Elder, no race starts', (await race()).phase === 0 && (await has('btnHarv1', 'is-off')));
 }
@@ -300,7 +305,11 @@ async function finish(p, genes, slots, big) {
   await until(() => window.__game.race().phase === 3, null, 20000);
   const r = await race();
   await ev(() => window.__game.autoBot('off'));
-  return { before, after: (await ranch()).res, r };
+  // R1: the pay waits at the race office; after: what is held plus what is owed.
+  const res = (await ranch()).res;
+  const o = await ev(() => window.__game.office());
+  check('the pay waits at the office, nothing banked yet', res.join() === before.join() && o.fuel === r.fuel && o.shrap === r.shrap, JSON.stringify([o.fuel, o.shrap]));
+  return { before, after: [res[0] + o.fuel, res[1], res[2] + o.shrap], r };
 }
 
 async function testFinish() {
@@ -314,7 +323,7 @@ async function testFinish() {
   const st = await state();
   check('after 4 s the player stands at the gate on foot, the race over', Math.abs(st.t - t0 - 4) < 0.6 && Math.abs(st.x - GATE.x) < 0.01 && Math.abs(st.z - GATE.z) < 0.01 && (await race()).slot === -1 && !(await race()).fieldShown, (st.t - t0).toFixed(2));
   await waitGame(1.2);
-  check('and the panel and the camera are back', (await ranch()).open >= 0 && (await text('penHead')) === 'Racecourse' && (await ev(() => window.__game.view())).scale === 1 && !(await shownEl('raceBoard')));
+  check('and the panel and the camera are back', (await ranch()).open >= 0 && (await text('penHead')) === 'Race office' && (await ev(() => window.__game.view())).scale === 1 && !(await shownEl('raceBoard')));
   // Gold (step 11) and big: a harvest gives 26 Fuel and 14 Shrapnel; a third rounded up 9 and 5.
   const g = await finish(1, [0], [11], true);
   check('first on a big gold one: 9 Fuel and 5 Shrapnel', g.after[0] - g.before[0] === 9 && g.after[2] - g.before[2] === 5, JSON.stringify([g.before, g.after]));
@@ -322,7 +331,7 @@ async function testFinish() {
   check('third: 1 Fuel and nothing else, whatever the colour', c.r.place === 3 && c.after[0] - c.before[0] === 1 && c.after[1] === c.before[1] && c.after[2] === c.before[2] && c.r.wins === 0, JSON.stringify([c.r.place, c.before, c.after]));
   await waitGame(0.2);
   const s = await saved();
-  check('the pay is saved', s.ranch.res[0] === c.after[0], JSON.stringify(s.ranch.res));
+  check('the pay is saved', s.ranch.res[0] + s.office.fuel === c.after[0] && s.office.fuel === 1, JSON.stringify([s.ranch.res, s.office]));
 }
 
 async function testLate() {
@@ -346,7 +355,7 @@ async function testWear() {
   await waitGame(0.2);
   const rr = await ranch();
   check('a reload in the race ends it: no race, the unicorn home, the wear kept', (await race()).phase === 0 && rr.slots[0] === 3 && rr.genes[0] === 3 * WEAR1 + 5 && (await race()).slot === -1);
-  await start(GATE, { shop: OWNED, ranch: { slots: [3], genes: [3 * WEAR1 + 5] } });
+  await atDesk({ shop: OWNED, ranch: { slots: [3], genes: [3 * WEAR1 + 5] } });
   check('worn out: it cannot race', (await text('btnHarv0')) === 'No racer');
   const f = await ev((g) => window.__game.rollFoals(200, 3, 0, g, 5, 0, g), 3 * WEAR1 + 5);
   check('its foals carry no wear', f.gene.every((g) => g >> 13 === 0), String(f.gene.length));

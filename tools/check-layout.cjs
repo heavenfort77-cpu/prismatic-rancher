@@ -21,7 +21,9 @@ const PANELS = [
   // 6a.1: with the bog open the counter has five rows (the racecourse on sale).
   ['counter', { x: 3.5, z: 6.6, shop: { waders: 1 } }],
   // 6a.1: the racecourse gate with a racer that carries traits.
-  ['race gate', { x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { slots: [3, 5], genes: [0x7, 0] } }],
+  ['race gate', { x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { slots: [3, 5], genes: [0x7, 0] } }, 'penPanel', 1],
+  // R1: the race office's menu with the clerk's longest line (both kinds owed).
+  ['race office', { x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { slots: [3, 5] }, office: { fuel: 260, shrap: 260 } }],
   ['board', { x: -7.5, z: 6.6 }],
   // 4c.1: plot 1 with the longest crop name, ripe (bar full).
   ['plot', { x: -9.5, z: 1.0, crops: { store: [6, 0, 0, 0, 0, 12], found: [1, 0, 0, 0, 0, 1], plot: [5], plotT: [300] } }],
@@ -40,7 +42,7 @@ const PANELS = [
   // 4g.3: the orc hut, bog open, hired, four rows.
   ['orc hut', { x: 27.5, z: 7.6, shop: { waders: 1 }, orc: { hired: 1, on: [1, 0, 1] }, ranch: { res: [0, 0, 400] } }],
   // 6b: the tote board while bets are open.
-  ['tote board', { x: -34, z: 42, shop: { waders: 1, course: 1 }, ranch: { res: [50, 0, 50] }, meet: { phase: 1, t: 0.05 } }],
+  ['tote board', { x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { res: [50, 0, 50] }, meet: { phase: 1, t: 0.05 } }, 'penPanel', 2],
   // 5d: the trait book, some entries kept and popped, medals lit (its own panel).
   ['trait book', { x: -11.5, z: 7.0, book: { kept: 0xfffff, popped: 0x1f, medals: 8 } }, 'bookPanel'],
 ];
@@ -57,13 +59,18 @@ function check(name, ok, detail) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
     await page.goto('file://' + file + '?test&tier=medium&nounicorns');
     await page.waitForFunction(() => window.__game && window.__game.scene() === 'title', null, { timeout: 30000 });
-    for (const [name, save, panelId] of PANELS) {
+    for (const [name, save, panelId, pick] of PANELS) {
       await page.evaluate((s) => {
         localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v: 10 }, s)));
         window.__game.continueRun();
       }, save);
       await page.waitForFunction(() => window.__game.ranch().open >= 0, null, { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(300);
+      // R1: a desk of the race office, from its menu.
+      if (pick) {
+        await page.keyboard.press('Digit' + pick);
+        await page.waitForTimeout(300);
+      }
       const r = await page.evaluate(([others, panelId]) => {
         const box = (id) => {
           const e = document.getElementById(id);
@@ -105,6 +112,8 @@ function check(name, ok, detail) {
     await page.waitForFunction(() => window.__game.ranch().open >= 0, null, { timeout: 10000 }).catch(() => {});
     await page.evaluate(() => window.__game.setMeet(4, 1e6));
     await page.waitForTimeout(150);
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(300);
     await page.keyboard.press('Digit2');
     await page.waitForFunction(() => window.__game.race().phase === 1, null, { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(200);

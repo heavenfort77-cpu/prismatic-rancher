@@ -62,15 +62,20 @@ async function start(at, extra, version) {
   await waitGame(0.2);
 }
 const OWNED = { waders: 1, course: 1 };
-const atGate = (genes, slots, extra) => start(GATE, Object.assign({ shop: OWNED, ranch: { slots: slots || [3, 5], genes: genes || [0, 0] } }, extra || {}));
+// R1: both desks open from the race office's menu: key 1 the race desk, key 2 the tote board.
+async function atDesk(k, extra) {
+  await start(GATE, extra);
+  await key(k);
+}
+const atGate = (genes, slots, extra) => atDesk(1, Object.assign({ shop: OWNED, ranch: { slots: slots || [3, 5], genes: genes || [0, 0] } }, extra || {}));
 
-const TOTE = { x: -34, z: 42 };
 const FAR = { x: 0, z: -30 };
 const ODDS = [2, 4, 6, 7, 13];
 const meet = () => ev(() => window.__game.meet());
 const setMeet = (p, t) => ev(([p, t]) => window.__game.setMeet(p, t), [p, t]);
 const fast = (n) => ev((n) => window.__game.fast(n), n);
-const atTote = (res, extra) => start(TOTE, Object.assign({ shop: OWNED, ranch: { res: res || [100, 50, 100] } }, extra || {}));
+const office = () => ev(() => window.__game.office());
+const atTote = (res, extra) => atDesk(2, Object.assign({ shop: OWNED, ranch: { res: res || [100, 50, 100] } }, extra || {}));
 const phaseIs = (p, cap) => until((p) => window.__game.meet().phase === p, p, cap || 60000);
 
 async function testClock() {
@@ -146,6 +151,7 @@ async function testRideWindow() {
   await until(() => window.__game.race().phase === 0, null, 30000);
   await ev(() => window.__game.autoBot('off'));
   await waitGame(0.3);
+  await key(1);
   check('afterwards the clock goes on and the ride is used up', (await meet()).t < t && (await meet()).rode && (await has('btnHarv1', 'is-off')));
   await setMeet(4, 20);
   await waitGame(0.1);
@@ -153,7 +159,7 @@ async function testRideWindow() {
 }
 
 async function testTote() {
-  await start(TOTE, { shop: { waders: 1 } });
+  await start(GATE, { shop: { waders: 1 } });
   check('no course: no tote board', (await ranch()).open === -1);
   await atTote();
   await setMeet(0, 100);
@@ -232,18 +238,18 @@ async function bet(kind, w) {
   await ev((w) => window.__game.placeRacer(w, 248, 0), w);
   await until(() => window.__game.race().phase === 3, null, 10000);
   await waitGame(0.2);
-  return { after, odds, staked: m.staked, color: m.colors[w], res: (await ranch()).res, note: await text('notice'), noteUp: await shownEl('notice'), m: await meet() };
+  return { after, odds, staked: m.staked, color: m.colors[w], res: (await ranch()).res, owed: await office(), note: await text('notice'), noteUp: await shownEl('notice'), m: await meet() };
 }
 
 async function testSettle() {
   const f = await bet(0, 1);
-  check('a winning Fuel bet pays the stake times the odds, and nothing else', f.staked === 10 && f.after[0] === 90 && f.res[0] === 90 + 10 * f.odds && f.res[1] === 50 && f.res[2] === 100, JSON.stringify([f.odds, f.res]));
+  check('a winning Fuel bet pays the stake times the odds at the office, and nothing else', f.staked === 10 && f.after[0] === 90 && f.res[0] === 90 && f.owed.fuel === 10 * f.odds && f.owed.shrap === 0 && f.res[1] === 50 && f.res[2] === 100, JSON.stringify([f.odds, f.res, f.owed.fuel]));
   check('with a Company card', f.noteUp && /A winner/.test(f.note), f.note);
   check('the winner is posted on the board', f.m.won0 === f.color);
   const g = await bet(2, 1);
-  check('a Horn-Shrapnel bet pays Horn-Shrapnel', g.after[2] === 90 && g.res[2] === 90 + 10 * g.odds && g.res[0] === 100 && g.res[1] === 50, JSON.stringify([g.odds, g.res]));
+  check('a Horn-Shrapnel bet pays Horn-Shrapnel', g.after[2] === 90 && g.res[2] === 90 && g.owed.shrap === 10 * g.odds && g.owed.fuel === 0 && g.res[0] === 100 && g.res[1] === 50, JSON.stringify([g.odds, g.res]));
   const l = await bet(0, 3);
-  check('a losing bet pays nothing', l.res[0] === 90 && l.res[1] === 50 && l.res[2] === 100 && l.m.bet === -1, JSON.stringify(l.res));
+  check('a losing bet pays nothing', l.res[0] === 90 && l.res[1] === 50 && l.res[2] === 100 && l.owed.fuel === 0 && l.owed.shrap === 0 && l.m.bet === -1, JSON.stringify(l.res));
   check('with its own card', l.noteUp && /So close/.test(l.note), l.note);
   await waitGame(0.2);
   check('the result is saved', (await saved()).meet.bet === null && (await saved()).meet.won0 === l.color);
@@ -272,7 +278,7 @@ async function testSave() {
     for (let k = 0; k < 120; k++) {
       localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v, x: 0, z: -30, shop: { waders: 1, course: 1 }, ranch: { res: [0, 0, 0] }, meet: { phase: 3, t: 0, bet: { grade: 0, amount: 10, kind: 0 } } }));
       window.__game.continueRun();
-      out.push(window.__game.ranch().res[0]);
+      out.push(window.__game.office().fuel);
     }
     return out;
   }, SAVE_V);
@@ -287,7 +293,8 @@ async function testSave() {
       for (let k = 0; k < 25; k++) {
         localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v, x: 0, z: -30, shop: { waders: 1, course: 1 }, ranch: { res: [0, 0, 0] }, meet: { phase: 3, t: 0, bet: b } }));
         window.__game.continueRun();
-        if (window.__game.ranch().res.some((n) => n !== 0)) out.push(b);
+        const o = window.__game.office();
+        if (window.__game.ranch().res.some((n) => n !== 0) || o.fuel !== 0 || o.shrap !== 0) out.push(b);
       }
     }
     return out;

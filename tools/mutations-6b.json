@@ -268,5 +268,95 @@
   "args": [
    "testPing"
   ]
+ },
+ {
+  "name": "office-not-solid",
+  "file": "yard.js",
+  "from": "if (O.enabled && shop.course === 1) pushOutOfBox",
+  "to": "if (false) pushOutOfBox",
+  "check": "check-office.cjs",
+  "args": [
+   "testBuilding"
+  ]
+ },
+ {
+  "name": "office-pays-twice",
+  "file": "office.js",
+  "from": "  office.fuel = office.shrap = 0;\n  office.owedText",
+  "to": "  office.owedText",
+  "check": "check-office.cjs",
+  "args": [
+   "testCollect"
+  ]
+ },
+ {
+  "name": "office-shrap-lost",
+  "file": "office.js",
+  "from": "  bankResource(SHRAP, office.shrap);\n",
+  "to": "",
+  "check": "check-office.cjs",
+  "args": [
+   "testCollect"
+  ]
+ },
+ {
+  "name": "office-debt-not-saved",
+  "file": "office.js",
+  "from": "  office.dirty = true;\n  office.version++;\n}\n\n// True while",
+  "to": "  office.version++;\n}\n\n// True while",
+  "check": "check-office.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "office-bet-banked-at-once",
+  "file": "meet.js",
+  "from": "  owe(kind, n);",
+  "to": "  ranch.res[kind] += n;",
+  "check": "check-office.cjs",
+  "args": [
+   "testPayout"
+  ]
+ },
+ {
+  "name": "office-no-way-back",
+  "file": "main.js",
+  "from": "else if (OFFICE_ON && pick === 4) closeOffice();",
+  "to": "else if (false) closeOffice();",
+  "check": "check-office.cjs",
+  "args": [
+   "testMenu"
+  ]
+ },
+ {
+  "name": "office-stays-open",
+  "file": "main.js",
+  "from": "  else closeOffice();\n",
+  "to": "",
+  "check": "check-office.cjs",
+  "args": [
+   "testMenu"
+  ]
+ },
+ {
+  "name": "office-clock-stuck",
+  "file": "officehud.js",
+  "from": "secs === shown.secs && ",
+  "to": "",
+  "check": "check-office.cjs",
+  "args": [
+   "testLines"
+  ]
+ },
+ {
+  "name": "office-no-racer-unsaid",
+  "file": "officehud.js",
+  "from": "  return fit ? OPEN : OPEN_NO_RACER;",
+  "to": "  return OPEN;",
+  "check": "check-office.cjs",
+  "args": [
+   "testLines"
+  ]
  }
 ]

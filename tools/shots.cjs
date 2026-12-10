@@ -38,6 +38,8 @@ const [file, dir, w, h, dpr] = [path.resolve(process.argv[2]), process.argv[3], 
   await start([-40, 42], full, 0.5);
   await page.evaluate(() => window.__game.setMeet(4, 1e6));
   await page.waitForTimeout(400);
+  await page.keyboard.press('Digit1');
+  await page.waitForTimeout(400);
   await page.keyboard.press('Digit2');
   await page.waitForTimeout(6500);
   await shot('race');

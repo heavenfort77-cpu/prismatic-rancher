@@ -52,6 +52,8 @@ async function testScenes() {
   check('betting at the gate plays raceday', await plays('raceday'));
   await ev(() => window.__game.setMeet(4, 1e6));
   await page.waitForTimeout(400);
+  await page.keyboard.press('Digit1');
+  await page.waitForTimeout(400);
   await page.keyboard.press('Digit2');
   check('a ride plays race', await plays('race'));
   await go(60, -60);
