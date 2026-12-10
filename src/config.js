@@ -46,6 +46,50 @@ export const CONFIG = Object.freeze({
     far: 45,
   }),
 
+  // The owner's music (M1, owner 2026-12-10): MP3 files in dist/music.
+  music: Object.freeze({
+    // Feature switch. Off: no player is made and no file is fetched.
+    enabled: true,
+    // Where the files sit beside the page, and their names.
+    path: 'music/',
+    tracks: Object.freeze(['meadow', 'bog', 'caverns', 'volcano', 'ranch', 'chase', 'harvester', 'raceday', 'race', 'elder']),
+    // Stand-ins until these have a track of their own: the title and the ending credits.
+    title: 'ranch',
+    ending: 'caverns',
+    // Tracks that begin again each time; the others go on from where they stopped.
+    fresh: Object.freeze(['race', 'elder']),
+    // Loudness, and the share of it while paused.
+    volume: 0.6,
+    pausedShare: 0.35,
+    // Seconds a change of track takes to fade, and a track's end overlaps its start.
+    fade: 2,
+    loopFade: 1.5,
+    // Seconds a new scene must last before its track starts.
+    settle: 1,
+    // The chase: a running or netted unicorn this near (metres), and seconds it plays on after the last.
+    chaseRange: 18,
+    chaseHold: 6,
+    // Metres from a wild Elder, and from the racecourse gate during a meet, at which their tracks play.
+    elderRange: 30,
+    courseRange: 30,
+  }),
+
+  // The walk (W1): four drawn steps, shown by the ground covered.
+  walk: Object.freeze({
+    // Metres a step covers: unicorns, the rancher and workers, the Elder.
+    unicornStride: 0.21,
+    footStride: 0.15,
+    elderStride: 0.5,
+    // Most steps a second: at a run, and for the Elder's slow bob.
+    rate: 12,
+    elderRate: 4,
+    // Slower than this (metres a second) for this many seconds is standing.
+    slowest: 0.12,
+    rest: 0.1,
+    // A jump farther than this in one drawn frame is not walking, metres.
+    jump: 2,
+  }),
+
   sprites: Object.freeze({
     // Art pixels to one world unit (art pass, G1): the rancher stands about 2 units tall, the Elder about 7.
     pixels: 24,
@@ -1718,6 +1762,10 @@ export const CONFIG = Object.freeze({
     throwLabel: 'Throw bait',
     // Drop bait button label for screen readers.
     dropLabel: 'Drop bait',
+    // Music toggle, on.
+    musicOn: 'Music: on',
+    // Music toggle, off.
+    musicOff: 'Music: off',
     // Settings toggle for the reverse gas effect, on.
     reverseOn: 'Reverse gas: on',
     // Settings toggle for the reverse gas effect, off.
@@ -1937,7 +1985,7 @@ export const CONFIG = Object.freeze({
     // Close button on the credits panel.
     close: 'Close',
     // Credits lines (standing rule 1); the CREDITS.md file holds the same entries.
-    creditsBody: 'Game: heavenfort77. Built with three.js r170 (MIT licence, Copyright 2010-2024 three.js authors, threejs.org).',
+    creditsBody: 'Game and music: heavenfort77. Built with three.js r170 (MIT licence, Copyright 2010-2024 three.js authors, threejs.org).',
   }),
 });
 

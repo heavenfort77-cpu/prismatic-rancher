@@ -7,7 +7,7 @@ const IDS = ['ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar'
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
   'btnSwap', 'netCount', 'clampCount', 'throwCount', 'dropCount', 'corkCount', 'wNet', 'wTie', 'wFeed', 'wPick', 'wPop', 'wBoost', 'wHook',
   'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
-  'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'baitIcon', 'btnCork', 'btnLeaf', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause',
+  'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'baitIcon', 'btnCork', 'btnLeaf', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause', 'btnMusTitle', 'btnMusPause',
   'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'penModes', 'feedCount', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
   'penSwatch0', 'penSwatch1', 'penSwatch2', 'penPay0', 'penPay1', 'penPay2', 'penRow2', 'penTraits0', 'penTraits1', 'penGen0', 'penGen1', 'penBreed', 'penBar', 'penBarFill', 'penFade', 'btnHarv0', 'btnHarv1', 'btnHarv2', 'penRow3', 'penSwatch3', 'penCharge', 'btnHarv3', 'notice', 'minimap', 'bookPanel', 'bookHead', 'bookCount', 'bookMedals', 'bookColors', 'bookMarks', 'bookTell', 'guide', 'guideName', 'guideLine', 'btnSkipGuide',
   'penRow4', 'penSwatch4', 'btnHarv4', 'raceBoard', 'raceLamps', 'raceLamp0', 'raceLamp1', 'raceLamp2', 'raceRun', 'racePlace', 'raceLap', 'racePay', 'raceFuel', 'raceShrap', 'raceBoost', 'raceBoostFill'];
@@ -68,10 +68,34 @@ export function setText(el, s) {
   el.textContent = s;
 }
 
+// The same for markup built at boot (the trait icons).
+// HOT
+export function setHtml(el, s) {
+  if (shown.get(el) === s) return;
+  shown.set(el, s);
+  // HOT-OK: write happens only after the change check above.
+  el.innerHTML = s;
+}
+
+// The icons of a trait set (bits 0 to 6), each with its old one-letter mark inside as its text (boot only).
+export function traitHtml(bits) {
+  let s = '';
+  const glyphs = t('traitGlyphs');
+  for (let k = 0; k < glyphs.length; k++) if ((bits >> k) & 1) s += '<i class="trait" style="background-image:var(--i-trait' + k + ')">' + glyphs[k] + '</i>';
+  return s;
+}
+
 // The reverse gas setting has a toggle on the title and in the pause menu.
 export function setReverseButtons(on) {
   for (const b of [dom.btnRevTitle, dom.btnRevPause]) {
     setText(b, t(on ? 'reverseOn' : 'reverseOff'));
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+export function setMusicButtons(on) {
+  for (const b of [dom.btnMusTitle, dom.btnMusPause]) {
+    setText(b, t(on ? 'musicOn' : 'musicOff'));
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 }

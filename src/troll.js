@@ -18,6 +18,7 @@ import { postPhase, RATTLE, HUNGRY } from './feed.js';
 import { crops, ripe, plotX, plotPick } from './crops.js';
 import { cleanGene } from './genes.js';
 import { markEvent } from './perf.js';
+import { makeGait, gaitStep } from './gait.js';
 
 const T = CONFIG.troll;
 const C = CONFIG.crops;
@@ -55,6 +56,7 @@ const wpZ = new Float64Array(3);
 let wpN = 0;
 let wpI = 0;
 let mesh = null;
+const gait = makeGait(1);
 let sceneRef = null;
 let drawnX = NaN;
 let drawnZ = NaN;
@@ -378,13 +380,16 @@ export function drawTroll(alpha) {
   if (!mesh || !troll.hired) return;
   const x = troll.px + (troll.x - troll.px) * alpha;
   const z = troll.pz + (troll.z - troll.pz) * alpha;
-  if (x === drawnX && z === drawnZ) return;
+  const step = gaitStep(gait, 0, x, z, CONFIG.walk.footStride, CONFIG.walk.rate);
+  if (x === drawnX && z === drawnZ && mesh.matrixWorld.elements[3] === step) return;
   faceWay(mesh, x - drawnX, z - drawnZ);
   drawnX = x;
   drawnZ = z;
   mesh.position.set(x, 0, z);
   mesh.updateMatrix();
-  mesh.updateMatrixWorld();
+  // Forced: with its place unchanged a stop still has to stand.
+  mesh.updateMatrixWorld(true);
+  mesh.matrixWorld.elements[3] = step;
 }
 
 // True once when a hire, a switch or a job wants a save; clears the flag.

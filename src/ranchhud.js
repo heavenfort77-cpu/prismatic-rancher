@@ -24,7 +24,7 @@ import { hunt } from './hunt.js';
 import { rodeo } from './rodeo.js';
 import { posts, POST_COUNT, postX, postZ } from './posts.js';
 import { feed, postPhase, FED, treatFor, canGive } from './feed.js';
-import { show, setText } from './ui.js';
+import { show, setText, setHtml, traitHtml } from './ui.js';
 import { breed, breeding } from './breed.js';
 import { fadeOdds, traitsOf, genOf, isBred, wearOf, TRAITS } from './genes.js';
 import { sustain, producing, capOf, timeOf, grownIn, allGrown, TAP as TAP_MODE, TRIM } from './sustain.js';
@@ -138,9 +138,7 @@ function makeBreedHud(dom) {
   const glyphs = t('traitGlyphs');
   if (glyphs.length !== TRAITS) throw new Error('traitGlyphs needs one mark per trait');
   for (let m = 0; m < 1 << TRAITS; m++) {
-    let s = '';
-    for (let k = 0; k < TRAITS; k++) if ((m >> k) & 1) s += glyphs[k];
-    TRAIT_TEXT.push(s);
+    TRAIT_TEXT.push(traitHtml(m));
   }
   for (let g = 0; g < 32; g++) GEN_TEXT.push(String(g));
   for (let p = 0; p <= 100; p++) FADE_TEXT.push(t('fadeMark') + ' ' + p + '%');
@@ -644,7 +642,7 @@ function drawTrimSweep() {
 function drawGene(k, c, g) {
   const tr = traitsOf(g);
   show(el.traits[k], c >= 0 && tr > 0);
-  setText(el.traits[k], c >= 0 ? TRAIT_TEXT[tr] : '');
+  setHtml(el.traits[k], c >= 0 ? TRAIT_TEXT[tr] : '');
   show(el.gens[k], c >= 0 && genOf(g) > 0);
   setText(el.gens[k], GEN_TEXT[genOf(g)]);
   el.swatches[k].classList.toggle('is-bred', c >= 0 && isBred(g));

@@ -12,6 +12,7 @@ import { penX, setPenCount, penAtGate, atIntake } from './yard.js';
 import { plotAt } from './crops.js';
 import { postIndexAt } from './posts.js';
 import { cleanGene } from './genes.js';
+import { dress } from './gait.js';
 
 const P = CONFIG.pens;
 const I = CONFIG.intake;
@@ -257,7 +258,7 @@ export function takeRanchDirty() {
 // Pen unicorns, redrawn only when the pens change. held: colour of the foal each pen holds
 // (3c breed.holdColor; -1 none), passed in by main so ranch.js does not import breed.js.
 // HOT
-export function drawRanch(held) {
+export function drawRanch(held, heldGene) {
   if (drawnVersion === ranch.version) return;
   drawnVersion = ranch.version;
   for (let i = 0; i < ALL; i++) {
@@ -270,14 +271,14 @@ export function drawRanch(held) {
       tmpP.set(I.x, 0, I.z + INTAKE_DZ[i - MAXS]);
       tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s));
     } else slotMatrix(i, 0, tmpM);
-    bodies.setMatrixAt(i, tmpM);
+    bodies.setMatrixAt(i, dress(tmpM, 0, ranch.slotGene[i]));
     if (on) bodies.setColorAt(i, rarityColors[ranch.slotColor[i]]);
   }
   // A foal its pen holds (no free slot, 3c): a small box in the middle of the pen.
   for (let p = 0; p < P.max; p++) {
     const c = held[p];
     const s = c >= 0 && p < ranch.pens ? CONFIG.breed.heldScale : 0;
-    bodies.setMatrixAt(ALL + p, tmpM.compose(tmpP.set(penX(p), 0, P.z), tmpQ.identity(), tmpS.set(s, s, s)));
+    bodies.setMatrixAt(ALL + p, dress(tmpM.compose(tmpP.set(penX(p), 0, P.z), tmpQ.identity(), tmpS.set(s, s, s)), 0, heldGene[p]));
     if (s > 0) bodies.setColorAt(ALL + p, rarityColors[c]);
   }
   bodies.instanceMatrix.needsUpdate = true;
@@ -299,7 +300,7 @@ export function slotMatrix(i, y, out) {
 // Lifts pen slot i's body by y (the trim hop, 4b.1); one instance write.
 // HOT
 export function liftSlot(i, y) {
-  bodies.setMatrixAt(i, slotMatrix(i, y, tmpM));
+  bodies.setMatrixAt(i, dress(slotMatrix(i, y, tmpM), 0, ranch.slotGene[i]));
   bodies.instanceMatrix.needsUpdate = true;
 }
 

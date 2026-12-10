@@ -7,7 +7,7 @@ import { CONFIG, t } from './config.js';
 import { book, ENTRIES, TRAIT0, ELDER, MEDALS, keptCount } from './book.js';
 import { ranch, BOOK } from './ranch.js';
 import { TRAITS } from './genes.js';
-import { show, setText } from './ui.js';
+import { show, setText, setHtml, traitHtml } from './ui.js';
 
 const COLORS = CONFIG.rarity.colors.length;
 const cells = [];
@@ -22,7 +22,6 @@ const shown = { version: -1, open: false, tell: false };
 
 export function makeBookHud(dom) {
   if (!CONFIG.book.enabled) return;
-  const glyphs = t('traitGlyphs');
   const medalGlyphs = t('medalGlyphs');
   const medalNames = t('medalNames').split('|');
   if (medalGlyphs.length !== MEDALS || medalNames.length !== MEDALS) throw new Error('medalGlyphs and medalNames need one per medal');
@@ -32,9 +31,7 @@ export function makeBookHud(dom) {
   dom.bookTell.setAttribute('aria-label', t('bookTell'));
   for (let n = 0; n <= ENTRIES; n++) COUNT_TEXT.push(n + '/' + ENTRIES);
   for (let e = 0; e <= 1; e++) for (let m = 0; m < 1 << TRAITS; m++) {
-    let s = '';
-    for (let k = 0; k < TRAITS; k++) if ((m >> k) & 1) s += glyphs[k];
-    TELL_TEXT.push(e ? s + t('elderGlyph') : s);
+    TELL_TEXT.push(traitHtml(m) + (e ? t('elderGlyph') : ''));
   }
   for (let k = 0; k < MEDALS; k++) {
     const m = document.createElement('span');
@@ -54,7 +51,7 @@ export function makeBookHud(dom) {
       c.textContent = String(CONFIG.rarity.steps[k]);
       dom.bookColors.appendChild(c);
     } else if (k < ELDER) {
-      c.textContent = glyphs[k - TRAIT0];
+      c.innerHTML = traitHtml(1 << (k - TRAIT0));
       dom.bookMarks.appendChild(c);
     } else {
       c.style.setProperty('--c', ELDER_FILL);
@@ -90,5 +87,5 @@ function drawTell() {
   show(el.tell, on);
   if (!on) return;
   el.tell.style.setProperty('--c', book.tellColor >= 0 ? CONFIG.rarity.colors[book.tellColor] : book.tellElder ? ELDER_FILL : 'transparent');
-  setText(el.tell, TELL_TEXT[book.tellTraits + (book.tellElder << TRAITS)]);
+  setHtml(el.tell, TELL_TEXT[book.tellTraits + (book.tellElder << TRAITS)]);
 }

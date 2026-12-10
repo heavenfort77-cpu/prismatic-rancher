@@ -17,6 +17,7 @@ import { useCorn } from './treats.js';
 import { hasTrait, cleanGene, FIZZ, PUFF, SPIKE, GLOW } from './genes.js';
 import { rodeo } from './rodeo.js';
 import { startEnding } from './ending.js';
+import { dress } from './gait.js';
 
 const H = CONFIG.harvester;
 const D = CONFIG.debris;
@@ -465,7 +466,7 @@ function drawRider(alpha) {
   const base = harv.elder ? HN.riderScale : harv.big ? CONFIG.unicorn.bigScale : 1;
   const s = harv.phase === POP ? base * Math.max(0, 1 - harv.popT / H.popDelay) : base;
   const y = H.conveyorY0 + (H.conveyorY1 - H.conveyorY0) * (a / LEN);
-  rider.setMatrixAt(0, tmpM.compose(tmpP.set(H.conveyorX + a, y, H.z), FACE_EAST, tmpS.set(s, s, s)));
+  rider.setMatrixAt(0, dress(tmpM.compose(tmpP.set(H.conveyorX + a, y, H.z), FACE_EAST, tmpS.set(s, s, s)), 0, harv.elder ? 0 : harv.gene));
   rider.instanceMatrix.needsUpdate = true;
 }
 
@@ -475,7 +476,7 @@ function drawQueue() {
   drawnQ = harv.qVersion;
   for (let i = 0; i < harv.queued; i++) {
     const s = harv.qBig[i] ? CONFIG.unicorn.bigScale : 1;
-    rider.setMatrixAt(1 + i, tmpM.compose(tmpP.set(H.conveyorX - 1.2 * (i + 1), H.conveyorY0, H.z), FACE_EAST, tmpS.set(s, s, s)));
+    rider.setMatrixAt(1 + i, dress(tmpM.compose(tmpP.set(H.conveyorX - 1.2 * (i + 1), H.conveyorY0, H.z), FACE_EAST, tmpS.set(s, s, s)), 0, harv.qGene[i]));
     rider.setColorAt(1 + i, rarityColors[harv.qColor[i]]);
   }
   rider.instanceColor.needsUpdate = true;

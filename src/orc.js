@@ -19,6 +19,7 @@ import { crops, nearestFoundPatch, pickPatch, patchX, patchZ } from './crops.js'
 import { pool, FREE, TANGLED, grabUnicorn } from './unicorns.js';
 import { cleanGene } from './genes.js';
 import { markEvent } from './perf.js';
+import { makeGait, gaitStep } from './gait.js';
 
 const O = CONFIG.orc;
 const F = CONFIG.feed;
@@ -59,6 +60,7 @@ const wpZ = new Float64Array(3);
 let wpN = 0;
 let wpI = 0;
 let mesh = null;
+const gait = makeGait(1);
 let sceneRef = null;
 let drawnX = NaN;
 let drawnZ = NaN;
@@ -400,13 +402,16 @@ export function drawOrc(alpha) {
   if (!mesh || !orc.hired) return;
   const x = orc.px + (orc.x - orc.px) * alpha;
   const z = orc.pz + (orc.z - orc.pz) * alpha;
-  if (x === drawnX && z === drawnZ) return;
+  const step = gaitStep(gait, 0, x, z, CONFIG.walk.footStride, CONFIG.walk.rate);
+  if (x === drawnX && z === drawnZ && mesh.matrixWorld.elements[3] === step) return;
   faceWay(mesh, x - drawnX, z - drawnZ);
   drawnX = x;
   drawnZ = z;
   mesh.position.set(x, 0, z);
   mesh.updateMatrix();
-  mesh.updateMatrixWorld();
+  // Forced: with its place unchanged a stop still has to stand.
+  mesh.updateMatrixWorld(true);
+  mesh.matrixWorld.elements[3] = step;
 }
 
 // True once when a hire, a switch or a job wants a save; clears the flag.

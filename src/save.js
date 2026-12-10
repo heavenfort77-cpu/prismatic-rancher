@@ -7,7 +7,7 @@ import { markEvent } from './perf.js';
 const SV = CONFIG.save;
 
 // Settings live apart from the save, so New game keeps them.
-export const settings = { reverse: true };
+export const settings = { reverse: true, music: true };
 
 // Returns the saved state, or null when there is none or it cannot be read.
 // Version 1 saves (Batch 1: position only), version 2 saves (Batch 2a: no pips
@@ -60,6 +60,7 @@ export function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(SV.settingsKey) || 'null');
     if (s && typeof s.reverse === 'boolean') settings.reverse = s.reverse;
+    if (s && typeof s.music === 'boolean') settings.music = s.music;
   } catch (e) {
     // Storage blocked or unreadable: defaults stay.
   }

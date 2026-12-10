@@ -6,9 +6,16 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ATLAS_PNG, ATLAS2_PNG, ATLAS_SIZE, FRAMES } from './atlas.js';
+import { ATLAS_PNG, ATLAS2_PNG, ATLAS_SIZE, FRAMES as STANDING } from './atlas.js';
+import { WALK_FRAMES, WALK_SHEETS } from './atlas_walk.js';
 
 const S = CONFIG.sprites;
+const FRAMES = Object.freeze({ ...STANDING, ...WALK_FRAMES });
+// The sprite sheets in the order the shader numbers them.
+const SHEETS = [ATLAS_PNG, ATLAS2_PNG, ...WALK_SHEETS];
+const TRAITS = 7;
+// The sprites with drawn steps, in the order the shader numbers them.
+const WALKS = ['unicorn', 'big', 'rancher', 'goblin1', 'goblin2', 'goblin3', 'goblin4', 'troll', 'orc'];
 // Card kinds: 0 the unicorn's felt takes the instance colour, 1 the whole sprite is tinted by it,
 // 2 the instance colour's red is the row of eight directions, 3 the grown horn, 4 drawn as it is,
 // 5 the instance colour's red is the cell, 6 a candy-rope ring on the ground, 7 the felt rule lying
@@ -29,6 +36,8 @@ let failed = null;
 const uniforms = {
   map: { value: null },
   map2: { value: null },
+  map3: { value: null },
+  map4: { value: null },
   // Half the drawing buffer, in pixels: corners land on whole pixels.
   halfView: { value: new THREE.Vector2(1, 1) },
 };
@@ -38,12 +47,15 @@ export const spriteUniforms = uniforms;
 // True once the sheet is decoded; throws when it cannot be.
 export function spritesReady() {
   if (failed) throw failed;
-  return ready === 2;
+  return ready === SHEETS.length;
 }
 
 export function loadSprites() {
-  uniforms.map.value = loadSheet(ATLAS_PNG);
-  uniforms.map2.value = loadSheet(ATLAS2_PNG);
+  const tex = SHEETS.map(loadSheet);
+  uniforms.map.value = tex[0];
+  uniforms.map2.value = tex[1];
+  uniforms.map3.value = tex[2];
+  uniforms.map4.value = tex[3] || tex[2];
 }
 
 function loadSheet(png) {
@@ -75,7 +87,7 @@ export function iconUrl(name, k = 0) {
   c.width = f.w;
   c.height = f.h;
   const x = f.x + (k % f.ncol) * f.w;
-  c.getContext('2d').drawImage(sheets[x >= ATLAS_SIZE ? 1 : 0], x % ATLAS_SIZE, f.y + Math.floor(k / f.ncol) * f.h, f.w, f.h, 0, 0, f.w, f.h);
+  c.getContext('2d').drawImage(sheets[Math.floor(x / ATLAS_SIZE)], x % ATLAS_SIZE, f.y + Math.floor(k / f.ncol) * f.h, f.w, f.h, 0, 0, f.w, f.h);
   return 'url(' + c.toDataURL() + ')';
 }
 
@@ -86,16 +98,21 @@ export function faceWay(mesh, dx, dz) {
 }
 
 // A card for one sprite: the shadow quad, then the sprite quad. big: the same sprite drawn larger,
-// used past S.bigFrom times size. unit: the size its matrix carries that means life size.
-export function spriteGeometry(name, kind, { big = '', unit = 1, shadow = [0.6, 0.22], lift = 0, at = [0, 0, 0] } = {}) {
+// used past S.bigFrom times size. unit: the size its matrix carries that means life size. walk: it
+// has drawn steps (name + 'Walk', big + 'Walk'). marks: three more quads, the first three trait
+// marks its matrix carries (gait.js dress).
+export function spriteGeometry(name, kind, { big = '', unit = 1, shadow = [0.6, 0.22], lift = 0, at = [0, 0, 0], walk = false, marks = false } = {}) {
   const f = name ? FRAMES[name] : { x: 0, y: 0, w: 1, h: 1, ncol: 1, ax: 0, ay: 0 };
   const b = big ? FRAMES[big] : null;
   if (!f || (big && !b)) throw new Error('no sprite ' + name + ' ' + big);
+  if (walk && (!WALKS.includes(name) || (big && !WALKS.includes(big)))) throw new Error('no walk ' + name + ' ' + big);
+  // Quads: 1 the shadow, 0 the sprite, -1 to -3 its marks.
+  const flags = marks ? [1, 0, -1, -2, -3] : [1, 0];
   const g = new THREE.BufferGeometry();
-  const rep = (a) => new THREE.BufferAttribute(new Float32Array(Array.from({ length: 8 }, () => a).flat()), a.length);
+  const rep = (a) => new THREE.BufferAttribute(new Float32Array(Array.from({ length: flags.length * 4 }, () => a).flat()), a.length);
   const quad = [0, 0, 1, 0, 1, 1, 0, 1];
   const pos = [];
-  for (const flag of [1, 0]) for (let k = 0; k < 4; k++) pos.push(quad[k * 2], quad[k * 2 + 1], flag);
+  for (const flag of flags) for (let k = 0; k < 4; k++) pos.push(quad[k * 2], quad[k * 2 + 1], flag);
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute('cell', rep([f.x, f.y, f.w, f.h]));
   g.setAttribute('bigCell', rep(b ? [b.x, b.y, b.w, b.h] : [0, 0, 0, 0]));
@@ -103,7 +120,9 @@ export function spriteGeometry(name, kind, { big = '', unit = 1, shadow = [0.6, 
   g.setAttribute('info', rep([f.ncol, kind, 1 / unit, lift]));
   g.setAttribute('shade', rep(shadow));
   g.setAttribute('place', rep(at));
-  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  // One attribute only: three and the instance matrix leave little room under the 16 a card may have.
+  g.setAttribute('walkRow', rep([walk ? WALKS.indexOf(name) : -1, walk && big ? WALKS.indexOf(big) : -1]));
+  g.setIndex(flags.flatMap((_, k) => [0, 1, 2, 0, 2, 3].map((v) => v + k * 4)));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12);
   return g;
 }
@@ -111,16 +130,16 @@ export function spriteGeometry(name, kind, { big = '', unit = 1, shadow = [0.6, 
 // Every sprite card, built once at load.
 export function makeSpriteGeometries() {
   const goblin = [];
-  for (let t = 1; t <= 4; t++) goblin.push(spriteGeometry('goblin' + t, PLAIN, { shadow: [0.45, 0.16] }));
+  for (let t = 1; t <= 4; t++) goblin.push(spriteGeometry('goblin' + t, PLAIN, { walk: true, shadow: [0.45, 0.16] }));
   return {
-    player: spriteGeometry('rancher', PLAIN, { shadow: [0.45, 0.16] }),
-    unicorn: spriteGeometry('unicorn', FELT, { big: 'big', shadow: [0.9, 0.24] }),
+    player: spriteGeometry('rancher', PLAIN, { walk: true, shadow: [0.45, 0.16] }),
+    unicorn: spriteGeometry('unicorn', FELT, { big: 'big', walk: true, marks: true, shadow: [0.9, 0.24] }),
     grownHorn: spriteGeometry('horn', HORN, { shadow: [0, 0], lift: 0.01 }),
     elder: spriteGeometry('elder', TINT, { unit: CONFIG.elder.scale, shadow: [2.6, 0.6] }),
     rider: spriteGeometry('rider', ROWS, { shadow: [0, 0], lift: 0.005 }),
     goblin,
-    troll: spriteGeometry('troll', PLAIN, { shadow: [1.0, 0.28] }),
-    orc: spriteGeometry('orc', PLAIN, { shadow: [0.5, 0.18] }),
+    troll: spriteGeometry('troll', PLAIN, { walk: true, shadow: [1.0, 0.28] }),
+    orc: spriteGeometry('orc', PLAIN, { walk: true, shadow: [0.5, 0.18] }),
     lollipop: spriteGeometry('lollipop', FELT, { shadow: [0.55, 0.18] }),
     gumdrop: spriteGeometry('gumdrop', FELT, { shadow: [0.95, 0.28] }),
     stalk: spriteGeometry('stalk', PLAIN, { shadow: [0.3, 0.12] }),
@@ -203,13 +222,24 @@ function makeToolCards() {
 
 const num = (n) => Number(n).toFixed(5);
 
+// The trait marks' cells and anchors as shader tables: the seven for a unicorn, then the seven for a big one.
+const markFrames = Array.from({ length: TRAITS * 2 }, (_, k) => FRAMES[(k < TRAITS ? 'mark' : 'bigMark') + (k % TRAITS)]);
+const walkFrames = WALKS.map((n) => FRAMES[n + 'Walk']);
+const cellTable = (fs) => fs.map((f) => `vec4(${[f.x, f.y, f.w, f.h].map(num).join(', ')})`).join(', ');
+const anchorTable = (fs) => fs.map((f) => `vec2(${num(f.ax)}, ${num(f.ay)})`).join(', ');
+
 export const spriteVertex = `
+const vec4 MARK[${TRAITS * 2}] = vec4[${TRAITS * 2}](${cellTable(markFrames)});
+const vec2 MARK_AT[${TRAITS * 2}] = vec2[${TRAITS * 2}](${anchorTable(markFrames)});
+const vec4 STEP[${WALKS.length}] = vec4[${WALKS.length}](${cellTable(walkFrames)});
+const vec2 STEP_AT[${WALKS.length}] = vec2[${WALKS.length}](${anchorTable(walkFrames)});
 attribute vec4 cell;
 attribute vec4 bigCell;
 attribute vec4 anchor;
 attribute vec4 info;
 attribute vec2 shade;
 attribute vec3 place;
+attribute vec2 walkRow;
 uniform vec2 half_;
 varying vec2 vAt;
 varying float vShade;
@@ -229,12 +259,31 @@ vec3 toRgb(vec3 c) {
   vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
   return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
+// The trait this mark quad shows: the first, second or third set bit of the seven; -1 for none.
+int markOf(float traits, float slot) {
+  int bits = int(traits + 0.5);
+  int left = int(slot + 0.5);
+  for (int k = 0; k < ${TRAITS}; k++) {
+    if (((bits >> k) & 1) == 0) continue;
+    if (left == 0) return k;
+    left--;
+  }
+  return -1;
+}
 void main() {
+  // The spare row of the card's matrix carries its walk step and trait bits (gait.js dress).
   mat4 m = modelMatrix;
   vec3 tint = vec3(1.0);
 #ifdef USE_INSTANCING
-  m = modelMatrix * instanceMatrix;
+  m = instanceMatrix;
 #endif
+  float walk = floor(m[0].w + 0.5);
+  float traits = m[1].w;
+  m[0].w = m[1].w = 0.0;
+#ifdef USE_INSTANCING
+  m = modelMatrix * m;
+#endif
+  int mark = position.z < -0.5 ? markOf(traits, -position.z - 1.0) : -1;
 #ifdef USE_INSTANCING_COLOR
   tint = instanceColor;
 #else
@@ -273,24 +322,45 @@ void main() {
   } else {
     vec4 c = big ? bigCell : cell;
     vec2 a = big ? anchor.zw : anchor.xy;
-    float at = info.x < 1.5 ? 0.0 : dir;
+    float cols = info.x;
+    int kindOf = int(info.y + 0.5);
+    float at = cols < 1.5 ? 0.0 : dir;
+    // On steps 1 and 3 the feet are apart and the body dips: drawn so in a walk's own cells, and
+    // done here for what rides on it (a rider, marks; a mark on the head nods as far again).
+    float dip = walk > 0.5 && mod(walk, 2.0) > 0.5 ? (big || kindOf == 1 ? 2.0 : 1.0) : 0.0;
+    int row = int(floor((big ? walkRow.y : walkRow.x) + 0.5));
+    if (mark >= 0) {
+      int k = big ? mark + ${TRAITS} : mark;
+      c = MARK[k];
+      a = MARK_AT[k];
+      cols = 8.0;
+      if (mark > 4) dip *= 2.0;
+    } else if (walk > 0.5 && row >= 0) {
+      c = STEP[row];
+      a = STEP_AT[row];
+      at += (walk - 1.0) * 8.0;
+      cols = 8.0;
+      dip = 0.0;
+    }
     if (info.y > 1.5 && info.y < 2.5) at += floor(tint.r + 0.5) * 8.0;
-    vec2 px = vec2(position.x * c.z - a.x, a.y - (1.0 - position.y) * c.w);
+    vec2 px = vec2(position.x * c.z - a.x, a.y - (1.0 - position.y) * c.w - dip);
     if (info.y > 2.5 && info.y < 3.5) px += vec2(normalize(ahead.xz + vec2(1e-4)).x * ${num(S.hornOut)}, ${num(S.hornUp)});
     if (info.y > 4.5) at = floor(tint.r + 0.5);
-    vAt = (c.xy + vec2(mod(at, info.x), floor(at / info.x)) * c.zw + vec2(position.x, 1.0 - position.y) * c.zw) / ${num(ATLAS_SIZE)};
+    vAt = (c.xy + vec2(mod(at, cols), floor(at / cols)) * c.zw + vec2(position.x, 1.0 - position.y) * c.zw) / ${num(ATLAS_SIZE)};
     px *= size / ${num(S.pixels)};
-    w = vec3(o.x + px.x + up.x * px.y, ${num(S.deck)} + (o.z - cameraPosition.z) * ${num(S.slope)} + info.w, o.z - o.y - px.y * max(up.y, 0.3));
+    w = vec3(o.x + px.x + up.x * px.y, ${num(S.deck)} + (o.z - cameraPosition.z) * ${num(S.slope)} + info.w + (mark >= 0 ? 0.001 + float(mark) * 0.0005 : 0.0), o.z - o.y - px.y * max(up.y, 0.3));
     if (info.y > 6.5) w.y = ${num(S.shadowY)} - 0.02;
   }
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   if (position.z < 0.5) gl_Position.xy = floor(gl_Position.xy * half_ + 0.5) / half_;
-  if (sx * sy == 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (sx * sy == 0.0 || (position.z < -0.5 && mark < 0)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`.replaceAll('half_', 'halfView');
 
 export const spriteFragment = `
 uniform sampler2D map;
 uniform sampler2D map2;
+uniform sampler2D map3;
+uniform sampler2D map4;
 varying vec2 vAt;
 varying float vShade;
 varying float vKind;
@@ -321,7 +391,7 @@ void main() {
     gl_FragColor = vec4(${new THREE.Color(S.shadowColor).convertLinearToSRGB().toArray().map(num).join(', ')}, ${num(S.shadowStrength)});
     return;
   }
-  vec4 t = vAt.x < 1.0 ? texture2D(map, vAt) : texture2D(map2, vAt - vec2(1.0, 0.0));
+  vec4 t = vAt.x < 1.0 ? texture2D(map, vAt) : vAt.x < 2.0 ? texture2D(map2, vAt - vec2(1.0, 0.0)) : vAt.x < 3.0 ? texture2D(map3, vAt - vec2(2.0, 0.0)) : texture2D(map4, vAt - vec2(3.0, 0.0));
   if (t.a < 0.5) discard;
   if ((vKind < 0.5 || vKind > 6.5) && t.r > 0.99 && t.g < 0.01) t.rgb = t.b < 0.16 ? vHi : t.b < 0.47 ? vBase : t.b < 0.78 ? vLow : vBase * 0.45;
   else if (vKind > 0.5 && vKind < 1.5) t.rgb *= vBase;

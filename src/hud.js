@@ -66,6 +66,7 @@ function bindSwap(dom) {
 export function paintIcons() {
   const icons = { cart: ['cart', 0], heart: ['heart', 0], fuel: ['fuel', 0], steak: ['steak', 0], shard: ['shard', 0], net: ['net', 0], netted: ['netted', 0], bin: ['bin', 2], crop: ['crop', 1], star: ['star', 0], puff: ['puff', 0],
     hook: ['hook', 0], clamp: ['clamp', 0], crumb: ['crumb', 0], bait: ['bait', 0], cork: ['mark', 1], leaf: ['crop', 25], swap: ['swap', 0], elder: ['elder', 1], post: ['post', 0], gate: ['gate', 0] };
+  for (let k = 0; k < 7; k++) icons['trait' + k] = ['trait', k];
   for (const k of Object.keys(icons)) document.documentElement.style.setProperty('--i-' + k, iconUrl(icons[k][0], icons[k][1]));
 }
 

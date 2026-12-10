@@ -6,8 +6,10 @@ import { CONFIG } from './config.js';
 import { mudShare } from './mud.js';
 import { collide } from './world.js';
 import { rodeo } from './rodeo.js';
+import { makeGait, gaitStep } from './gait.js';
 
 const PC = CONFIG.player;
+const gait = makeGait(1);
 
 export function makePlayer(scene, mats, geos) {
   const mesh = new THREE.Mesh(geos.player, mats.sprite);
@@ -77,4 +79,7 @@ export function drawPlayer(p, alpha) {
   // Knocked down: the sprite lies on its side.
   m.rotation.z = p.down > 0 ? 1.3 : 0;
   m.updateMatrixWorld();
+  // Lying down, the legs are still.
+  const step = gaitStep(gait, 0, m.position.x, m.position.z, CONFIG.walk.footStride, CONFIG.walk.rate);
+  m.matrixWorld.elements[3] = p.down > 0 ? 0 : step;
 }

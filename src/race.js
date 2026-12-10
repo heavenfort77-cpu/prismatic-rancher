@@ -25,6 +25,7 @@ import { makeBuck, resetBuck, stepBuck, B_WAIT, B_TELL, B_SHOVE, COUNTERED, MISS
 import { fixedCards } from './sprites.js';
 import { setCourseGround } from './ground.js';
 import { markEvent } from './perf.js';
+import { makeGait, gaitStep, dress } from './gait.js';
 
 const C = CONFIG.race;
 const M = CONFIG.meet;
@@ -75,6 +76,7 @@ const BUCK = [];
 for (let i = 0; i < N; i++) BUCK.push(makeBuck());
 const CHARGE = new Float64Array(N);
 const BOOST = new Float64Array(N);
+const gait = makeGait(N);
 const WAIT = new Float64Array(N);
 const CALM = new Uint8Array(N);
 const HUSH_BUCK = Object.freeze({ ...C.buck, gapMin: C.buck.gapMin * C.hushGap, gapMax: C.buck.gapMax * C.hushGap });
@@ -628,8 +630,10 @@ export function drawRace(alpha, playerMesh) {
     tmpP.set(PX[i] + (X[i] - PX[i]) * alpha, hop, PZ[i] + (Z[i] - PZ[i]) * alpha);
     const me = i === 0 && race.mine;
     const s = me && ranch.slotBig[ranch.racing] ? CONFIG.unicorn.bigScale : 1;
-    bodies.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
-    riders.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
+    const step = gaitStep(gait, i, tmpP.x, tmpP.z, CONFIG.walk.unicornStride * s, CONFIG.walk.rate);
+    dress(tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)), step, GENE[i]);
+    bodies.setMatrixAt(i, tmpM);
+    riders.setMatrixAt(i, tmpM);
     if (i === 0) drawRing(0, me && telling ? C.markRadius : 0, b.ax * b.side * C.markOff, b.az * b.side * C.markOff);
     // The boost puff: a ring left behind the tail, growing.
     const gone = BOOST[i] > 0 ? 1 - BOOST[i] / C.boostTime : 0;

@@ -21,6 +21,9 @@
 // race.js      race, makeRace(), resetRace(), atGate() HOT, racePick(), stepRace() HOT, drawRace() HOT, checkRace(), raceInfo() (the racecourse, 6a.1)
 // meet.js      meet, resetMeet(), meetSave(), stepMeet() HOT, atTote() HOT, totePick(), calling() HOT, checkMeet(), meetInfo() (race meets and bets, 6b)
 // racehud.js   makeRaceHud(), drawRaceHud() HOT (the race board, 6a.1)
+// gait.js      gaitFrame() HOT, makeGait(), gaitStep() HOT, dress() HOT (leaf: the walk, W1)
+// music.js     music, makeMusic(), stepMusic() HOT, musicInfo() (leaf: the players, M1)
+// score.js     pickTrack() HOT (which track the scene wants, M1)
 // rodeo.js     rodeo, resetRodeo() (leaf: the rider's side of the Elder rodeo, 5c.1)
 // buck.js      makeBuck(), resetBuck(), stepBuck() HOT (leaf: one bucking clock, rodeo now, racecourse later)
 // sonic.js     makeSonic(), resetSonic(), askSonic() HOT, stepSonic() HOT, drawSonic() HOT, checkSonic() (5a.2 sonic pulses)
@@ -69,7 +72,7 @@
 //   spawnAt takes an optional 5th argument: seconds of wariness, a 6th: the gene (3c), and a 7th:
 //   the gas sack, 0 flat, 1 bloated, 2 corked (4b). rockets() counts rockets and cork pops,
 //   bloatRoll(n) rolls n natural spawns' gas sacks and counts bloated ones (4b).
-//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook, skipGuide, breakGuide, breakRace, placeRacer, setRacer, setMeet, breakMeet, simBets.
+//   Writers: bot, action, press, setTier, fast, spawnAt, breakInvariant, forceJet, setReverse, placeClampAt, send, breakRanch, setHunger, setBounty, breakSustain, breakHorn, breakCrops, breakToot, breakTreats, setCrop, setPips, breakKettle, breakWorker, setWorkerTier, runAway, breakMachine, breakTroll, breakOrc, placeElder, elderClock, blastAt, breakElder, elderNatural, breakBuck, tame, breakLead, knock, sendElder, closeEnding, breakBook, skipGuide, breakGuide, breakRace, placeRacer, setRacer, setMeet, breakMeet, simBets, seekMusic.
 // URL flags: ?perf=1 shows the meter, ?tier=low|medium locks the tier, ?test adds the hook,
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
@@ -81,7 +84,7 @@ import { loadSprites, spritesReady, setSpriteView } from './sprites.js';
 import { makeWorld, primeWorld, updateStreaming, updateRoofs, ringAt, worldStats, propCount, propHits, chamberInfo, checkWorld, breakRoofForTest } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
 import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
-import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt, rocketCounts, rollBloat, breakTootForTest } from './unicorns.js';
+import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt, rocketCounts, rollBloat, breakTootForTest, cardsForTest } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
 import { hunt, violations, resetHunt, huntSave, stepHunt, applyGas, deliverAtBarn, refillAtPost, postPick, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
@@ -127,7 +130,10 @@ import { makeFeed, resetFeed, feedSave, stepFeed, takeFeedDirty, drawFeed, check
 import { makeMinimap, resizeMinimap, updateMinimap, minimapInfo } from './minimap.js';
 import { loadSave, writeSave, clearSave, settings, loadSettings, writeSettings } from './save.js';
 import { perfState, markEvent, noteJs, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
-import { dom, grabDom, show, setText, setPerfButton, setReverseButtons } from './ui.js';
+import { dom, grabDom, show, setText, setPerfButton, setReverseButtons, setMusicButtons } from './ui.js';
+import { gaitFrame } from './gait.js';
+import { makeMusic, stepMusic, musicInfo, seekForTest } from './music.js';
+import { pickTrack } from './score.js';
 
 // ===== STATE =====
 const STEP = 1 / CONFIG.loop.stepHz;
@@ -530,6 +536,7 @@ function save() {
 
 // HOT
 function drawPlay(alpha, rawMs, now) {
+  gaitFrame(rawMs);
   drawPlayer(player, alpha);
   drawCart(player.mesh);
   drawRace(alpha, player.mesh);
@@ -542,7 +549,7 @@ function drawPlay(alpha, rawMs, now) {
   drawSonic();
   drawHeat();
   drawElder(alpha);
-  drawRanch(breed.holdColor);
+  drawRanch(breed.holdColor, breed.holdGene);
   drawSustain(alpha);
   drawWorker(alpha);
   drawTroll(alpha);
@@ -631,6 +638,8 @@ function tick(now) {
   }
   if (n === maxSteps) acc = 0;
   scene.draw(acc / STEP, rawMs, now);
+  const secs = Math.min(rawMs / 1000, 0.25);
+  stepMusic(secs, pickTrack(sceneName, secs, player), sceneName === 'pause' ? CONFIG.music.pausedShare : 1);
 }
 
 // ===== RENDER =====
@@ -781,6 +790,7 @@ function bindButtons() {
     saveGame();
   });
   for (const b of [dom.btnRevTitle, dom.btnRevPause]) b.addEventListener('click', () => setReverse(!settings.reverse));
+  for (const b of [dom.btnMusTitle, dom.btnMusPause]) b.addEventListener('click', () => setMusic(!settings.music));
   dom.btnCredits.addEventListener('click', () => show(dom.credits, true));
   dom.btnEndClose.addEventListener('click', closeEnding);
   dom.btnClose.addEventListener('click', () => show(dom.credits, false));
@@ -796,6 +806,12 @@ function setReverse(on) {
   settings.reverse = !!on;
   writeSettings();
   setReverseButtons(settings.reverse);
+}
+
+function setMusic(on) {
+  settings.music = !!on;
+  writeSettings();
+  setMusicButtons(settings.music);
 }
 
 // 4f: back in a page that was hidden: the time it was hidden runs the barn on, then a save.
@@ -927,6 +943,11 @@ function bookHooks() {
   };
 }
 
+// The music (M1), the walk and the trait marks (W1, W2).
+function soundHooks() {
+  return { music: musicInfo, seekMusic: seekForTest, cards: cardsForTest, playerStep: () => player.mesh.matrixWorld.elements[3] };
+}
+
 // Batch 3a test hooks: read-only snapshots, plus send (as the pen panel does) and a planted fault.
 function ranchHooks() {
   return {
@@ -985,6 +1006,7 @@ function ranchHooks() {
     send: (slot) => trySend(slot),
     breakRanch: breakRanchForTest,
     minimap: minimapInfo,
+    ...soundHooks(),
   };
 }
 
@@ -998,6 +1020,8 @@ function boot() {
   bindInput(dom.view, dom.stickL, dom.stickR, dom.btnAct, { clamp: dom.btnClamp, throws: dom.btnThrow, drops: dom.btnDrop, cork: dom.btnCork, leaf: dom.btnLeaf });
   loadSettings();
   setReverseButtons(settings.reverse);
+  setMusicButtons(settings.music);
+  makeMusic();
   makeHud(dom);
   makeRanchHud(dom);
   makeBookHud(dom);

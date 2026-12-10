@@ -15,18 +15,18 @@ walk = importlib.util.module_from_spec(spec); spec.loader.exec_module(walk)
 TRAITS = ["fizz", "heat", "spike", "swirl", "puff", "hush", "glow"]
 # marks on the head: they take the head's extra nod
 ON_HEAD = {"hush", "glow"}
-# four tones each: light, base, shadow, outline
-DARK = "#4A2A50"
+# four tones each: light, base, shadow, outline. Nearly all are the unicorn's own yarn, horn and muzzle tones, so a unicorn with any three marks stays within 32 colours
+DARK = "#5E3463"
 RAMPS = {
-    "bubble":  ["#FFFFFF", "#A6F0E4", "#58C2C0", "#1E5A66"],
-    "flame":   ["#FFB03A", "#FF7A2B", "#D9421F", "#6E1B1B"],
-    "ember":   ["#FFF6A8", "#FFD84A", "#F5A623", "#6E1B1B"],
-    "candy":   ["#FFFFFF", "#FFF4EA", "#E9CFD6", DARK],
-    "swirl":   ["#FF5C96", "#E8326F", "#B81E57", DARK],
-    "cotton":  ["#FFFFFF", "#FFE0F0", "#F5A9CF", "#8A3A6E"],
-    "cap":     ["#6FA8FF", "#3D6FE0", "#2A48A8", "#1C2560"],
-    "trim":    ["#FFFFFF", "#F4EEFF", "#C9C0E6", "#1C2560"],
-    "star":    ["#FFFFFF", "#FFF07A", "#FFC32B", "#7A4A08"],
+    "bubble":  ["#FFFFFF", "#A6F0E4", "#5FCB86", DARK],
+    "flame":   ["#F2C641", "#FF7A2B", "#D9421F", DARK],
+    "ember":   ["#FFE58A", "#F2C641", "#C99A2A", DARK],
+    "candy":   ["#FFFFFF", "#FFF3E6", "#DDBCAF", DARK],
+    "swirl":   ["#DE4FAE", "#DE4FAE", "#AE2F84", DARK],
+    "cotton":  ["#FFFFFF", "#FFE0F0", "#F48CCF", DARK],
+    "cap":     ["#9CCBFF", "#5C9BEB", "#3E6FBF", DARK],
+    "trim":    ["#FFFFFF", "#ECE4EE", "#C2B4CA", DARK],
+    "star":    ["#FFFFFF", "#FFE58A", "#F2C641", DARK],
 }
 # ---------------- end CONFIG ----------------
 
@@ -88,6 +88,8 @@ class Mats(list):
     """The material list; its numbers only feed the unused material map, which has room for eight."""
     def index(self, m): return min(7, list.index(self, m))
 
+BARE = {}
+
 def overlay(pu, t, dirs=range(8)):
     """{direction: RGBA overlay} of one mark on the standing unicorn."""
     pu.MATS = Mats(pu.MATS)
@@ -96,7 +98,8 @@ def overlay(pu, t, dirs=range(8)):
     out = {}
     for k in dirs:
         pu.PARTS = list(pu.STAND); pu.nod = 0.0
-        a = pu.render_dir(k * 45.0)
+        if k not in BARE: BARE[k] = pu.render_dir(k * 45.0)
+        a = BARE[k]
         pu.PARTS = list(pu.STAND) + mark_parts(pu, t)
         b = pu.render_dir(k * 45.0)
         d = (a["img"] != b["img"]).any(-1) & (b["img"][..., 3] > 0)
@@ -106,9 +109,10 @@ def overlay(pu, t, dirs=range(8)):
     return out
 
 if __name__ == "__main__":
-    pu = walk.load_unicorn()
+    big = "big" in sys.argv
+    pu = walk.load_unicorn(big)
     os.makedirs(os.path.join(HERE, "out"), exist_ok=True)
-    for t in sys.argv[1:] or TRAITS:
+    for t in [a for a in sys.argv[1:] if a in TRAITS] or TRAITS:
         o = overlay(pu, t)
-        Image.fromarray(np.concatenate([o[n] for n in pu.DIR_NAMES], 1)).save(os.path.join(HERE, f"out/mark_{t}.png"))
-        print(t, [int((o[n][..., 3] > 0).sum()) for n in pu.DIR_NAMES])
+        Image.fromarray(np.concatenate([o[n] for n in pu.DIR_NAMES], 1)).save(os.path.join(HERE, f"out/{'big_' if big else ''}mark_{t}.png"))
+        print(t, [int((o[n][..., 3] > 0).sum()) for n in pu.DIR_NAMES], flush=True)

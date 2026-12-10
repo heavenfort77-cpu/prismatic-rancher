@@ -33,6 +33,7 @@ import { stepBuck, resetBuck, B_TELL, B_SHOVE, COUNTERED, MISSED } from './buck.
 import { hunt } from './hunt.js';
 import { inYard } from './yard.js';
 import { EDGE } from './caverns.js';
+import { makeGait, gaitStep, dress } from './gait.js';
 
 const E = CONFIG.elder;
 const H = CONFIG.harness;
@@ -84,6 +85,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const RING_TELL = 0;
 const RING_DAZE = 1;
 const RING_BUCK = 2;
+const gait = makeGait(1);
 const RING_HEX = [CONFIG.colors.elderTell, CONFIG.colors.elderDaze, CONFIG.colors.elderBuck];
 // Rodeo HUD: the tame bar and the balance pips, written only on a change.
 let rodeoEl = null;
@@ -644,7 +646,9 @@ export function drawElder(alpha) {
   else tmpQ.setFromAxisAngle(UP, elder.heading + Math.PI);
   const sy = telling || dazed ? E.scale * E.squat : E.scale;
   tmpS.set(E.scale, sy, E.scale);
-  body.setMatrixAt(0, tmpM.compose(tmpP, tmpQ, tmpS));
+  // W1: a slow bob as it walks (it is too large to draw four times).
+  const step = gaitStep(gait, 0, tmpP.x - shake, tmpP.z, CONFIG.walk.elderStride, CONFIG.walk.elderRate);
+  body.setMatrixAt(0, dress(tmpM.compose(tmpP, tmpQ, tmpS), step, 0));
   body.instanceMatrix.needsUpdate = true;
   if (use === RING_TELL) {
     const r = elder.big ? H.bigRadius : E.blastRadius;

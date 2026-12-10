@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { postCards } from './sprites.js';
 import { cleanGene } from './genes.js';
+import { dress } from './gait.js';
 
 const P = CONFIG.posts;
 const L = P.enabled ? P.list : [];
@@ -130,7 +131,7 @@ export function drawPosts() {
     const on = posts.heldColor[i] >= 0;
     const s = on ? (posts.heldBig[i] ? CONFIG.unicorn.bigScale : 1) : 0;
     tmpQ.setFromAxisAngle(UP, side * 1.2);
-    heldMesh.setMatrixAt(i, tmpM.compose(tmpP.set(L[p * 2] + side * P.holdDX, 0, L[p * 2 + 1] + P.holdDZ), tmpQ, tmpS.set(s, s, s)));
+    heldMesh.setMatrixAt(i, dress(tmpM.compose(tmpP.set(L[p * 2] + side * P.holdDX, 0, L[p * 2 + 1] + P.holdDZ), tmpQ, tmpS.set(s, s, s)), 0, posts.heldGene[i]));
     if (on) heldMesh.setColorAt(i, rarityColors[posts.heldColor[i]]);
     any = any || on;
   }

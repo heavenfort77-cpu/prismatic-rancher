@@ -18,6 +18,7 @@ import { sustain, workerTrim, TRIM, TAP } from './sustain.js';
 import { treats } from './treats.js';
 import { penX, gateZ } from './yard.js';
 import { markEvent } from './perf.js';
+import { makeGait, gaitStep } from './gait.js';
 
 const W = CONFIG.worker;
 const P = CONFIG.pens;
@@ -57,6 +58,7 @@ const wpZ = new Float64Array(3);
 let wpN = 0;
 let wpI = 0;
 let mesh = null;
+const gait = makeGait(1);
 let sceneRef = null;
 // The four tiers' sprite cards.
 let cards = null;
@@ -390,13 +392,16 @@ export function drawWorker(alpha) {
   if (!mesh || worker.tier === 0) return;
   const x = worker.px + (worker.x - worker.px) * alpha;
   const z = worker.pz + (worker.z - worker.pz) * alpha;
-  if (x === drawnX && z === drawnZ) return;
+  const step = gaitStep(gait, 0, x, z, CONFIG.walk.footStride, CONFIG.walk.rate);
+  if (x === drawnX && z === drawnZ && mesh.matrixWorld.elements[3] === step) return;
   faceWay(mesh, x - drawnX, z - drawnZ);
   drawnX = x;
   drawnZ = z;
   mesh.position.set(x, 0, z);
   mesh.updateMatrix();
-  mesh.updateMatrixWorld();
+  // Forced: with its place unchanged a stop still has to stand.
+  mesh.updateMatrixWorld(true);
+  mesh.matrixWorld.elements[3] = step;
 }
 
 // True once when a hire, a snack or a chore wants a save; clears the flag.

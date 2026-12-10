@@ -12,8 +12,11 @@ import { dropTrail } from './trails.js';
 import { drops, bits, eatBit, readBoost } from './bait.js';
 import { pushOutOfYard } from './yard.js';
 import { hasTrait, rollWildGene, traitsOf, countBits, HEAT, HUSH, SWIRL, FIZZ } from './genes.js';
+import { makeGait, gaitStep, dress } from './gait.js';
 
 const U = CONFIG.unicorn;
+const GAIT = CONFIG.walk;
+const gait = makeGait(U.pool);
 const SON = CONFIG.sonic;
 // Chance a cavern bolt fires a pulse; only the test hook changes it (to prove the bolt path).
 let boltChance = SON.boltChance;
@@ -724,7 +727,8 @@ export function drawUnicorns(alpha) {
     const w = u.bloat === FLAT ? s : s * TT.bloatWidth;
     const sx = (u.bloat === CORKED && u.cork <= TT.warnTime ? Math.sin(u.cork * 40) * TT.shake : 0) + (u.sonic > 0 ? Math.sin(u.sonic * 60) * SON.shake : 0);
     const y = u.state === ROCKET ? Math.sin(Math.PI * (1 - u.timer / TT.rocketTime)) * TT.rocketLift : 0;
-    bodies.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, y, z), tmpQ, tmpS.set(w, s, w)));
+    const step = s > 0 ? gaitStep(gait, u.i, x, z, u.big ? GAIT.unicornStride * U.bigScale : GAIT.unicornStride, GAIT.rate) : 0;
+    bodies.setMatrixAt(u.i, dress(tmpM.compose(tmpP.set(x + sx, y, z), tmpQ, tmpS.set(w, s, w)), step, u.gene));
     // The tell box shows the "!" while alert, and as a small brass cork while corked.
     const ts = u.state === ALERT ? 1 : u.bloat === CORKED && u.state !== FREE ? 1 : 0;
     tells.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, (u.state === ALERT ? 2.6 : 1.2) * Math.max(s, 1) + y, z), tmpQ.identity(), tmpS.set(ts, ts, ts)));
@@ -777,4 +781,10 @@ export function unicornRates(i) {
 
 export function unicornInfo() {
   return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, state: u.state, x: u.x, z: u.z, color: u.color, big: u.big, gene: u.gene, wary: u.wary, window: u.window, meter: u.meter, ring: u.ring, bait: u.bait, baitKind: u.baitKind, jetIn: u.jetIn, bloat: u.bloat, cork: u.cork, shakeTime: u.shakeTime, sonic: u.sonic }));
+}
+
+// Test hook: what each live unicorn's card shows, its walk step (0 standing) and trait marks (W1, W2).
+export function cardsForTest() {
+  const a = bodies.instanceMatrix.array;
+  return pool.filter((u) => u.state !== FREE).map((u) => ({ i: u.i, x: u.x, z: u.z, state: u.state, gene: u.gene, step: a[u.i * 16 + 3], marks: a[u.i * 16 + 7] }));
 }
