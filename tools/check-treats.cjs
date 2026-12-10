@@ -11,9 +11,9 @@
 // Expected values come from the stated assumptions (GDD 14 items 76 to 86), not from CONFIG:
 // melon x2 for one foal, at most 3 held by a pen; soda +1 on 5 drips, at most 10; carrot x2 for 3
 // horns (cap 6 stated in 4c.2's GDD note); pumpkin resets hunger to 0 (escape 80 s later); corn
-// x1.5 rounded up; clover cuts half the time left; leaf +1 pip; plots 120 Sparkle-Steaks +40 per
+// x1.5 rounded up; clover cuts half the time left; leaf +1 pip; plots 80 Sparkle-Steaks +30 per
 // plot past 4, up to 8, the row running west every 4 units from x -9.5 (front z 1.0).
-// Breed 300 s, horn 180 s, drip 120 s, hungry 60 s + rattle 20 s (earlier batches); grass 240 s (4c.3 tuning).
+// Breed 300 s, horn 90 s, drip 60 s, hungry 60 s + rattle 20 s (earlier batches); grass 240 s (4c.3 tuning).
 const path = require('path');
 const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -36,7 +36,7 @@ const INTAKE_AT = { x: 4.6, z: 12 };
 const COUNTER = { x: 3.5, z: 6.6 };
 const BREED_T = 300;
 const HORN_T = 180;
-const DRIP_T = 120;
+const DRIP_T = 60;
 
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
@@ -136,17 +136,17 @@ async function testSoda() {
 }
 
 async function testCarrot() {
-  // Trim pens 0 (carrot) and 1 (none), one red each at 170 s of 180.
-  await startAt(GATE, { ranch: { slots: slots([0, -1, 0, -1]), modes: modes([2, 2]) }, sustain: { clock: [170, 0, 170, 0] }, crops: cropsWith([[CARROT, 1]]), treats: { carrot: [3] } });
+  // Trim pens 0 (carrot) and 1 (none), one red each at 80 s of 90.
+  await startAt(GATE, { ranch: { slots: slots([0, -1, 0, -1]), modes: modes([2, 2]) }, sustain: { clock: [80, 0, 80, 0] }, crops: cropsWith([[CARROT, 1]]), treats: { carrot: [3] } });
   check('fed trim pen: treat row shows Rock-Candy Carrot, badge 3', !(await hidden('penRow3')) && (await text('penSwatch3')) === '1' && (await text('penCharge')) === '3');
   await waitGame(4);
   const a = await ev(() => window.__game.sustain());
-  check('carrot pen: no horn before the halved time (170 + 2x4 = 178 s)', a.horn[0] === 0, JSON.stringify(a.horn.slice(0, 3)));
+  check('carrot pen: no horn before the halved time (80 + 2x4 = 88 s)', a.horn[0] === 0, JSON.stringify(a.horn.slice(0, 3)));
   await waitGame(2);
   const b = await ev(() => window.__game.sustain());
   const t = await treats();
   check('carrot pen: a horn at 5 s, one carrot horn used; the plain pen still growing', b.horn[0] === 1 && b.horn[2] === 0 && t.carrot[0] === 2, JSON.stringify({ horns: b.horn.slice(0, 3), carrot: t.carrot[0] }));
-  // Carrot charges in a tap pen (pen 1) do nothing there: its drip keeps the 120 s clock.
+  // Carrot charges in a tap pen (pen 1) do nothing there: its drip keeps the 60 s clock.
   await startAt(GATE, { ranch: { slots: slots([0, -1, 0, -1]), modes: modes([2, 1]) }, sustain: { clock: [0, 0, DRIP_T - 5, 0] }, treats: { carrot: [0, 3] } });
   await waitGame(3);
   const tp = await ev(() => window.__game.sustain());
@@ -247,23 +247,23 @@ async function testLeaf() {
 }
 
 async function testPlots() {
-  await startAt(COUNTER, { ranch: { res: [0, 700, 0] } });
-  check('counter: fourth row Plot for 120', !(await hidden('penRow3')) && (await text('btnHarv3')) === 'Plot' && (await text('penSwatch3')) === '120');
+  await startAt(COUNTER, { ranch: { res: [0, 480, 0] } });
+  check('counter: fourth row Plot for 80', !(await hidden('penRow3')) && (await text('btnHarv3')) === 'Plot' && (await text('penSwatch3')) === '80');
   await key(4);
   const c = await crops();
   const r = await ranch();
-  check('a plot for 120 Sparkle-Steaks: 5 plots, next 160, notice', c.owned === 5 && r.res[1] === 580 && (await text('penSwatch3')) === '160' && (await text('notice')).startsWith('More soil, more sugar!'), JSON.stringify({ owned: c.owned, res: r.res }));
+  check('a plot for 80 Sparkle-Steaks: 5 plots, next 110, notice', c.owned === 5 && r.res[1] === 400 && (await text('penSwatch3')) === '110' && (await text('notice')).startsWith('More soil, more sugar!'), JSON.stringify({ owned: c.owned, res: r.res }));
   const s = await savedNow();
-  check('the plot saves', s.crops.owned === 5 && s.ranch.spent[1] === 120);
+  check('the plot saves', s.crops.owned === 5 && s.ranch.spent[1] === 80);
   await key(4);
   await key(4);
   await key(4);
   const c8 = await crops();
   const r7 = await ranch();
-  check('up to the price you can pay: 160 + 200 more (7 plots, 220 left), the 240 one greyed', c8.owned === 7 && r7.res[1] === 220 && (await text('penSwatch3')) === '240' && (await has('btnHarv3', 'is-off')), JSON.stringify({ owned: c8.owned, res: r7.res }));
+  check('up to the price you can pay: 110 + 140 more (7 plots, 150 left), the 170 one greyed', c8.owned === 7 && r7.res[1] === 150 && (await text('penSwatch3')) === '170' && (await has('btnHarv3', 'is-off')), JSON.stringify({ owned: c8.owned, res: r7.res }));
   await startAt(COUNTER, { ranch: { res: [0, 2000, 0] }, crops: cropsWith([], { owned: 7 }) });
   await key(4);
-  check('the 8th plot costs 120 + 40 x 3 = 240; then Max, greyed', (await crops()).owned === 8 && (await ranch()).res[1] === 1760 && (await text('btnHarv3')) === 'Max' && (await has('btnHarv3', 'is-off')));
+  check('the 8th plot costs 80 + 30 x 3 = 170; then Max, greyed', (await crops()).owned === 8 && (await ranch()).res[1] === 1830 && (await text('btnHarv3')) === 'Max' && (await has('btnHarv3', 'is-off')));
   check('plot 8 sits at x -37.5 in the row', (await crops()).plotXs[7] === -37.5);
   const y = await ev(() => window.__game.yard());
   check('the yard covers plot 8 (x0 at or west of -39)', y.x0 <= -39, String(y.x0));

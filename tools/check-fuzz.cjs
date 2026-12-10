@@ -30,7 +30,7 @@ const RICH = {
   harv: { rider: { color: 2, big: false, gene: 0 }, queue: [], debris: 3, pay: [0, 2, 1, 3, 2, 1] },
   posts: { held: [1, 2, -1, -1, 4, -1, 6, -1, -1, 3], big: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0], genes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
   feed: { carry: 1, food: Array(11).fill(150), hungry: Array(11).fill(0) },
-  bounty: { rows: [[0, 0, 6, 400, 0], [4, 2, 7, 300, 0], [-1, 0, 0, 0, 40]] },
+  bounty: { rows: [[0, 0, 11, 400, 0], [4, 2, 13, 300, 0], [-1, 0, 0, 0, 40]] },
   breed: { clock: [100, 0, 0, 20, 0, 0], hold: [null, null, null, [4, 0, 3], null, null] },
   sustain: { clock: Array(12).fill(30), store: [0, 6, 0, 0, 3, 0], horn: [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0] },
   crops: { store: Array(28).fill(3), found: Array(28).fill(1), owned: 6, plot: [0, 5, 12, 20, -1, 25], plotT: [10, 300, 20, 5, 0, 60], fert: [0, 0, 1, 0, 0, 0] },

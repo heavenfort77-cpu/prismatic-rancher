@@ -162,7 +162,7 @@ async function panels() {
   await way(3, 'Counter: belt', SHOP, { ranch: { res } }, () => window.__game.shop().belt === 2);
   await way(4, 'Counter: plot', SHOP, { ranch: { res } }, () => window.__game.crops().owned === 5);
   await way(5, 'Counter: racecourse', SHOP, { ranch: { res }, shop: { waders: 1 } }, () => window.__game.shop().course === 1);
-  const rows = { rows: [[0, 0, 6, 400, 0], [1, 0, 8, 400, 0], [2, 0, 10, 400, 0]] };
+  const rows = { rows: [[0, 0, 11, 400, 0], [1, 0, 16, 400, 0], [2, 0, 21, 400, 0]] };
   for (let k = 1; k <= 3; k++) await way(k, `Bounty board: row ${k}`, [-7.5, 6.6], { bounty: rows, ranch: { slots: [0, 1, 2] } }, () => window.__game.bounty().filled === 1);
   const crops = { store: Array(28).fill(5), found: Array(28).fill(1) };
   await way(1, 'Kettle: sweet', [7.5, 6.6], { crops, kettle: { sweet: 1, spice: -1 } }, () => window.__game.kettle().sweet > 1);

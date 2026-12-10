@@ -25,11 +25,12 @@ const PENS_START = 4;
 const INTAKE_SLOT = 12;
 const OPEN_INTAKE = 6;
 const OPEN_POST0 = 7;
-// Yield per assumption 5 (fuel 2+s, steaks 4+2s, shrapnel 1+ceil(s/2), big x2, hit x1.5).
+// Yield per assumption 5 (fuel 2+s, steaks 4+2s, shrapnel 1+ceil(s/2), each step past 3 adds 2, 3 and 1 more (balance, item 379), big x2, hit x1.5).
 function yields(color, big, hit) {
   const s = STEPS[color];
   const m = (big ? 2 : 1) * (hit ? 1.5 : 1);
-  return [Math.round((2 + s) * m), Math.round((4 + 2 * s) * m), Math.round((1 + Math.ceil(s / 2)) * m)];
+  const more = Math.max(0, s - 3);
+  return [Math.round((2 + s + 2 * more) * m), Math.round((4 + 2 * s + 3 * more) * m), Math.round((1 + Math.ceil(s / 2) + more) * m)];
 }
 
 const ev = (fn, arg) => page.evaluate(fn, arg);

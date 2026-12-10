@@ -8,7 +8,7 @@
 // proves the monitor fires.
 // Usage: node tools/check-trim.cjs dist/index.html [testA,testB]
 // Expected values come from the stated assumptions (GDD 12 4b.1, GDD 14 items 48 and 60 to 66),
-// not from CONFIG: a horn per 180 s of play per fed unicorn; plain pay 1, 2 from blue to pink,
+// not from CONFIG: a horn per 90 s of play (balance, item 379) per fed unicorn; plain pay 1, 2 from blue to pink,
 // 3 for black and rarer, Spike +1, big x2; a hit x1.5 rounded half up (1 to 2, 2 to 3, 3 to 5,
 // 4 to 6, 6 to 9); a v11 bin held at most 6.
 // Gene: trait bits 0 to 6 (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow).
@@ -22,7 +22,7 @@ let page = null;
 const SPIKE = 4;
 const GATE = { x: 9.5, z: 1.9 };
 const FAR = { x: 0, z: -30 };
-const TRIM = 180;
+const TRIM = 90;
 const SWEEP = 1.2;
 const OLD_BIN = 6;
 
@@ -99,35 +99,35 @@ async function testGrow() {
   const a = await kept();
   await waitGame(4);
   const b = await kept();
-  check('a fed trim pen grows one horn per unicorn in 180 s; nothing banked, no bin', a.horn[0] === 1 && a.horn[1] === 1 && a.store[0] === 0 && (await ranch()).res[2] === 1, JSON.stringify({ horn: a.horn.slice(0, 2), store: a.store[0] }));
+  check('a fed trim pen grows one horn per unicorn in 90 s; nothing banked, no bin', a.horn[0] === 1 && a.horn[1] === 1 && a.store[0] === 0 && (await ranch()).res[2] === 1, JSON.stringify({ horn: a.horn.slice(0, 2), store: a.store[0] }));
   check('a unicorn holding a grown horn grows no more (clocks held at 0)', b.horn[0] === 1 && b.clock[0] === 0 && b.clock[1] === 0 && b.grown === 2, JSON.stringify({ clock: b.clock.slice(0, 2), grown: b.grown }));
-  await startAt(FAR, { ranch: { slots: slots([0, 4]), modes: modes([2]) }, sustain: { horn: horns([1, 0]), clock: [0, 100] } });
+  await startAt(FAR, { ranch: { slots: slots([0, 4]), modes: modes([2]) }, sustain: { horn: horns([1, 0]), clock: [0, 50] } });
   await waitGame(2);
   const mix = await kept();
-  check('beside a pen-mate still growing, the one holding a horn stays at 0', mix.horn[0] === 1 && mix.clock[0] === 0 && mix.clock[1] > 101 && mix.grown === 0, JSON.stringify({ clock: mix.clock.slice(0, 2), grown: mix.grown }));
+  check('beside a pen-mate still growing, the one holding a horn stays at 0', mix.horn[0] === 1 && mix.clock[0] === 0 && mix.clock[1] > 51 && mix.grown === 0, JSON.stringify({ clock: mix.clock.slice(0, 2), grown: mix.grown }));
   await startAt(FAR, { ranch: { slots: slots([0, -1]), modes: modes([2]) }, sustain: { clock: [TRIM - 1] } });
   await waitGame(2);
   const one = await kept();
   check('one unicorn alone grows its horn; the empty slot holds none', one.horn[0] === 1 && one.horn[1] === 0 && one.clock[1] === 0);
-  await startAt(FAR, { ranch: { slots: slots([0, 0]), modes: modes([2]) }, sustain: { clock: [120, 120] } });
+  await startAt(FAR, { ranch: { slots: slots([0, 0]), modes: modes([2]) }, sustain: { clock: [60, 60] } });
   await waitGame(1);
-  check('a horn takes 180 s, not the tap time', (await kept()).horn[0] === 0);
+  check('a horn takes 90 s, not the tap time', (await kept()).horn[0] === 0);
   await setHunger(0, 0, 0);
   await waitGame(0.2);
   const h0 = (await kept()).clock[0];
   await waitGame(2);
-  check('a hungry trim pen pauses the horn clocks without a reset', (await kept()).clock[0] === h0 && h0 >= 120, String(h0));
+  check('a hungry trim pen pauses the horn clocks without a reset', (await kept()).clock[0] === h0 && h0 >= 60, String(h0));
 }
 
 async function testPanel() {
-  await startAt(GATE, { ranch: { slots: slots([0, 4]), modes: modes([2]), res: [0, 0, 0] }, sustain: { clock: [0, 90] } });
+  await startAt(GATE, { ranch: { slots: slots([0, 4]), modes: modes([2]), res: [0, 0, 0] }, sustain: { clock: [0, 45] } });
   await waitGame(0.3);
   const k = await kept();
   check('no grown horn: third row Growing, greyed; no sweep', (await text('btnHarv2')) === 'Growing' && (await has('btnHarv2', 'is-off')) && !(await has('btnHarv2', 'is-sweep')) && k.sweepPen === -1 && (await text('penSwatch2')) === '0');
-  check('bar: the slot nearest its horn (90 of 180 s), label Horn growth', near(Number(await barM()), 0.5, 0.02) && !(await has('penBar', 'is-held')) && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Horn growth', await barM());
+  check('bar: the slot nearest its horn (45 of 90 s), label Horn growth', near(Number(await barM()), 0.5, 0.02) && !(await has('penBar', 'is-held')) && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Horn growth', await barM());
   await key(3);
   check('key 3 with no grown horn does nothing', (await kept()).trims === 0 && (await ranch()).res[2] === 0);
-  await startAt(GATE, { ranch: { slots: slots([0, 4]), modes: modes([2]) }, sustain: { horn: horns([1, 0]), clock: [0, 90] } });
+  await startAt(GATE, { ranch: { slots: slots([0, 4]), modes: modes([2]) }, sustain: { horn: horns([1, 0]), clock: [0, 45] } });
   await waitGame(0.3);
   check('a grown horn: third row shows the count (1) and Trim; the button sweeps', (await text('penSwatch2')) === '1' && (await text('btnHarv2')) === 'Trim' && !(await has('btnHarv2', 'is-off')) && (await has('btnHarv2', 'is-sweep')) && (await kept()).sweepPen === 0);
   await startAt(GATE, { ranch: { slots: slots([0, 4]), modes: modes([2]) }, sustain: { horn: horns([1, 1]) } });
@@ -261,7 +261,7 @@ async function testMigrate() {
   const k = await kept();
   const r = await ranch();
   check('version 11 save: the trim bin (5) is banked as Horn-Shrapnel; the tap tank stays', r.res[2] === 8 && k.store[1] === 0 && k.store[0] === 4 && k.horn.slice(0, 3).join() === '0,0,0', JSON.stringify({ res: r.res, store: k.store.slice(0, 2) }));
-  check('version 11 save: clocks kept (999 reads 180, so that horn grows on the first step)', near(k.clock[2], 40, 0.5) && (k.horn[3] === 1 || k.clock[3] === 180), JSON.stringify(k.clock.slice(0, 4)));
+  check('version 11 save: clocks kept (999 reads 90, so that horn grows on the first step)', near(k.clock[2], 40, 0.5) && (k.horn[3] === 1 || k.clock[3] === 90), JSON.stringify(k.clock.slice(0, 4)));
   await waitGame(0.5);
   check('the migration saves in the current format with the banked Shrapnel', (await savedNow()).v === SAVE_V && (await savedNow()).ranch.res[2] === 8);
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5, 6]), modes: modes([0, 2]), res: [0, 0, 0] }, sustain: { store: [3, 50] } }, 11);

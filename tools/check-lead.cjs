@@ -5,14 +5,14 @@
 // shows, the hook, a press re-clips and fires no net); a faint loses a led or dropped Elder (a new
 // wild one on the next visit); in the yard it walks to its spot (10, 15.2) and waits; the intake
 // panel's third row shows it with Harvest (key 3; Busy while the belt holds anything); sent, it
-// rides alone and pays the jackpot (3x a big gold: 174, 300, 90; x1.5 on a hit); the first Elder
+// rides alone and pays the jackpot (2x a big gold: 116, 200, 60; x1.5 on a hit); the first Elder
 // harvest ever shows the credits 2 s after the burst (play held, closable after 3 s, seen saved),
 // later ones do not; the tamed Elder and a riding Elder are saved, bad saved values read as none,
 // v22 migrates. Invariant monitor throughout, and fires on a planted Elder on the player.
 // Usage: node tools/check-lead.cjs dist/index.html [testA,testB]
 // Expected values from the stated design (GDD 14 items 233 to 238, built numbers 251 on), not CONFIG:
-// gap 2 (bodies 2.4 and 0.45: centres 4.85), lead 4.6 m/s, walk 4.2; spot (10, 15.2); jackpot 174,
-// 300, 90, hit x1.5 (261, 450, 135); credits 2 s after, closable after 3 s.
+// gap 2 (bodies 2.4 and 0.45: centres 4.85), lead 4.6 m/s, walk 4.2; spot (10, 15.2); jackpot 116,
+// 200, 60, hit x1.5 (174, 300, 90); credits 2 s after, closable after 3 s.
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 const { SAVE_V } = require('./expect.cjs');
@@ -229,10 +229,10 @@ async function popElder(hit, extra) {
 
 async function testJackpot() {
   const h = await popElder(false, { ending: { seen: 1 } });
-  check('the jackpot: 3x a big gold (174, 300, 90)', h.yields.join() === '174,300,90' && h.pops === 1, h.yields.join());
+  check('the jackpot: 2x a big gold (116, 200, 60)', h.yields.join() === '116,200,60' && h.pops === 1, h.yields.join());
   check('its debris stays inside the pool', h.debris + h.overflow >= 3 && h.debris <= 30, String(h.debris));
   const g = await popElder(true, { ending: { seen: 1 } });
-  check('a hit in the sweet zone: x1.5 (261, 450, 135)', g.yields.join() === '261,450,135' && g.grade === 2, g.yields.join());
+  check('a hit in the sweet zone: x1.5 (174, 300, 90)', g.yields.join() === '174,300,90' && g.grade === 2, g.yields.join());
 }
 
 async function testEnding() {
@@ -289,7 +289,7 @@ async function testSave() {
   const h0 = await ev(() => window.__game.harv());
   await until(() => window.__game.harv().elderPops > 0, null, 30000);
   const h1 = await ev(() => window.__game.harv());
-  check('a saved riding Elder rides again and pays the jackpot', h0.elder === 1 && h1.yields.join() === '174,300,90', h1.yields.join());
+  check('a saved riding Elder rides again and pays the jackpot', h0.elder === 1 && h1.yields.join() === '116,200,60', h1.yields.join());
   const [a, b] = await ev(() => { window.__game.tame(205, 0); const a = window.__game.elder(); window.__game.runAway(600); return [a, window.__game.elder()]; });
   check('frozen while away', a.x === b.x && a.phase === b.phase);
 }
