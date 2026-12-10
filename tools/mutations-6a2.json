@@ -12,7 +12,7 @@
  {
   "name": "counter-never-works",
   "file": "race.js",
-  "from": "i === 0 ? mx : b.ax * calm, i === 0 ? mz : b.az * calm",
+  "from": "me ? mx : b.ax * calm, me ? mz : b.az * calm",
   "to": "0, 0",
   "check": "check-race.cjs",
   "args": [
@@ -182,8 +182,8 @@
  {
   "name": "rivals-never-boost",
   "file": "race.js",
-  "from": "if (i === 0 ? actions <= 0 : WAIT[i] > 0) continue;",
-  "to": "if (i > 0 || actions <= 0) continue;",
+  "from": "if (me ? actions <= 0 : WAIT[i] > 0) continue;",
+  "to": "if (!me || actions <= 0) continue;",
   "check": "check-race.cjs",
   "args": [
    "testBoost"

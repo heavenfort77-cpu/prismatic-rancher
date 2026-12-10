@@ -67,6 +67,8 @@ async function start(at, extra, version) {
     window.__game.botOff();
     localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v, x, z }, extra || {})));
     window.__game.continueRun();
+    // 6b: the ride race is part of a meet; its window is held open here (check-meet tests the meet).
+    window.__game.setMeet(4, 1e6);
     window.__game.fast(1);
   }, [at.x, at.z, extra, version || SAVE_V]);
   await waitGame(0.2);

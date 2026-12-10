@@ -52,7 +52,7 @@
  {
   "name": "v25-dropped",
   "file": "save.js",
-  "from": "s.v <= 25",
+  "from": "s.v <= 26",
   "to": "s.v <= 24",
   "check": "check-race.cjs",
   "args": [
@@ -162,7 +162,7 @@
  {
   "name": "no-pull-back",
   "file": "main.js",
-  "from": "race.phase === RACE_OFF ? 1 : R.viewScale",
+  "from": "ranch.racing < 0 ? 1 : R.viewScale",
   "to": "1",
   "check": "check-race.cjs",
   "args": [
@@ -342,8 +342,8 @@
  {
   "name": "laps-one",
   "file": "race.js",
-  "from": "RUNLEN[i] >= C.laps * LEN",
-  "to": "RUNLEN[i] >= LEN",
+  "from": "race.laps * LEN && race.phase",
+  "to": "LEN && race.phase",
   "check": "check-race.cjs",
   "args": [
    "testWhole"

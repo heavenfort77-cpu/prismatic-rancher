@@ -8,7 +8,7 @@
 // Peppermint Leaf button, shown with a pip missing and a leaf held, and the treat row: the tap pen
 // now shows it under its Collect row, the intake its Popping Corn row, the counter a fourth item;
 // 4d adds the kettle panel; 4e the goblin shed panel with its snack bar; 4g.1 the workshop panel; 4g.2 the troll den panel; 4g.3 the orc hut panel; 5d the trait book panel, and the book's
-// new-entry mark at its widest beside the pips, clear of the minimap and pause; 5e.1 the old poacher's card; 6a.1 the counter's fifth row, the race gate panel and the race board).
+// new-entry mark at its widest beside the pips, clear of the minimap and pause; 5e.1 the old poacher's card; 6a.1 the counter's fifth row, the race gate panel and the race board; 6b the tote board).
 // Usage: node tools/check-layout.cjs dist/index.html
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -39,6 +39,8 @@ const PANELS = [
   ['troll den', { x: 22.5, z: 7.6, shop: { waders: 1 }, troll: { hired: 1, on: [1, 0] }, ranch: { res: [0, 400, 0] } }],
   // 4g.3: the orc hut, bog open, hired, four rows.
   ['orc hut', { x: 27.5, z: 7.6, shop: { waders: 1 }, orc: { hired: 1, on: [1, 0, 1] }, ranch: { res: [0, 0, 400] } }],
+  // 6b: the tote board while bets are open.
+  ['tote board', { x: -34, z: 42, shop: { waders: 1, course: 1 }, ranch: { res: [50, 0, 50] }, meet: { phase: 1, t: 0.05 } }],
   // 5d: the trait book, some entries kept and popped, medals lit (its own panel).
   ['trait book', { x: -11.5, z: 7.0, book: { kept: 0xfffff, popped: 0x1f, medals: 8 } }, 'bookPanel'],
 ];
@@ -101,6 +103,8 @@ function check(name, ok, detail) {
       window.__game.continueRun();
     }, { v: 26, x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { slots: [3] } });
     await page.waitForFunction(() => window.__game.ranch().open >= 0, null, { timeout: 10000 }).catch(() => {});
+    await page.evaluate(() => window.__game.setMeet(4, 1e6));
+    await page.waitForTimeout(150);
     await page.keyboard.press('Digit2');
     await page.waitForFunction(() => window.__game.race().phase === 1, null, { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(200);
