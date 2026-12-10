@@ -296,9 +296,9 @@ async function testSave() {
 }
 
 async function testOdds() {
-  const r = await ev(() => window.__game.simBets(3000));
-  const back = r.wins.map((w, k) => (w / 3000) * ODDS[k]);
-  check('the odds: every runner pays back 0.7 to 1.0 of its stake on average over 3,000 races', back.every((x) => x > 0.7 && x < 1), back.map((x) => x.toFixed(2)).join());
+  const r = await ev(() => window.__game.simBets(10000));
+  const back = r.wins.map((w, k) => (w / 10000) * ODDS[k]);
+  check('the odds: every runner pays back 0.7 to 1.0 of its stake on average over 10,000 races', back.every((x) => x > 0.7 && x < 1), back.map((x) => x.toFixed(2)).join());
   const mean = back.reduce((a, b) => a + b, 0) / 5;
   check('about 0.9 over all five (a house edge)', mean > 0.82 && mean < 0.95, mean.toFixed(3));
   check('the favourite wins most, the outsider least', r.wins.every((w, k) => k === 0 || w < r.wins[k - 1]), r.wins.join());
