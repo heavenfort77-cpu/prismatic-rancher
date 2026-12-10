@@ -60,6 +60,19 @@ function check(name, ok, detail) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
     await page.goto('file://' + file + '?test&tier=medium&nounicorns');
     await page.waitForFunction(() => window.__game && window.__game.scene() === 'title', null, { timeout: 30000 });
+    // The full-screen menus with every button shown: all of each in view, buttons 44 px high.
+    for (const id of ['title', 'pause', 'credits']) {
+      const out = await page.evaluate((id) => {
+        const m = document.getElementById(id);
+        const all = [m, ...m.children];
+        const was = all.map((e) => e.className);
+        all.forEach((e) => e.classList.remove('is-hidden'));
+        const bad = [...m.children].filter((e) => { const r = e.getBoundingClientRect(); return r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth || (e.tagName === 'BUTTON' && r.height < 44); }).map((e) => e.id);
+        all.forEach((e, k) => { e.className = was[k]; });
+        return bad;
+      }, id);
+      check(`${id} menu at ${w}x${h}: all in view`, out.length === 0, out.join(', '));
+    }
     for (const [name, save, panelId, pick] of PANELS) {
       await page.evaluate((s) => {
         localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v: 10 }, s)));
