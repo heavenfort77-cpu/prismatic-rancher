@@ -383,6 +383,9 @@ async function testReverseSetting() {
   await ev(() => window.__game.setReverse(true));
   const on = await ev(() => window.__game.gasPick(3000));
   check('reverse switched off in settings never comes; on, it does', off[2] === 0 && off[0] > 0 && off[1] > 0 && on[2] > 0 && saved === false, JSON.stringify({ off, on }));
+  // R3 (owner 2026-12-10): in the meadow a launch is 1 in 10, elsewhere 4 in 10.
+  const m = await ev(() => window.__game.gasPick(6000, 0));
+  check('meadow gas seldom launches (10%), elsewhere 40%', Math.abs(m[0] / 6000 - 0.1) < 0.02 && Math.abs(on[0] / 3000 - 0.4) < 0.04, `${(m[0] / 60).toFixed(1)}%, ${(on[0] / 30).toFixed(1)}%`);
 }
 
 async function testPost() {

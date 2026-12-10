@@ -1,4 +1,4 @@
-// Sonic check (Batch 5a.2): the counter's gear row (Waders, then Earmuffs 60 Horn-Shrapnel, then
+// Sonic check (Batch 5a.2): the counter's gear row (Waders, then Earmuffs 45 Horn-Shrapnel, then
 // Owned; notice; saved); a pulse runs 14 m/s for 40 m and knocks the player down (a pip, thrown
 // along the pulse) without earmuffs, nothing with them; a pulse bounces off a crystal wall and
 // comes back; a cavern unicorn that bolts shakes 0.5 s, then fires from its rear (bog ones never);
@@ -8,7 +8,7 @@
 // with a short tell.
 // Usage: node tools/check-sonic.cjs dist/index.html [testA,testB]
 // Expected values come from the stated assumptions (GDD 14 items 153, 155, 177 to 188), not from
-// CONFIG: earmuffs 60 Horn-Shrapnel; tell 0.5 s; 14 m/s; 40 m; hit 0.8 m; pool 8; the counter at
+// CONFIG: earmuffs 45 Horn-Shrapnel; tell 0.5 s; 14 m/s; 40 m; hit 0.8 m; pool 8; the counter at
 // (3.5, 5.8), stood at (3.5, 6.6); walls 1.2 thick; pips 3.
 const path = require('path');
 const { SAVE_V } = require('./expect.cjs');
@@ -88,18 +88,18 @@ function solidWall(c) {
 async function testGear() {
   await start(COUNTER, { ranch: { res: [0, 0, 100] } });
   check('gear row before the waders: Waders 20', (await text('btnHarv0')) === 'Waders' && (await text('penSwatch0')) === '20');
-  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 59] } }, { shop: { waders: 1 } }));
-  check('waders owned: the row offers Earmuffs for 60, greyed at 59', (await text('btnHarv0')) === 'Earmuffs' && (await text('penSwatch0')) === '60' && (await has('btnHarv0', 'is-off')));
+  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 44] } }, { shop: { waders: 1 } }));
+  check('waders owned: the row offers Earmuffs for 45, greyed at 44', (await text('btnHarv0')) === 'Earmuffs' && (await text('penSwatch0')) === '45' && (await has('btnHarv0', 'is-off')));
   await page.keyboard.press('Digit1');
   await waitGame(0.1);
-  check('key 1 at 59 buys nothing', (await shop()).earmuffs === 0 && (await ev(() => window.__game.ranch())).res[2] === 59);
-  await start(COUNTER, { ranch: { res: [0, 0, 70] }, shop: { waders: 1 } });
+  check('key 1 at 44 buys nothing', (await shop()).earmuffs === 0 && (await ev(() => window.__game.ranch())).res[2] === 44);
+  await start(COUNTER, { ranch: { res: [0, 0, 55] }, shop: { waders: 1 } });
   await page.keyboard.press('Digit1');
   await waitGame(0.1);
   const s = await shop();
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
   // 5b.1: after the earmuffs the gear row offers the Suit.
-  check('buy: earmuffs owned, 60 Horn-Shrapnel spent, the row moves on to the Suit, saved', s.earmuffs === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Suit' && saved.shop.earmuffs === 1 && saved.v === SAVE_V, JSON.stringify(s));
+  check('buy: earmuffs owned, 45 Horn-Shrapnel spent, the row moves on to the Suit, saved', s.earmuffs === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Suit' && saved.shop.earmuffs === 1 && saved.v === SAVE_V, JSON.stringify(s));
   check('its Company notice card shows', (await text('notice')).startsWith('Hear no fart, fear no fart!'));
   await page.keyboard.press('Digit1');
   await waitGame(0.1);

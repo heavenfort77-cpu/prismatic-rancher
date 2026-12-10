@@ -234,14 +234,30 @@ window.__jamBrain = function (who, K) {
     }
     return best;
   }
+  // By the ring it is in: seconds, ties won and lost; and where the Horn-Shrapnel comes from.
+  log.rings = [];
+  log.shrap = {};
+  function ringLog(k) { while (log.rings.length <= k) log.rings.push({ secs: 0, tied: 0, broke: 0, knocked: 0 }); return log.rings[k]; }
+  let was = null;
+  function watchShrap() {
+    const b = g.bounty(); const h = g.harv(); const u = g.sustain();
+    const now = { s: R.res[2], spent: SH.spent[2], filled: b.filled, collected: h.collected, trims: u.trims, r: g.office().paid };
+    if (was) {
+      const d = now.s - was.s + now.spent - was.spent;
+      if (d > 0) { const k = now.filled > was.filled ? 'bounty' : now.trims > was.trims ? 'trim' : now.r > was.r ? 'race' : 'harvest'; log.shrap[k] = (log.shrap[k] || 0) + d; }
+    }
+    was = now;
+    ringLog(S.ring).secs += Math.max(0, S.t - lastT);
+  }
   let tied = null;
   // A tie that ended without a catch: the unicorn broke free (or the player was knocked down).
   function watchTie() {
     if (H.tieTarget >= 0) { const u = g.unicorns().find((q) => q.i === H.tieTarget); if (u) tied = { cart: H.cart, knocks: H.knocks, color: u.color, big: u.big, ring: S.ring }; return; }
     if (!tied) return;
-    if (H.cart > tied.cart) count('tied');
-    else if (H.knocks > tied.knocks) count('knocked down in a tie');
-    else { count('broke free'); count('broke free: ' + (tied.big ? 'big ' : '') + (tied.color < 4 ? 'common' : tied.color < 8 ? 'uncommon' : 'rare')); }
+    const br = ringLog(tied.ring);
+    if (H.cart > tied.cart) { count('tied'); br.tied++; }
+    else if (H.knocks > tied.knocks) { count('knocked down in a tie'); br.knocked++; }
+    else { br.broke++; count('broke free'); count('broke free: ' + (tied.big ? 'big ' : '') + (tied.color < 4 ? 'common' : tied.color < 8 ? 'uncommon' : 'rare')); }
     tied = null;
   }
   function tie(u) {
@@ -620,6 +636,7 @@ window.__jamBrain = function (who, K) {
       if (mode === 'AFK') mode = Math.hypot(S.x, S.z) < 20 ? 'YARD' : H.cart > 0 ? 'HOME' : 'OUT';
     }
     watchMove();
+    watchShrap();
     watchTie();
     watchFaults();
     if (H.down > 0) { lastT = S.t; return; }

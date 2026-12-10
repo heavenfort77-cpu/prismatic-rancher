@@ -1,14 +1,14 @@
 // Speed ladder (real graphics chip): where long and slow frames come from. Round after round in one
-// browser, 6 s to settle and 20 s timed each: an empty page (a canvas cleared each frame), the same
-// with 30 draws, the game standing at the barn, the game's heaviest scene on a page that has been
+// browser, 6 s to settle and 20 s timed each: an empty page (a canvas cleared each frame) opened for
+// this round, one with 30 draws open the whole time, that one also writing 12 buffers a frame, the game standing at the barn, the game's heaviest scene on a page that has been
 // open the whole time, and that scene on a page opened for this round. Prints frames a second, p95,
 // the worst frame and how many frames took over 50 and 100 ms; then each long game frame by part
 // (logic, drawing calls, the rest). A measurement, not a gate.
-// Usage: node tools/perf-ladder.cjs dist/index.html [rounds=4] [--vsync] (--vsync: as a player has it)
+// Usage: node tools/perf-ladder.cjs dist/index.html [rounds=5] [--vsync] (--vsync: as a player has it)
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 const file = path.resolve(process.argv[2] || 'dist/index.html');
-const rounds = +process.argv[3] || 4;
+const rounds = +process.argv[3] || 5;
 const vsync = process.argv.includes('--vsync');
 const mac = process.platform === 'darwin';
 const ARGS = mac ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', ...(vsync ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit'])] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
@@ -36,9 +36,10 @@ const timed = () => new Promise((done) => {
   };
   requestAnimationFrame(f);
 });
-async function blank(browser, draws) {
+// up: buffers written anew each frame, as the game's pools were before R3 (12 of 768 bytes).
+async function blankPage(browser, draws, up) {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
-  await p.evaluate((draws) => {
+  await p.evaluate(([draws, up]) => {
     const c = document.createElement('canvas');
     c.width = innerWidth;
     c.height = innerHeight;
@@ -51,15 +52,27 @@ async function blank(browser, draws) {
     gl.linkProgram(pr);
     gl.useProgram(pr);
     gl.bindVertexArray(gl.createVertexArray());
+    const bufs = [];
+    const data = new Float32Array(192);
+    for (let k = 0; k < up; k++) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(k, 1); bufs.push(b); }
     const f = () => {
       requestAnimationFrame(f);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      for (const b of bufs) { data[0] = performance.now(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); }
       for (let k = 0; k < draws; k++) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     f();
-  }, draws);
-  out(draws ? 'empty+30' : 'empty', await p.evaluate(timed));
+  }, [draws, up]);
+  return p;
+}
+async function blank(browser) {
+  const p = await blankPage(browser, 0, 0);
+  out('empty fresh', await p.evaluate(timed));
   await p.close();
+}
+async function again(p, name) {
+  await p.bringToFront();
+  out(name, await p.evaluate(timed));
 }
 async function game(p, name, x, z, mode) {
   await p.bringToFront();
@@ -81,11 +94,14 @@ async function open(browser) {
 (async () => {
   const browser = await chromium.launch({ executablePath: mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome', headless: !mac, args: ARGS });
   const old = await open(browser);
+  const emptyOld = await blankPage(browser, 30, 0);
+  const uploadOld = await blankPage(browser, 30, 12);
   console.log(`ladder ${vsync ? 'vsync on (as a player has it)' : 'uncapped'}`);
   for (let r = 1; r <= rounds; r++) {
     console.log('-- round ' + r);
-    await blank(browser, 0);
-    await blank(browser, 30);
+    await blank(browser);
+    await again(emptyOld, 'empty old');
+    await again(uploadOld, 'upload old');
     await game(old, 'barn old', 0, 9, 'off');
     await game(old, 'heavy old', 160, 0, 'hunt');
     const fresh = await open(browser);

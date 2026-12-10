@@ -1,5 +1,5 @@
 // Rodeo check (Batch 5c.1): the Elder harness, the big blast and the rodeo. The gear row offers the
-// Harness after the suit (200 Horn-Shrapnel, notice, saved; out of order reads as none); the Elder's
+// Harness after the suit (120 Horn-Shrapnel, notice, saved; out of order reads as none); the Elder's
 // 4th own blast of a visit is big, then every 3rd (7th, 10th...), test blasts not counted: a 1.5 s
 // tell, a 5 m hit ring, a 4 m crater, then it sits dazed for 5 s (still, no blasts, the reach ring
 // shown) and blasts again 6 to 9 s later; with the harness owned and the player within 3 m of its
@@ -90,17 +90,17 @@ async function clipOn() {
 }
 
 async function testGear() {
-  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 199] } }, gear(false)));
-  check('after the suit the gear row offers the Harness for 200, greyed at 199', (await text('btnHarv0')) === 'Harness' && (await text('penSwatch0')) === '200' && (await has('btnHarv0', 'is-off')), await text('btnHarv0'));
+  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 119] } }, gear(false)));
+  check('after the suit the gear row offers the Harness for 120, greyed at 119', (await text('btnHarv0')) === 'Harness' && (await text('penSwatch0')) === '120' && (await has('btnHarv0', 'is-off')), await text('btnHarv0'));
   await page.keyboard.press('Digit1');
   await waitGame(0.1);
-  check('key 1 at 199 buys nothing', (await ev(() => window.__game.shop())).harness === 0);
-  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 210] } }, gear(false)));
+  check('key 1 at 119 buys nothing', (await ev(() => window.__game.shop())).harness === 0);
+  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 130] } }, gear(false)));
   await page.keyboard.press('Digit1');
   await waitGame(0.1);
   const sh = await ev(() => window.__game.shop());
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
-  check('buy: harness owned, 200 Horn-Shrapnel spent, Owned, saved', sh.harness === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Owned' && saved.shop.harness === 1 && saved.v === SAVE_V);
+  check('buy: harness owned, 120 Horn-Shrapnel spent, Owned, saved', sh.harness === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Owned' && saved.shop.harness === 1 && saved.v === SAVE_V);
   check('its Company notice shows', /big ones/.test(await text('notice')), await text('notice'));
   await start(COUNTER, { shop: { waders: 1, earmuffs: 1, suit: 0, harness: 1 } });
   check('a saved harness without the suit reads as none', (await ev(() => window.__game.shop())).harness === 0);

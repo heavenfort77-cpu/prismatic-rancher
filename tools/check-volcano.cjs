@@ -1,7 +1,7 @@
 // Volcano check (Batch 5b.1): the Cake Volcano ring (480 to 640, ring index 3, edge 4, world edge
 // 640); heat without the suit (fills in 10 s, drains twice as fast outside, bar shown and
 // flashing from 70%, full is a knockdown thrown inward and the meter to half, holds while knocked
-// down, the last pip a faint), none with the suit; the gear row Suit 120 Horn-Shrapnel after the
+// down, the last pip a faint), none with the suit; the gear row Suit 80 Horn-Shrapnel after the
 // earmuffs (notice, Owned, saved); volcano unicorns (big 0.25, flee 7.0, gold only here, Glow at
 // twice the bog's share, 6 natural spawns, gas jets not pulses); post 5 at (-390, -390) (panel,
 // drop, hunger unit 10, a v20 save with 4 posts); 58 patches with the first 54 unchanged, 4 volcano
@@ -129,15 +129,15 @@ async function testHeat() {
 async function testGear() {
   await start(COUNTER, { ranch: { res: [0, 0, 130] }, shop: { waders: 1 } });
   check('earmuffs come before the suit on the gear row', (await text('btnHarv0')) === 'Earmuffs');
-  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 119] } }, gear(false)));
-  check('after the earmuffs the row offers the Suit for 120, greyed at 119', (await text('btnHarv0')) === 'Suit' && (await text('penSwatch0')) === '120' && (await has('btnHarv0', 'is-off')));
-  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 130] } }, gear(false)));
+  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 79] } }, gear(false)));
+  check('after the earmuffs the row offers the Suit for 80, greyed at 79', (await text('btnHarv0')) === 'Suit' && (await text('penSwatch0')) === '80' && (await has('btnHarv0', 'is-off')));
+  await start(COUNTER, Object.assign({ ranch: { res: [0, 0, 90] } }, gear(false)));
   await page.keyboard.press('Digit1');
   await waitGame(0.1);
   const s = await shop();
   const saved = await ev(() => JSON.parse(localStorage.getItem('prismatic-rancher.save')));
   // 5c.1: after the suit the gear row offers the Harness (GDD 14 item 228), changed on purpose.
-  check('buy: suit owned, 120 Horn-Shrapnel spent, Harness next, saved', s.suit === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Harness' && saved.shop.suit === 1 && saved.v === SAVE_V);
+  check('buy: suit owned, 80 Horn-Shrapnel spent, Harness next, saved', s.suit === 1 && (await ev(() => window.__game.ranch())).res[2] === 10 && (await text('btnHarv0')) === 'Harness' && saved.shop.suit === 1 && saved.v === SAVE_V);
   check('its Company notice card shows', (await text('notice')).startsWith('Fireproof to the eyebrows!'));
 }
 

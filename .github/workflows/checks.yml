@@ -1,6 +1,6 @@
 # The full check run on GitHub (owner 2026-12-10): six Linux jobs balanced by time and the fps check
 # on a Mac. Runs only on a push to ci/run (everything) or ci/try (one small job, to prove the
-# route) or ci/ladder (the speed ladder on two Macs each way), never on main. Read-only: results come back as annotations.
+# route) or ci/ladder (the speed ladder on three Macs), never on main. Read-only: results come back as annotations.
 name: checks
 on:
   push:
@@ -55,8 +55,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ['', '--vsync']
-        copy: [1, 2]
+        mode: ['']
+        copy: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,4 +64,4 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
-      - run: node tools/perf-ladder.cjs dist/index.html 4 ${{ matrix.mode }}
+      - run: node tools/perf-ladder.cjs dist/index.html 5 ${{ matrix.mode }}
