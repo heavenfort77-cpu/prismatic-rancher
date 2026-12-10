@@ -55,8 +55,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ['']
-        copy: [1, 2, 3]
+        mode: [barn, new, empty]
+        copy: [1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,4 +64,4 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
-      - run: node tools/perf-ladder.cjs dist/index.html 5 ${{ matrix.mode }}
+      - run: node tools/perf-ladder.cjs dist/index.html ${{ matrix.mode }}

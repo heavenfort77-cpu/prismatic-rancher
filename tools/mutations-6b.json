@@ -358,5 +358,48 @@
   "args": [
    "testLines"
   ]
+ },
+ {
+  "name": "fuzz-book-forgotten",
+  "file": "book.js",
+  "from": "return { kept: book.kept, popped: book.popped, medals: book.medals };",
+  "to": "return { kept: book.kept & 3, popped: book.popped, medals: book.medals };",
+  "check": "check-fuzz.cjs",
+  "args": [
+   "1",
+   "trip"
+  ]
+ },
+ {
+  "name": "fuzz-canister-doubled-on-load",
+  "file": "hunt.js",
+  "from": "hunt.canisters = Number.isInteger(s.canisters) ? Math.max(0, Math.min(CANISTER_MAX, s.canisters)) : 0;",
+  "to": "hunt.canisters = Number.isInteger(s.canisters) ? Math.max(0, Math.min(CANISTER_MAX, s.canisters * 2)) : 0;",
+  "check": "check-fuzz.cjs",
+  "args": [
+   "1",
+   "trip"
+  ]
+ },
+ {
+  "name": "fuzz-bad-number-kept",
+  "file": "office.js",
+  "from": "return Number.isInteger(n) && n > 0 ? n : 0;",
+  "to": "return n;",
+  "check": "check-fuzz.cjs",
+  "args": [
+   "1",
+   "bad"
+  ]
+ },
+ {
+  "name": "meadow-gas-launches",
+  "file": "gas.js",
+  "from": "ringAt === RING_MEADOW ? G.weightsMeadow : G.weights",
+  "to": "G.weights",
+  "check": "check-hunt.cjs",
+  "args": [
+   "testReverseSetting"
+  ]
  }
 ]

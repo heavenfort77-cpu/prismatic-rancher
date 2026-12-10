@@ -14,7 +14,8 @@ const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
-const SIZES = [[844, 390, true], [390, 844, true], [1366, 768, false]];
+// R3: small phones too, both ways up.
+const SIZES = [[844, 390, true], [390, 844, true], [1366, 768, false], [740, 360, true], [640, 360, true], [360, 640, true], [320, 568, true], [568, 320, true]];
 const PANELS = [
   ['breed pen', { x: 9.5, z: 1.9, ranch: { slots: [3, 5], genes: [0x7f, 0] } }],
   ['tap pen', { x: 9.5, z: 1.9, ranch: { slots: [3, 5], modes: [1] }, sustain: { store: [7] } }],
