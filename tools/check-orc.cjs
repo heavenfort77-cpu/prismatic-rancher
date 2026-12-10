@@ -128,7 +128,7 @@ async function testHire() {
   await key(1);
   const o = await orc();
   check('key 1 hires: 200 spent, orc in the scene at its hut, notice', o.hired === 1 && (await ranch()).res[2] === 100 && o.inScene && o.x === HOME.x && o.z === HOME.z && (await text('notice')).startsWith('Fast feet, firm grip!'));
-  check('row 1 reads Owned, no price, greyed; switches lit', (await text('btnHarv0')) === 'Owned' && (await has('penSwatch0', 'is-empty')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv3', 'is-off')));
+  check('row 1 reads Tier up at 150, greyed at 100; switches lit', (await text('btnHarv0')) === 'Tier up' && (await text('penSwatch0')) === '150' && (await has('btnHarv0', 'is-off')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv3', 'is-off')));
   await key(2);
   await key(3);
   await key(4);
@@ -139,6 +139,34 @@ async function testHire() {
   check('key 1 again: no second hire', (await ranch()).res[2] === 100);
   await untilGame(() => window.__game.orc().notice === false, 6);
   check('the notice closes after 4 s', (await orc()).notice === false && (await hidden('notice')));
+}
+
+// Four tiers (owner 2026-12-11, "each tier should be better").
+async function testTiers() {
+  await start(HUT, kit([0, 0, 0], { ranch: { res: [0, 0, 650] } }));
+  check('an orc from before the tiers is tier 1', (await orc()).tier === 1 && (await text('penHead')) === 'Orc T1');
+  const left = [];
+  for (let k = 0; k < 4; k++) {
+    await key(1);
+    left.push((await ranch()).res[2] + ':' + (await orc()).tier);
+  }
+  check('key 1 tiers it up for 150, 200 and 250, then no more', left.join() === '500:2,300:3,50:4,50:4', left.join());
+  check('the panel: Orc T4, Max, no price; a Company card', (await text('penHead')) === 'Orc T4' && (await text('btnHarv0')) === 'Max' && (await has('penSwatch0', 'is-empty')) && (await text('notice')).startsWith('Longer reach'));
+  check('the tier saved', (await savedNow()).orc.tier === 4);
+  const cfg = await ev(() => window.__game.tiers().orc);
+  const up = (a) => a.every((v, i) => i === 0 || v > a[i - 1]);
+  check('every tier runs and works faster, reaches further, chases longer', up(cfg.speed) && up(cfg.work.map((v) => -v)) && up(cfg.grab) && up(cfg.chaseMax) && cfg.speed.length === 4, JSON.stringify(cfg));
+  const info = await crops();
+  let cherry = -1;
+  let far = 0;
+  info.patches.forEach((p, i) => { const d = Math.hypot(p.x, p.z); if (p.crop === CHERRY && d > far) { far = d; cherry = i; } });
+  await start(FAR, kit([0, 1, 0], { orc: { hired: 1, tier: 4, on: [0, 1, 0] }, crops: cropsWith({ found: found([CHERRY]), patch: patches([cherry]) }) }));
+  await waitGame(0.3);
+  await fast(2);
+  const v = await speedOut();
+  check('tier 4 runs 8.5 m/s (game time)', v > 8.4 && v < 8.6, v.toFixed(3));
+  await start(FAR, { orc: { hired: 1, tier: 9 }, crops: cropsWith() });
+  check('a bad tier in a save is clamped', (await orc()).tier === 4);
 }
 
 async function testStray() {
@@ -276,7 +304,7 @@ async function testSave() {
   await page.goto('file://' + file + '?test&tier=medium&nounicorns');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   const only = process.argv[3] ? process.argv[3].split(',') : null;
-  for (const t of [testPanel, testHire, testStray, testGiveUp, testNoRoom, testPost, testPatch, testWait, testAway, testSave]) if (!only || only.includes(t.name)) await t();
+  for (const t of [testPanel, testHire, testTiers, testStray, testGiveUp, testNoRoom, testPost, testPatch, testWait, testAway, testSave]) if (!only || only.includes(t.name)) await t();
   await collectViolations();
   check('invariants held through every step, every run', seenViolations.length === 0, seenViolations.slice(0, 3).join(' | '));
   await start(FAR, {});

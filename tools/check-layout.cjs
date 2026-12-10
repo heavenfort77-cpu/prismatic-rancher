@@ -38,10 +38,12 @@ const PANELS = [
   ['goblin shed', { x: 12.5, z: 7.4, worker: { tier: 2, snack: 60 }, ranch: { res: [0, 300, 0] } }],
   // 4g.1: the workshop, bog open, one part bought.
   ['workshop', { x: 17.5, z: 7.4, shop: { waders: 1 }, machine: { owned: [1, 0], on: [1, 0] }, ranch: { res: [200, 0, 0] } }],
+  // Both parts bought, four rows (levels, 2026-12-11).
+  ['workshop levels', { x: 17.5, z: 7.4, shop: { waders: 1 }, machine: { owned: [1, 1], level: [2, 3], on: [1, 0] }, ranch: { res: [200, 0, 0] } }],
   // 4g.2: the troll den, bog open, hired, three rows.
-  ['troll den', { x: 22.5, z: 7.6, shop: { waders: 1 }, troll: { hired: 1, on: [1, 0] }, ranch: { res: [0, 400, 0] } }],
+  ['troll den', { x: 22.5, z: 7.6, shop: { waders: 1 }, troll: { hired: 1, tier: 2, on: [1, 0] }, ranch: { res: [0, 500, 0] } }],
   // 4g.3: the orc hut, bog open, hired, four rows.
-  ['orc hut', { x: 27.5, z: 7.6, shop: { waders: 1 }, orc: { hired: 1, on: [1, 0, 1] }, ranch: { res: [0, 0, 400] } }],
+  ['orc hut', { x: 27.5, z: 7.6, shop: { waders: 1 }, orc: { hired: 1, tier: 2, on: [1, 0, 1] }, ranch: { res: [0, 0, 400] } }],
   // 6b: the tote board while bets are open.
   ['tote board', { x: -40, z: 42, shop: { waders: 1, course: 1 }, ranch: { res: [50, 0, 50] }, meet: { phase: 1, t: 0.05 } }, 'penPanel', 2],
   // 5d: the trait book, some entries kept and popped, medals lit (its own panel).

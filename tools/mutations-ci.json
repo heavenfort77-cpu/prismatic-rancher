@@ -1,0 +1,485 @@
+[
+ {
+  "name": "clock-without-course",
+  "file": "meet.js",
+  "from": "if (!ON || shop.course !== 1) return;\n  const riding",
+  "to": "if (!ON) return;\n  const riding",
+  "check": "check-meet.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "one-bet-race",
+  "file": "meet.js",
+  "from": "if (meet.heat < M.heats) {",
+  "to": "if (meet.heat < 1) {",
+  "check": "check-meet.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "same-colours",
+  "file": "meet.js",
+  "from": "      runner.color[i] = (runner.color[i] + 1) % COLORS;\n      j = -1;",
+  "to": "      runner.color[i] = runner.color[j];",
+  "check": "check-meet.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "no-call-card",
+  "file": "meet.js",
+  "from": "    notice(N_CALL);\n",
+  "to": "",
+  "check": "check-meet.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "winner-not-posted",
+  "file": "meet.js",
+  "from": "if (meet.heat === 0) meet.won0 = runner.color[w];",
+  "to": "if (meet.heat === 5) meet.won0 = runner.color[w];",
+  "check": "check-meet.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "two-lap-bet-race",
+  "file": "race.js",
+  "from": "  race.laps = M.laps;",
+  "to": "  race.laps = C.laps;",
+  "check": "check-meet.cjs",
+  "args": [
+   "testClock"
+  ]
+ },
+ {
+  "name": "ride-any-time",
+  "file": "race.js",
+  "from": "race.phase === OFF && race.open && !rodeo.leading",
+  "to": "race.phase === OFF && !rodeo.leading",
+  "check": "check-meet.cjs",
+  "args": [
+   "testRideWindow"
+  ]
+ },
+ {
+  "name": "ride-again",
+  "file": "meet.js",
+  "from": "(meet.phase === BET || meet.phase === RIDE) && !meet.rode;",
+  "to": "(meet.phase === BET || meet.phase === RIDE);",
+  "check": "check-meet.cjs",
+  "args": [
+   "testRideWindow"
+  ]
+ },
+ {
+  "name": "clock-runs-in-ride",
+  "file": "meet.js",
+  "from": "  if (riding) return;\n  if (meet.phase === HEAT)",
+  "to": "  if (meet.phase === HEAT)",
+  "check": "check-meet.cjs",
+  "args": [
+   "testRideWindow"
+  ]
+ },
+ {
+  "name": "bet-past-held",
+  "file": "meet.js",
+  "from": " && ranch.res[stakeKind(meet.stake)] >= stakeAmount(meet.stake);",
+  "to": ";",
+  "check": "check-meet.cjs",
+  "args": [
+   "testTote"
+  ]
+ },
+ {
+  "name": "stake-free",
+  "file": "meet.js",
+  "from": "    spendResource(meet.betKind, meet.betAmount);\n",
+  "to": "",
+  "check": "check-meet.cjs",
+  "args": [
+   "testTote"
+  ]
+ },
+ {
+  "name": "bet-twice",
+  "file": "meet.js",
+  "from": "if (meet.phase !== BET || meet.bet >= 0) return;",
+  "to": "if (meet.phase !== BET) return;",
+  "check": "check-meet.cjs",
+  "args": [
+   "testTote"
+  ]
+ },
+ {
+  "name": "bet-not-saved",
+  "file": "meet.js",
+  "from": "const bet = meet.bet >= 0 ? {",
+  "to": "const bet = false ? {",
+  "check": "check-meet.cjs",
+  "args": [
+   "testTote"
+  ]
+ },
+ {
+  "name": "tote-odds-wrong",
+  "file": "meet.js",
+  "from": "return M.odds[runner.grade[i]];",
+  "to": "return M.odds[i];",
+  "check": "check-meet.cjs",
+  "args": [
+   "testTote"
+  ]
+ },
+ {
+  "name": "bet-race-grabs-player",
+  "file": "race.js",
+  "from": "  if (!race.mine) return actions;\n  pin(pl);",
+  "to": "  pin(pl);",
+  "check": "check-meet.cjs",
+  "args": [
+   "testBetRace"
+  ]
+ },
+ {
+  "name": "bet-race-eats-presses",
+  "file": "race.js",
+  "from": "  if (!race.mine) return actions;\n  pin(pl);",
+  "to": "  if (!race.mine) return 0;\n  pin(pl);",
+  "check": "check-meet.cjs",
+  "args": [
+   "testBetRace"
+  ]
+ },
+ {
+  "name": "board-in-bet-race",
+  "file": "racehud.js",
+  "from": "race.phase !== OFF && race.mine;\n  show",
+  "to": "race.phase !== OFF;\n  show",
+  "check": "check-meet.cjs",
+  "args": [
+   "testBetRace"
+  ]
+ },
+ {
+  "name": "pays-stake-only",
+  "file": "meet.js",
+  "from": "pay(meet.betKind, meet.betAmount * oddsOf(w));",
+  "to": "pay(meet.betKind, meet.betAmount);",
+  "check": "check-meet.cjs",
+  "args": [
+   "testSettle"
+  ]
+ },
+ {
+  "name": "pays-fuel-always",
+  "file": "meet.js",
+  "from": "pay(meet.betKind, meet.betAmount * oddsOf(w));",
+  "to": "pay(FUEL, meet.betAmount * oddsOf(w));",
+  "check": "check-meet.cjs",
+  "args": [
+   "testSettle"
+  ]
+ },
+ {
+  "name": "loser-paid",
+  "file": "meet.js",
+  "from": "if (meet.bet === w) {",
+  "to": "if (meet.bet >= 0) {",
+  "check": "check-meet.cjs",
+  "args": [
+   "testSettle"
+  ]
+ },
+ {
+  "name": "running-bet-always-wins",
+  "file": "meet.js",
+  "from": "if (Math.random() < M.chance[b.grade]) pay",
+  "to": "if (b.grade >= 0) pay",
+  "check": "check-meet.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "meet-resumes",
+  "file": "meet.js",
+  "from": "const idle = s.phase === IDLE &&",
+  "to": "const idle = s.phase !== CALL &&",
+  "check": "check-meet.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "bad-bet-kind",
+  "file": "meet.js",
+  "from": " && (b.kind === FUEL || b.kind === SHRAP)",
+  "to": "",
+  "check": "check-meet.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "v26-dropped",
+  "file": "save.js",
+  "from": "s.v <= 27",
+  "to": "s.v <= 25",
+  "check": "check-meet.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "odds-too-kind",
+  "file": "config.js",
+  "from": "odds: Object.freeze([2, 4, 6, 7, 13])",
+  "to": "odds: Object.freeze([3, 5, 7, 9, 16])",
+  "check": "check-meet.cjs",
+  "args": [
+   "testTote"
+  ]
+ },
+ {
+  "name": "form-ignored",
+  "file": "race.js",
+  "from": "(M.speeds[grades[i]] +",
+  "to": "(M.speeds[0] +",
+  "check": "check-meet.cjs",
+  "args": [
+   "testOdds"
+  ]
+ },
+ {
+  "name": "ping-always",
+  "file": "ranchhud.js",
+  "from": "drawPing(meetPing, calling() && ranch.racing < 0,",
+  "to": "drawPing(meetPing, true,",
+  "check": "check-meet.cjs",
+  "args": [
+   "testPing"
+  ]
+ },
+ {
+  "name": "office-not-solid",
+  "file": "yard.js",
+  "from": "if (O.enabled && shop.course === 1) pushOutOfBox",
+  "to": "if (false) pushOutOfBox",
+  "check": "check-office.cjs",
+  "args": [
+   "testBuilding"
+  ]
+ },
+ {
+  "name": "office-pays-twice",
+  "file": "office.js",
+  "from": "  office.fuel = office.shrap = 0;\n  office.owedText",
+  "to": "  office.owedText",
+  "check": "check-office.cjs",
+  "args": [
+   "testCollect"
+  ]
+ },
+ {
+  "name": "office-shrap-lost",
+  "file": "office.js",
+  "from": "  bankResource(SHRAP, office.shrap);\n",
+  "to": "",
+  "check": "check-office.cjs",
+  "args": [
+   "testCollect"
+  ]
+ },
+ {
+  "name": "office-debt-not-saved",
+  "file": "office.js",
+  "from": "  office.dirty = true;\n  office.version++;\n}\n\n// True while",
+  "to": "  office.version++;\n}\n\n// True while",
+  "check": "check-office.cjs",
+  "args": [
+   "testSave"
+  ]
+ },
+ {
+  "name": "office-bet-banked-at-once",
+  "file": "meet.js",
+  "from": "  owe(kind, n);",
+  "to": "  ranch.res[kind] += n;",
+  "check": "check-office.cjs",
+  "args": [
+   "testPayout"
+  ]
+ },
+ {
+  "name": "office-no-way-back",
+  "file": "main.js",
+  "from": "else if (OFFICE_ON && pick === 4) closeOffice();",
+  "to": "else if (false) closeOffice();",
+  "check": "check-office.cjs",
+  "args": [
+   "testMenu"
+  ]
+ },
+ {
+  "name": "office-stays-open",
+  "file": "main.js",
+  "from": "  else closeOffice();\n",
+  "to": "",
+  "check": "check-office.cjs",
+  "args": [
+   "testMenu"
+  ]
+ },
+ {
+  "name": "office-clock-stuck",
+  "file": "officehud.js",
+  "from": "secs === shown.secs && ",
+  "to": "",
+  "check": "check-office.cjs",
+  "args": [
+   "testLines"
+  ]
+ },
+ {
+  "name": "office-no-racer-unsaid",
+  "file": "officehud.js",
+  "from": "  return fit ? OPEN : OPEN_NO_RACER;",
+  "to": "  return OPEN;",
+  "check": "check-office.cjs",
+  "args": [
+   "testLines"
+  ]
+ },
+ {
+  "name": "fuzz-book-forgotten",
+  "file": "book.js",
+  "from": "return { kept: book.kept, popped: book.popped, medals: book.medals };",
+  "to": "return { kept: book.kept & 3, popped: book.popped, medals: book.medals };",
+  "check": "check-fuzz.cjs",
+  "args": [
+   "1",
+   "trip"
+  ]
+ },
+ {
+  "name": "fuzz-canister-doubled-on-load",
+  "file": "hunt.js",
+  "from": "hunt.canisters = Number.isInteger(s.canisters) ? Math.max(0, Math.min(CANISTER_MAX, s.canisters)) : 0;",
+  "to": "hunt.canisters = Number.isInteger(s.canisters) ? Math.max(0, Math.min(CANISTER_MAX, s.canisters * 2)) : 0;",
+  "check": "check-fuzz.cjs",
+  "args": [
+   "1",
+   "trip"
+  ]
+ },
+ {
+  "name": "fuzz-bad-number-kept",
+  "file": "office.js",
+  "from": "return Number.isInteger(n) && n > 0 ? n : 0;",
+  "to": "return n;",
+  "check": "check-fuzz.cjs",
+  "args": [
+   "1",
+   "bad"
+  ]
+ },
+ {
+  "name": "meadow-gas-launches",
+  "file": "gas.js",
+  "from": "ringAt === RING_MEADOW ? G.weightsMeadow : G.weights",
+  "to": "G.weights",
+  "check": "check-hunt.cjs",
+  "args": [
+   "testReverseSetting"
+  ]
+ },
+ {
+  "name": "troll-tier-slow",
+  "file": "troll.js",
+  "from": "walk(dt * T.speed[troll.tier - 1]);",
+  "to": "walk(dt * T.speed[0]);",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "troll-tier-free",
+  "file": "troll.js",
+  "from": "    spendResource(T.priceKind, cost);\n",
+  "to": "    if (!troll.hired) spendResource(T.priceKind, cost);\n",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "troll-one-post",
+  "file": "troll.js",
+  "from": "    else if (troll.cartN < Math.min(T.cart[troll.tier - 1], freeRoom()) && findPost(-1)) return;\n",
+  "to": "",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "troll-tier-lost",
+  "file": "troll.js",
+  "from": "hired: troll.hired, tier: troll.tier, on: Array.from(troll.on), cart",
+  "to": "hired: troll.hired, on: Array.from(troll.on), cart",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "orc-tier-slow",
+  "file": "orc.js",
+  "from": "walk(dt * O.speed[orc.tier - 1]);",
+  "to": "walk(dt * O.speed[0]);",
+  "check": "check-orc.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "orc-tier-unaffordable",
+  "file": "orc.js",
+  "from": "if (cost < 0 || ranch.res[O.priceKind] < cost) return false;",
+  "to": "if (cost < 0) return false;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "pump-level-ignored",
+  "file": "machine.js",
+  "from": "M.pumpFee[machine.level[PUMP] - 1]",
+  "to": "M.pumpFee[0]",
+  "check": "check-machine.cjs",
+  "args": [
+   "testLevels"
+  ]
+ },
+ {
+  "name": "stir-level-ignored",
+  "file": "machine.js",
+  "from": "M.stirEvery[machine.level[STIRRER] - 1]",
+  "to": "M.stirEvery[0]",
+  "check": "check-machine.cjs",
+  "args": [
+   "testLevels"
+  ]
+ }
+]

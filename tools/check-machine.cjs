@@ -104,6 +104,40 @@ async function testBuy() {
   check('purchase and switch saved', s.v === SAVE_V && s.machine.owned[0] === 1 && s.machine.on[0] === 0 && s.ranch.res[0] === 80);
 }
 
+// Three levels each (owner 2026-12-11, "each tier should be better").
+async function testLevels() {
+  await start(SHOP, bog(1000, { machine: { owned: [1, 0], on: [1, 0] } }));
+  check('a pump from before the levels is level 1; its next is row 3, the stirrer has none yet', (await machine()).level.join() === '1,0' && (await text('btnHarv2')) === 'Pump 2' && (await text('penSwatch2')) === '150' && !(await hidden('penRow2')) && (await hidden('penRow3')));
+  const left = [];
+  for (let k = 0; k < 3; k++) {
+    await key(3);
+    left.push((await ranch()).res[0] + ':' + (await machine()).level[0]);
+  }
+  check('key 3 buys levels 2 and 3 for 150 and 250, then no more', left.join() === '850:2,600:3,600:3' && (await text('btnHarv2')) === 'Max', left.join());
+  check('the pump stays on through it; a Company card', (await machine()).on[0] === 1 && (await text('notice')).startsWith('More pressure'));
+  await key(4);
+  check('key 4 with no stirrer buys nothing', (await machine()).level.join() === '3,0' && (await ranch()).res[0] === 600);
+  await key(2);
+  await key(4);
+  check('the stirrer bought for 150, its level 2 for 180', (await machine()).level.join() === '3,2' && (await ranch()).res[0] === 270);
+  check('the levels saved', (await savedNow()).machine.level.join() === '3,2');
+  const cfg = await ev(() => window.__game.tiers().machine);
+  const down = (a) => a.every((v, i) => i === 0 || v <= a[i - 1]);
+  check('every level keeps less Fuel or works faster', down(cfg.pumpFee) && down(cfg.stirEvery) && down(cfg.stirFee) && cfg.pumpFee[2] < cfg.pumpFee[0] && cfg.stirEvery[2] < cfg.stirEvery[1], JSON.stringify(cfg));
+  for (const [level, want] of [[2, 10], [3, 12]]) {
+    await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [9], clock: [118] }, machine: { owned: [1, 0], level: [level, 0], on: [1, 0] } }));
+    await waitGame(3);
+    check('a full tank at pump level ' + level + ': ' + want + ' Fuel', (await ranch()).res[0] === want && (await machine()).pumps === 1, (await ranch()).res[0]);
+  }
+  await start(FAR, bog(5, { crops: { store: store([[CHERRY, 3]]), found: found([CHERRY]), plot: [-1, -1, -1, -1] }, kettle: { sweet: CHERRY, spice: -1 }, machine: { owned: [0, 1], level: [0, 3], on: [0, 1] }, bait: 0 }));
+  await waitGame(11);
+  const early = (await machine()).stirs;
+  await waitGame(2);
+  check('stirrer level 3: a batch in 12 s for no Fuel', early === 0 && (await machine()).stirs === 1 && (await ranch()).res[0] === 5, JSON.stringify([early, (await machine()).stirs]));
+  await start(FAR, { machine: { owned: [0, 1], level: [3, 7], on: [0, 1] } });
+  check('bad levels in a save: none for a part not owned, the rest clamped', (await machine()).level.join() === '0,3');
+}
+
 async function testPump() {
   await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [9], clock: [118] }, machine: { owned: [1, 0], on: [1, 0] } }));
   await waitGame(3);
@@ -177,7 +211,7 @@ async function untilGame(cond, secs) {
   await page.goto('file://' + file + '?test&tier=medium&nounicorns');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   const only = process.argv[3] ? process.argv[3].split(',') : null;
-  for (const t of [testPanel, testBuy, testPump, testStirrer, testAway, testSave]) if (!only || only.includes(t.name)) await t();
+  for (const t of [testPanel, testBuy, testLevels, testPump, testStirrer, testAway, testSave]) if (!only || only.includes(t.name)) await t();
   await collectViolations();
   check('invariants held through every step, every run', seenViolations.length === 0, seenViolations.slice(0, 3).join(' | '));
   await start(FAR, {});

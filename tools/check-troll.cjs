@@ -121,7 +121,7 @@ async function testHire() {
   await key(1);
   const t = await troll();
   check('key 1 hires: 300 spent, troll in the scene at its den, notice', t.hired === 1 && (await ranch()).res[1] === 100 && t.inScene && t.x === HOME.x && t.z === HOME.z && (await text('notice')).startsWith('Strong back, no questions asked!'));
-  check('row 1 reads Owned, no price, greyed; switches lit', (await text('btnHarv0')) === 'Owned' && (await has('penSwatch0', 'is-empty')) && (await has('btnHarv0', 'is-off')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv2', 'is-off')));
+  check('row 1 reads Tier up at 300, greyed at 100; switches lit', (await text('btnHarv0')) === 'Tier up' && (await text('penSwatch0')) === '300' && (await has('btnHarv0', 'is-off')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv2', 'is-off')));
   await key(2);
   await key(3);
   check('keys 2 and 3 switch posts and plots off', (await troll()).on.join() === '0,0' && (await text('btnHarv1')) === 'Posts off' && (await text('btnHarv2')) === 'Plots off');
@@ -131,6 +131,40 @@ async function testHire() {
   check('key 1 again: no second hire', (await ranch()).res[1] === 100);
   await untilGame(() => window.__game.troll().notice === false, 6);
   check('the notice closes after 4 s', (await troll()).notice === false && (await hidden('notice')));
+}
+
+// Four tiers (owner 2026-12-11, "each tier should be better").
+async function testTiers() {
+  await start(DEN, kit([0, 0], { ranch: { res: [0, 1400, 0] } }));
+  check('a troll from before the tiers is tier 1', (await troll()).tier === 1 && (await text('penHead')) === 'Troll T1');
+  const left = [];
+  for (let k = 0; k < 4; k++) {
+    await key(1);
+    left.push((await ranch()).res[1] + ':' + (await troll()).tier);
+  }
+  check('key 1 tiers it up for 300, 450 and 600, then no more', left.join() === '1100:2,650:3,50:4,50:4', left.join());
+  check('the panel: Troll T4, Max, no price, greyed; a Company card', (await text('penHead')) === 'Troll T4' && (await text('btnHarv0')) === 'Max' && (await has('penSwatch0', 'is-empty')) && (await has('btnHarv0', 'is-off')) && (await text('notice')).startsWith('Bigger troll'));
+  check('the tier saved', (await savedNow()).troll.tier === 4);
+  const cfg = await ev(() => window.__game.tiers().troll);
+  const up = (a) => a.every((v, i) => i === 0 || v > a[i - 1]);
+  check('every tier walks faster, works faster and carries more', up(cfg.speed) && up(cfg.work.map((v) => -v)) && up(cfg.cart) && cfg.speed.length === 4, JSON.stringify(cfg));
+  // Two posts, two unicorns in each: tier 4 fetches all four in one trip, tier 1 two.
+  for (const [tier, want] of [[1, 2], [4, 4]]) {
+    await start(FAR, kit([1, 0], { troll: { hired: 1, tier, on: [1, 0] }, posts: { held: held([3, 5, 1, 2]) } }));
+    await fast(4);
+    await untilGame(() => window.__game.troll().unloaded >= 1, 200);
+    const t = await troll();
+    check('tier ' + tier + ' brings ' + want + ' home from two posts in one trip', t.unloaded === want && t.fetched === want, JSON.stringify([t.unloaded, t.fetched]));
+  }
+  await start(FAR, kit([1, 0], { troll: { hired: 1, tier: 4, on: [1, 0] }, posts: { held: held([3, 5]) } }));
+  await waitGame(0.5);
+  await fast(2);
+  const v = await speedOut();
+  check('tier 4 walks 5.0 m/s (game time)', v > 4.9 && v < 5.1, v.toFixed(3));
+  await start(FAR, { troll: { hired: 1, tier: 9, on: [1, 1] } });
+  check('a bad tier in a save is clamped', (await troll()).tier === 4);
+  await start(FAR, { troll: { hired: 0, tier: 3, on: [1, 1] } });
+  check('a tier without a troll is none', (await troll()).tier === 0 && !(await troll()).inScene);
 }
 
 async function testPlots() {
@@ -271,7 +305,7 @@ async function testSave() {
   await page.goto('file://' + file + '?test&tier=medium&nounicorns');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   const only = process.argv[3] ? process.argv[3].split(',') : null;
-  for (const t of [testPanel, testHire, testPlots, testFetch, testOrder, testRoom, testWait, testEmpty, testAway, testSave]) if (!only || only.includes(t.name)) await t();
+  for (const t of [testPanel, testHire, testTiers, testPlots, testFetch, testOrder, testRoom, testWait, testEmpty, testAway, testSave]) if (!only || only.includes(t.name)) await t();
   await collectViolations();
   check('invariants held through every step, every run', seenViolations.length === 0, seenViolations.slice(0, 3).join(' | '));
   await start(FAR, {});

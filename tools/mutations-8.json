@@ -1,0 +1,82 @@
+[
+ {
+  "name": "troll-tier-slow",
+  "file": "troll.js",
+  "from": "walk(dt * T.speed[troll.tier - 1]);",
+  "to": "walk(dt * T.speed[0]);",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "troll-tier-free",
+  "file": "troll.js",
+  "from": "    spendResource(T.priceKind, cost);\n",
+  "to": "    if (!troll.hired) spendResource(T.priceKind, cost);\n",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "troll-one-post",
+  "file": "troll.js",
+  "from": "    else if (troll.cartN < Math.min(T.cart[troll.tier - 1], freeRoom()) && findPost(-1)) return;\n",
+  "to": "",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "troll-tier-lost",
+  "file": "troll.js",
+  "from": "hired: troll.hired, tier: troll.tier, on: Array.from(troll.on), cart",
+  "to": "hired: troll.hired, on: Array.from(troll.on), cart",
+  "check": "check-troll.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "orc-tier-slow",
+  "file": "orc.js",
+  "from": "walk(dt * O.speed[orc.tier - 1]);",
+  "to": "walk(dt * O.speed[0]);",
+  "check": "check-orc.cjs",
+  "args": [
+   "testTiers"
+  ]
+ },
+ {
+  "name": "orc-tier-unaffordable",
+  "file": "orc.js",
+  "from": "if (cost < 0 || ranch.res[O.priceKind] < cost) return false;",
+  "to": "if (cost < 0) return false;",
+  "check": "check-orc.cjs",
+  "args": [
+   "testHire"
+  ]
+ },
+ {
+  "name": "pump-level-ignored",
+  "file": "machine.js",
+  "from": "M.pumpFee[machine.level[PUMP] - 1]",
+  "to": "M.pumpFee[0]",
+  "check": "check-machine.cjs",
+  "args": [
+   "testLevels"
+  ]
+ },
+ {
+  "name": "stir-level-ignored",
+  "file": "machine.js",
+  "from": "M.stirEvery[machine.level[STIRRER] - 1]",
+  "to": "M.stirEvery[0]",
+  "check": "check-machine.cjs",
+  "args": [
+   "testLevels"
+  ]
+ }
+]
