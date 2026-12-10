@@ -1,17 +1,18 @@
 // ===== RACE MEETS =====
 // Batch 6b (GDD 13 Racecourse; GDD 14 items 332 on): every few minutes of play a race meet is
 // called (a Company card and a HUD ping to the gate), then come two bet races, then the ride race.
-// At the tote board the player picks one of five rival runners, a stake and Bet; a runner's odds
+// At the office's betting desk the player picks one of five rival runners, a stake and Bet; a runner's odds
 // follow from its form, whose real winning chance was measured (simBets), so a bet returns about
 // 0.9 of its stake on average. Stakes are Rainbow Fuel or Horn-Shrapnel only and leave the
-// resources when placed; winnings bank at the finish. The player's ride race can start at the gate
+// resources when placed; winnings wait at the race office (office.js, R1). The player's ride race can start at the gate
 // any time in the meet while no bet race runs, once a meet; the meet clock holds during it.
 // Play time only. Saved: the clock, the last winners, and a bet that was still running (settled
 // by its runner's chance on the next load, so closing the game neither saves nor loses it).
 import { CONFIG } from './config.js';
-import { ranch, spendResource, bankResource, FUEL, SHRAP } from './ranch.js';
+import { ranch, spendResource, FUEL, SHRAP } from './ranch.js';
 import { shop } from './shop.js';
 import { race, OFF, RESULT, startBetRace } from './race.js';
+import { owe, OFFICE_ON } from './office.js';
 
 const M = CONFIG.meet;
 const N = CONFIG.race.field;
@@ -195,14 +196,14 @@ function settle(w) {
 
 // HOT
 function pay(kind, n) {
-  bankResource(kind, n);
+  owe(kind, n);
   meet.paid += n;
 }
 
-// True when the player is at the tote board.
+// True when the player is at the tote board (only with the race office off, R1).
 // HOT
 export function atTote(x, z) {
-  return ON && shop.course === 1 && (x - M.toteX) * (x - M.toteX) + (z - M.toteZ) * (z - M.toteZ) <= M.toteRadius * M.toteRadius;
+  return ON && !OFFICE_ON && shop.course === 1 && (x - M.toteX) * (x - M.toteX) + (z - M.toteZ) * (z - M.toteZ) <= M.toteRadius * M.toteRadius;
 }
 
 // True while a bet can be placed with the stake chosen.

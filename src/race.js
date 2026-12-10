@@ -15,7 +15,8 @@
 // rival riders, both hidden between races. Play time only; a race is not saved.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { ranch, bankResource, FUEL, SHRAP, RACE } from './ranch.js';
+import { ranch, FUEL, SHRAP, RACE } from './ranch.js';
+import { owe, OFFICE_ON } from './office.js';
 import { shop } from './shop.js';
 import { rodeo } from './rodeo.js';
 import { yieldOf } from './harvester.js';
@@ -126,9 +127,12 @@ function pooled(scene, geo, mat, n, color) {
   return m;
 }
 
-// What stands on the course, one card set: the rail posts, the start lamps and the tote board.
+// What stands on the course, one card set: the race office (R1), the start lamps, the tote board
+// and the rail posts.
 function courseCards() {
-  const list = [['gate', C.gateX, C.gateZ - 1.2, [0.4, 0.14]]];
+  const O = CONFIG.office;
+  const list = [['gate', OFFICE_ON ? O.lampsX : C.gateX, C.gateZ - 1.2, [0.4, 0.14]]];
+  if (OFFICE_ON) list.push(['office', O.x, O.z + O.depth / 2, [O.width / 2, 0.25]]);
   if (M.enabled) list.push(['tote', M.toteX, M.toteZ - 1.2, [1.9, 0.2]]);
   const count = Math.round(LEN / C.railGap);
   for (let k = 0; k < count; k++) {
@@ -549,7 +553,7 @@ function aheadOf(j) {
   return DONE[j] > 0 || RUNLEN[j] > RUNLEN[0];
 }
 
-// The result: the place is fixed and the pay banked.
+// The result: the place is fixed and the pay goes to the race office (R1).
 // HOT
 function showResult() {
   const slot = ranch.racing;
@@ -560,8 +564,8 @@ function showResult() {
     race.shrap = Math.ceil(yieldOf(SHRAP, s, ranch.slotGene[slot], m) * C.winShare);
     race.wins++;
   } else race.fuel = C.fee;
-  bankResource(FUEL, race.fuel);
-  bankResource(SHRAP, race.shrap);
+  owe(FUEL, race.fuel);
+  owe(SHRAP, race.shrap);
   ranch.dirty = true;
   race.phase = RESULT;
   race.t = C.resultTime;

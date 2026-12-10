@@ -21,7 +21,7 @@ export const settings = { reverse: true, music: true };
 // bin is banked as Horn-Shrapnel by sustain.js) and version 12 saves (Batch 4b.1: a free feed bin, no
 // crops; the bin's portions become Cotton Candy Grass in crops.js) and version 13 saves (Batch 4c.1: no treat
 // charges, no loaded corn, no bought plots or clover marks) and version 14 saves (Batch 4c.3: plain bait,
-// no kettle choices) and version 15 saves (Batch 4d: no goblin) and version 16 saves (Batch 4f: no machine) and version 17 saves (Batch 4g.1: no troll) and version 18 saves (Batch 4g.2: no orc) and version 19 saves (Batch 5a.1: no earmuffs) and version 20 saves (Batch 5a.2: no suit) and every later one up to version 26 saves (Batch 6a.2: no race meets) are migrated; missing fields take their defaults.
+// no kettle choices) and version 15 saves (Batch 4d: no goblin) and version 16 saves (Batch 4f: no machine) and version 17 saves (Batch 4g.1: no troll) and version 18 saves (Batch 4g.2: no orc) and version 19 saves (Batch 5a.1: no earmuffs) and version 20 saves (Batch 5a.2: no suit) and every later one up to version 27 saves (Batch 6b: no race office) are migrated; missing fields take their defaults.
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SV.key);
@@ -29,7 +29,7 @@ export function loadSave() {
     const s = JSON.parse(raw);
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
     if (s.v === 1) return { v: SV.version, x: s.x, z: s.z };
-    if (s.v >= 2 && s.v <= 26) return { ...s, v: SV.version };
+    if (s.v >= 2 && s.v <= 27) return { ...s, v: SV.version };
     return s.v === SV.version ? s : null;
   } catch (e) {
     return null;

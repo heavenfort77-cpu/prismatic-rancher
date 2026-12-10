@@ -1,8 +1,9 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-10 11:50 (Brunei). Read this file first; nothing else is needed to start. The master GDD is `docs/GDD.md` in the repo (v1.38; the Project's copy is older): open only the items named here. Older handoffs: `docs/tracking/archive/` (the last one, `HANDOFF-2026-12-10b.md`, holds the long Open list and batch tables). The owner's rules (Project instructions) apply to every step; he is on a phone: short factual replies, no deadlines, no apologies.
+Updated 2026-12-10 12:45 (Brunei). Read this file first; nothing else is needed to start. The master GDD is `docs/GDD.md` in the repo (v1.38; the Project's copy is older): open only the items named here. Older handoffs: `docs/tracking/archive/` (the last one, `HANDOFF-2026-12-10b.md`, holds the long Open list and batch tables). The owner's rules (Project instructions) apply to every step; he is on a phone: short factual replies, no deadlines, no apologies.
 
 ## Where the job is
+- **R1, the race office (GDD 14 items 356 to 360), on branch `race-office`, not on main:** built and checked; the building's look and the clerk's lines wait for the owner's yes, then merge to main. Save format v28.
 - **In the game on main (commit 7668fc0), not published:** W1 the walk (GDD 14 item 353), W2 the worn trait marks and icons (354), M1 the owner's ten music tracks (355). Owner approved at 10:47 ("use it. and approval"); taken as a yes to W1, W2, the yard pieces and the clean HUD.
 - **Publishing is blocked by speed only.** Run 10: 6 of 6 Linux jobs pass; the Mac job has 2 FAIL lines (see Performance). That is the next job: cause first, no look changed without asking.
 - Waiting from the owner: music for the title, the credits and the quiet beat (prompts 1, 12, 13 in `docs/music-prompts.md`); the music generator's name and that its plan allows commercial use (CREDITS.md row).
@@ -22,7 +23,7 @@ Updated 2026-12-10 11:50 (Brunei). Read this file first; nothing else is needed 
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD), W1, W2, M1.
 - Not published because the Mac fps job fails. See Performance.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). The walk, marks, yard pieces and clean HUD (10:47).
-- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 356); looks still go to the owner as samples. Save format v27 (`tools/expect.cjs`).
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 361); looks still go to the owner as samples. Save format v28 on `race-office`, v27 on main (`tools/expect.cjs`).
 - Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 
@@ -36,7 +37,7 @@ Updated 2026-12-10 11:50 (Brunei). Read this file first; nothing else is needed 
 ## Checks
 - During a batch run only the affected and failed checks, fast: `node -r ./tools/fast.cjs tools/check-x.cjs dist/index.html`; always `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`. Normal speed only: layout, minimap (and `phone`), runtime.
 - One full run at the end, on GitHub: `sh tools/ci-run.sh` (6 Linux jobs, under 2 min; `mac` also waits for the fps job, 11 min). Count the FAIL lines; only one run at a time gets through, the next one queues.
-- Full list: 36 checks (walk and music new) and 27 planted faults; seven more faults for the walk and music in `tools/mutations-7.json` (the four walk ones caught here; the three music ones not run: real-speed, slow) (`tools/ci-parts.txt`). Last full results: run 10 (7668fc0) 6 of 6 Linux jobs. Also seen once on 2026-12-10, not again in 4 reruns, cause not proven: check-meet `its first runner home wins: posted` (guess: the meet's result and the race are read one step apart).
+- Full list: 37 checks (office new on `race-office`) and 36 planted faults; seven more faults for the walk and music in `tools/mutations-7.json` (the four walk ones caught here; the three music ones not run: real-speed, slow) (`tools/ci-parts.txt`). Last full results: run 10 (7668fc0) 6 of 6 Linux jobs. Also seen once on 2026-12-10, not again in 4 reruns, cause not proven: check-meet `its first runner home wins: posted` (guess: the meet's result and the race are read one step apart).
 
 ## Performance (open; blocks publishing)
 Limits: worst frame 100 ms, p95 25 ms, 60 fps, the bog within 10% of the hub.

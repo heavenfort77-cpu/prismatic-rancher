@@ -295,6 +295,92 @@ def gate(sc):
     for k in range(-5, 6): sc.rgb[BY - 83, CX + k * 6] = hx(BULB[0]); sc.rgb[BY - 62, CX + k * 6] = hx(BULB[0])
     for k, r in enumerate((S.LOLLY_R, S.TOFFEE, S.GUM)): m, v = disc(CX - 21 + 21 * k, BY - 72, 7, 7); paint(sc, m, band(v, r), r[3]); spec_(sc, CX - 24 + 21 * k, BY - 76, 2)
 
+# the race office (R1): gingerbread ticket house in racing silks; the approved goblin, cut at the waist, is the clerk
+SILK_A = ["#9A78D8", "#6E4FB4", "#4C3488", "#2C1C56"]
+SILK_B = ["#FFF0B8", "#FFD769", "#DCA83A", "#8A6420"]
+DARK = ["#3B2440", "#2A1830"]
+
+def clerk():
+    """Left half of the approved goblin (goggles), facing south, mirrored: no staff in the way."""
+    import re, io, base64, json
+    t = open(os.path.join(HERE, "../../src/atlas.js")).read()
+    f = json.loads(re.search(r"FRAMES = Object.freeze\((\{.*?\})\);", t).group(1))["goblin3"]
+    im = Image.open(io.BytesIO(base64.b64decode(re.search(r"ATLAS_PNG = 'data:image/png;base64,([^']+)", t).group(1)))).convert("RGBA")
+    a = np.array(im)[f["y"]:f["y"] + 64, f["x"] + 128:f["x"] + 192]
+    out = a.copy(); out[:, 32:] = a[:, 31::-1][:, :32]
+    return out
+
+def office(sc):
+    w, wh, rh = 146, 64, 44
+    x0, x1 = CX - w // 2, CX + w // 2
+    m = box(x0, x1, BY - wh, BY)
+    sc.rgb[m] = np.where((xx < x0 + 7)[..., None], hx(GINGER[0]), np.where((xx > x1 - 8)[..., None], hx(GINGER[2]), hx(GINGER[1])))[m]
+    sc.rgb[m & ((xx - x0) % 18 < 1)] = hx(GINGER[2]); sc.rgb[m & (yy > BY - 8)] = hx(COOKIE[2]); sc.rgb[m & (yy == BY - 8)] = hx(COOKIE[0])
+    # the roof: jockey's silks, purple and gold diamonds, icing on the eave
+    top, eave = BY - wh - rh, BY - wh
+    half = 52 + (yy - top) * (28 / rh)
+    roof = (yy >= top) & (yy <= eave) & (np.abs(xx - CX) <= half)
+    dia = (((xx - CX) / 9 + (yy - top) / 11) // 1 + ((xx - CX) / 9 - (yy - top) / 11) // 1) % 2 == 0
+    lit = np.where(np.abs(xx - CX) > half - 7, np.where(xx < CX, 0.8, -0.2), np.where(yy > eave - 6, -0.2, 0.3))
+    sc.rgb[roof] = np.where(dia[..., None], band(lit, SILK_A), band(lit, SILK_B))[roof]
+    ridge = box(CX - 55, CX + 55, top - 3, top + 1); shape(sc, ridge, 0.7 - (xx - CX) / 90, ICING)
+    drip = box(x0 - 9, x1 + 9, eave - 3, eave + 2) | (box(x0 - 7, x1 + 7, eave, eave + 12) & (np.abs((xx - x0) % 13 - 6) < 3) & (yy < eave + 4 + 6 * ((((xx - x0) // 13) % 3) / 2)))
+    sc.rgb[drip] = hx(ICING[1]); sc.rgb[drip & ~np.roll(drip, -1, 0)] = hx(ICING[2])
+    allm = m | roof | ridge | drip
+    # two pennants
+    for s in (-1, 1):
+        px = CX + s * 48
+        pole = box(px - 1, px, top - 30, top - 3); shape(sc, pole, 0.6 - (xx - px), BRASS)
+        fl = (xx >= px + 1) & (xx <= px + 17) & (np.abs(yy - (top - 24)) <= 6 - (xx - px) * 0.35); paint(sc, fl, band(0.7 - (yy - top + 30) / 12, CANE_R if s < 0 else S.GUM), CANE_R[3] if s < 0 else S.GUM[3])
+        allm |= pole | fl
+    # the crest: a gold horseshoe hung so the luck runs out, on a pink round with bulbs
+    cy = top - 3
+    rd, v = disc(CX, cy, 24, 24); paint(sc, rd, band(v, PINK), PINK[3])
+    inn, iv = disc(CX, cy, 18, 18); sc.rgb[inn] = hx(ICING[1])
+    for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
+        bx, by_ = int(CX + 21 * math.cos(a)), int(cy + 21 * math.sin(a)); sc.rgb[by_:by_ + 2, bx:bx + 2] = hx(BULB[0])
+    r = np.hypot(xx - CX, (yy - cy - 1) * 1.05); shoe = (r <= 13.5) & (r >= 7.5) & ~((yy > cy + 3) & (np.abs(xx - CX) < 7))
+    paint(sc, shoe, band(0.6 - (xx - CX) / 14, BRASS), BRASS[3])
+    for a in (200, 235, 270, 305, 340):
+        sc.rgb[int(cy + 1 + 10.3 * math.sin(math.radians(a))), int(CX + 10.5 * math.cos(math.radians(a)))] = hx(BRASS[3])
+    allm |= rd
+    # the door, standing open on the dark, with a lolly handle
+    dx = CX - 42
+    fr = box(dx - 19, dx + 19, BY - 47, BY) & ~((yy < BY - 33) & (np.hypot(xx - dx, (yy - (BY - 33)) * 1.15) > 19)); paint(sc, fr, band(0.6 - (xx - dx) / 30, ICING), ICING[3])
+    dr = fr & (np.abs(xx - dx) <= 14) & (yy > BY - 43); sc.rgb[dr] = hx(DARK[0]); sc.rgb[dr & (yy < BY - 26)] = hx(DARK[1])
+    mat = dr & (yy > BY - 7) & (np.abs(xx - dx) <= 11 + (yy - BY)); sc.rgb[mat] = hx(CANE_R[1])
+    lf = dr & (xx < dx - 5); sc.rgb[lf] = hx(PINK[1]); sc.rgb[lf & (xx < dx - 12)] = hx(PINK[0]); sc.rgb[lf & (xx >= dx - 6)] = hx(PINK[2])
+    heart(sc, dx - 10, BY - 30, 1); sc.rgb[BY - 18:BY - 15, dx - 8:dx - 6] = hx(BRASS[0])
+    # the betting window: the clerk behind a sill, an awning over him, odds and a full jar beside him
+    wx, w0, w1, y0, y1 = CX + 24, CX - 10, CX + 58, BY - 50, BY - 20
+    f2 = box(w0 - 4, w1 + 4, y0 - 3, y1 + 2); paint(sc, f2, band(0.7 - (xx - w0) / 70, PINK), PINK[3])
+    sc.rgb[box(w0, w1, y0, y1)] = hx(DARK[0]); sc.rgb[box(w0, w1, y0, y0 + 8)] = hx(DARK[1])
+    # pigeonholes with paid-out tickets at the back
+    for k in range(5):
+        for j in range(2):
+            q = box(w0 + 3 + k * 5, w0 + 5 + k * 5, y0 + 13 + j * 8, y0 + 17 + j * 8)
+            if k < 3: sc.rgb[q] = hx([ICING[2], S.TOFFEE[1], CANE_W[2]][(k + j) % 3])
+    g = clerk(); gy, gx = y1 - 35, wx - 32
+    h = y1 - gy + 1; a = g[:h, :, 3] > 0
+    reg = sc.rgb[gy:gy + h, gx:gx + 64]; keep = a & (np.arange(h)[:, None] + gy >= y0)
+    reg[keep] = g[:h, :, :3][keep]
+    jr, jv = disc(w1 - 9, y1 - 8, 6, 8); paint(sc, jr, band(jv, GLASS), GLASS[3], gummy=GLASS[0])
+    for k in range(6): sc.rgb[y1 - 5 + (k % 3) * 2, w1 - 13 + k * 2 - (k % 2)] = hx(S.SPRINKLES[k % 4]); sc.rgb[y1 - 6 + (k % 3) * 2, w1 - 12 + k * 2 - (k % 2)] = hx(S.SPRINKLES[(k + 1) % 4])
+    sc.rgb[y1 - 17:y1 - 15, w1 - 13:w1 - 4] = hx(BRASS[1])
+    sill = box(w0 - 8, w1 + 8, y1 - 1, y1 + 5); paint(sc, sill, band(0.8 - (yy - y1) / 6, COOKIE), COOKIE[3])
+    bl, bv = disc(w0 + 6, y1 - 3, 4, 3.4); paint(sc, bl & (yy <= y1 - 2), band(bv, BRASS), BRASS[3])
+    for k, c in enumerate(("#FFFFFF", "#FFD769", "#FFA6CC")):
+        q = box(w0 + 16 + k * 2, w0 + 22 + k * 2, y1 - 2 + k, y1 - 1 + k); sc.rgb[q] = hx(c)
+    # a paying slot under the sill
+    sl = box(wx - 13, wx + 13, y1 + 8, y1 + 14); shape(sc, sl, 0.4, BRASS); sc.rgb[box(wx - 9, wx + 9, y1 + 10, y1 + 11)] = hx(DARK[1]); sc.rgb[box(wx - 5, wx + 2, y1 + 11, y1 + 15)] = hx(ICING[0])
+    aw = box(w0 - 10, w1 + 10, y0 - 12, y0 - 2); v = 0.9 - (yy - y0 + 12) / 13
+    sc_ = aw | ((yy > y0 - 2) & (yy <= y0 + 3) & (xx >= w0 - 10) & (xx <= w1 + 10) & (np.hypot((xx - w0 + 10) % 11 - 5.5, (yy - y0 + 2) * 1.2) < 5.6))
+    st = (((xx - w0 + 10) // 11) % 2 == 0)[..., None]
+    paint(sc, sc_, np.where(st, band(v, SILK_A), band(v, SILK_B)), SILK_A[3])
+    # cane posts at the corners
+    for px in (x0 + 2, x1 - 2): cane(sc, px, BY, wh - 4, False)
+    sc.rgb[grow(allm) & ~allm] = hx(GINGER[3])
+
 def railpost(sc): cane(sc, CX, BY, 14)
 
 # ---- small things ----
@@ -378,7 +464,7 @@ def icon_puff(sc):
     for dx, dy, r in ((-5, -7, 6), (5, -6, 5), (0, -12, 6)): m, v = disc(CX + dx, BY + dy, r, r); paint(sc, m, band(v, style.ramp("#8FD65A")), style.ramp("#8FD65A")[3])
 
 PIECES = {"fuel": icon_fuel, "steak": icon_steak, "shard": icon_shard, "heart": icon_heart, "swap": icon_swap, "hook": icon_hook, "star": icon_star, "puff": icon_puff, "barn": barn, "fenceBack": fence_back, "fenceFront": fence_front, "harvester": harvester, "beltBack": belt_back, "beltFront": belt_front, "counter": counter, "kettle": kettle, "shed": shed, "workshop": workshop,
-          "den": den, "hut": hut, "lectern": lectern, "board": board, "bin0": bin_(0), "bin1": bin_(1), "bin2": bin_(2), "post": post, "tote": tote, "gate": gate, "railpost": railpost, "bang": bang, "cork": cork, "net": net, "netted": netted,
+          "den": den, "hut": hut, "lectern": lectern, "board": board, "bin0": bin_(0), "bin1": bin_(1), "bin2": bin_(2), "post": post, "tote": tote, "gate": gate, "office": office, "railpost": railpost, "bang": bang, "cork": cork, "net": net, "netted": netted,
           "clampOpen": clamp(True), "clampShut": clamp(False), "bait": bait, "crumb": crumb, "piece": piece_, "dot": dot, "hungry": hungry, "gas0": gas(0), "gas1": gas(1), "gas2": gas(2), "cloud": cloud,
           "crystal0": crystal(0), "crystal1": crystal(1), "crystal2": crystal(2), "crater": crater}
 # anchors that are not the bottom middle: (x, y) on the drawing sheet

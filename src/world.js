@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { markEvent } from './perf.js';
 import { nearPost, collidePosts } from './posts.js';
-import { collideYard, inYard } from './yard.js';
+import { collideYard, inYard, onOffice } from './yard.js';
 import { onCourse } from './track.js';
 import { collideCraters } from './craters.js';
 import { EDGE, chamberAt, chamberWalls } from './caverns.js';
@@ -231,7 +231,7 @@ function placeProp(s, t, k, want, cx, cz) {
   const z = (cz + rand()) * S;
   const ok = want && ringAt(x, z) === ty.ring && Math.hypot(x, z) > W.barnClearRadius && !inYard(x, z) && !nearPost(x, z, CONFIG.posts.clear);
   // The racecourse (6a.1) takes its props away after the roll, so every other prop stays put.
-  const off = onCourse(x, z, CONFIG.race.clear);
+  const off = onCourse(x, z, CONFIG.race.clear) || onOffice(x, z);
   const size = ok ? 1 + (rand() * 2 - 1) * P.scaleJitter : 0;
   const scale = off ? 0 : size;
   tmpQ.setFromAxisAngle(UP, rand() * Math.PI * 2);

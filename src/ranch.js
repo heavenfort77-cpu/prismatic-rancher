@@ -18,7 +18,7 @@ const P = CONFIG.pens;
 const I = CONFIG.intake;
 const MAXS = P.max * P.slots;
 const ALL = MAXS + I.slots;
-// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, KETTLE, WORKER (4e), MACHINE (4g.1), DEN (4g.2), HUT (4g.3), BOOK (5d), RACE (6a.1), TOTE (6b), PLOT0 + k = plot k (4c.1).
+// Panel codes in ranch.open: 0 to P.max - 1 = a pen, INTAKE = the intake, POST0 + p = post p, SHOP, BOARD, KETTLE, WORKER (4e), MACHINE (4g.1), DEN (4g.2), HUT (4g.3), BOOK (5d), RACE (6a.1), TOTE (6b), OFFICE (R1), PLOT0 + k = plot k (4c.1).
 export const INTAKE = P.max;
 export const POST0 = P.max + 1;
 // The counter panel (3b.2), after the posts.
@@ -42,7 +42,9 @@ export const BOOK = HUT + 1;
 export const RACE = BOOK + 1;
 // The tote board (6b).
 export const TOTE = RACE + 1;
-export const PLOT0 = TOTE + 1;
+// The race office's menu (R1).
+export const OFFICE = TOTE + 1;
+export const PLOT0 = OFFICE + 1;
 // Resource indices in ranch.res.
 export const FUEL = 0;
 export const STEAKS = 1;

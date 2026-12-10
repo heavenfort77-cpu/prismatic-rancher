@@ -20,6 +20,8 @@
 // track.js     LEN, trackS() HOT, trackOff() HOT, trackPoint() HOT, holdInRails() HOT, onCourse() HOT (leaf: the racecourse's shape, 6a.1)
 // race.js      race, makeRace(), resetRace(), atGate() HOT, racePick(), stepRace() HOT, drawRace() HOT, checkRace(), raceInfo() (the racecourse, 6a.1)
 // meet.js      meet, resetMeet(), meetSave(), stepMeet() HOT, atTote() HOT, totePick(), calling() HOT, checkMeet(), meetInfo() (race meets and bets, 6b)
+// office.js    owe() HOT, owed() HOT, officePanel() HOT, officePick(), closeOffice() HOT, stepOffice() HOT, resetOffice(), officeSave(), checkOffice() (the race office, R1)
+// officehud.js makeOfficeHud(), drawOfficeHud() HOT, fitRacers() HOT (the clerk's line)
 // racehud.js   makeRaceHud(), drawRaceHud() HOT (the race board, 6a.1)
 // gait.js      gaitFrame() HOT, makeGait(), gaitStep() HOT, dress() HOT (leaf: the walk, W1)
 // music.js     music, makeMusic(), stepMusic() HOT, musicInfo() (leaf: the players, M1)
@@ -100,7 +102,7 @@ import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPo
 import { makeHud, updateHud, paintIcons } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
-import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, TOTE, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
+import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, TOTE, OFFICE, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
 import { makeHarvester, resetHarvester, harvSave, trySend, trySendElder, stepHarvester, drawHarvester, checkHarvester, harvInfo, debrisSpots } from './harvester.js';
 import { makeRanchHud, updateRanchHud, noticeUp } from './ranchhud.js';
 import { shop, makeShop, resetShop, shopSave, atCounter, buy, stepShop, takeShopDirty, checkShop } from './shop.js';
@@ -116,6 +118,8 @@ import { makeBookHud, drawBookHud } from './bookhud.js';
 import { resetGuide, guideSave, skipGuide, stepGuide, takeGuideDirty, checkGuide, guideInfo, breakGuideForTest } from './guide.js';
 import { makeGuideHud, drawGuideHud } from './guidehud.js';
 import { makeRace, resetRace, atGate, racePick, stepRace, drawRace, checkRace, raceInfo, breakRaceForTest, placeRacerForTest, setRacerForTest, simBetsForTest } from './race.js';
+import { OFFICE_ON, resetOffice, officeSave, officePanel, closeOffice, officePick, stepOffice, takeOfficeDirty, checkOffice, oweForTest, breakOfficeForTest, officeInfo } from './office.js';
+import { makeOfficeHud, drawOfficeHud } from './officehud.js';
 import { resetMeet, meetSave, stepMeet, atTote, totePick, takeMeetDirty, checkMeet, meetInfo, setMeetForTest, breakMeetForTest } from './meet.js';
 import { makeRaceHud, drawRaceHud } from './racehud.js';
 import { makeOrc, resetOrc, orcSave, atHut, orcPick, stepOrc, drawOrc, takeOrcDirty, checkOrc, orcInfo, breakOrcForTest } from './orc.js';
@@ -237,6 +241,7 @@ function startRun(x, z, save) {
   resetTroll(save && save.troll);
   resetOrc(save && save.orc);
   resetRace();
+  resetOffice(save && save.office);
   resetMeet(save && save.meet);
   // 5d: the trait book; a save from before it (v23) is filled from what it holds.
   if (!resetBook(save && save.book) && save) inferBook();
@@ -334,6 +339,7 @@ function setScene(name) {
 function openPanel() {
   if (ranch.racing >= 0) {
     ranch.open = -1;
+    closeOffice();
     return;
   }
   if (ranch.open < 0 && atCounter(player.x, player.z)) ranch.open = SHOP;
@@ -344,7 +350,9 @@ function openPanel() {
   if (ranch.open < 0 && atDen(player.x, player.z)) ranch.open = DEN;
   if (ranch.open < 0 && atHut(player.x, player.z)) ranch.open = HUT;
   if (ranch.open < 0 && atBook(player.x, player.z)) ranch.open = BOOK;
-  if (ranch.open < 0 && atGate(player.x, player.z)) ranch.open = RACE;
+  const desk = ranch.open < 0 && atGate(player.x, player.z);
+  if (desk) ranch.open = OFFICE_ON ? officePanel() : RACE;
+  else closeOffice();
   if (ranch.open < 0 && atTote(player.x, player.z)) ranch.open = TOTE;
 }
 
@@ -429,6 +437,7 @@ function checkAll() {
   checkGuide(violations);
   checkRace(violations, player);
   checkMeet(violations);
+  checkOffice(violations);
 }
 
 // A panel pick (slot index + 1, 0 = none): a pen or the intake sends that unicorn to the
@@ -466,12 +475,8 @@ function panelPick(pick) {
     orcPick(pick);
     return;
   }
-  if (ranch.open === RACE) {
-    racePick(pick);
-    return;
-  }
-  if (ranch.open === TOTE) {
-    totePick(pick);
+  if (ranch.open === OFFICE || ranch.open === RACE || ranch.open === TOTE) {
+    coursePick(pick);
     return;
   }
   if (ranch.open >= PLOT0) {
@@ -494,6 +499,15 @@ function panelPick(pick) {
   else postPick(ranch.open - INTAKE - 1, pick - 1);
 }
 
+// A pick at the race office: its menu, or a desk (key 4 goes back to the menu, R1).
+// HOT
+function coursePick(pick) {
+  if (ranch.open === OFFICE) officePick(pick);
+  else if (OFFICE_ON && pick === 4) closeOffice();
+  else if (ranch.open === RACE) racePick(pick);
+  else totePick(pick);
+}
+
 // The shop, board and book card timers, and the old poacher's guide (5e.1), play time only.
 // HOT
 function stepTimers(dt) {
@@ -502,6 +516,7 @@ function stepTimers(dt) {
   stepBook(dt);
   stepGuide(dt, player, noticeUp());
   stepMeet(dt);
+  stepOffice(dt);
 }
 
 // Entering the barn saves; being at the barn unloads the cart into pens and refills nets.
@@ -520,7 +535,7 @@ function stepBarn() {
   const keptChanged = takeSustainDirty();
   const cropsChanged = takeCropsDirty();
   const treatsChanged = takeTreatsDirty();
-  const workerChanged = takeWorkerDirty() | takeMachineDirty() | takeTrollDirty() | takeOrcDirty() | takeRodeoDirty() | takeEndingDirty() | takeBookDirty() | takeGuideDirty() | takeMeetDirty();
+  const workerChanged = takeWorkerDirty() | takeMachineDirty() | takeTrollDirty() | takeOrcDirty() | takeRodeoDirty() | takeEndingDirty() | takeBookDirty() | takeGuideDirty() | takeMeetDirty() | takeOfficeDirty();
   if ((here && !game.wasAtBarn) || changed || ranchChanged || postsChanged || feedChanged || shopChanged || boardChanged || bredChanged || keptChanged || cropsChanged || treatsChanged || workerChanged) save();
   game.wasAtBarn = here;
 }
@@ -531,7 +546,7 @@ function saveGame() {
 }
 
 function save() {
-  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave(), troll: trollSave(), orc: orcSave(), elder: elderSave(), ending: endingSave(), book: bookSave(), guide: guideSave(), meet: meetSave() });
+  if (game) writeSave(game, { ...huntSave(), ranch: ranchSave(), harv: harvSave(), posts: postsSave(), feed: feedSave(), shop: shopSave(), bounty: bountySave(), breed: breedSave(), sustain: sustainSave(), crops: cropsSave(), treats: treatsSave(), kettle: kettleSave(), worker: workerSave(), machine: machineSave(), troll: trollSave(), orc: orcSave(), elder: elderSave(), ending: endingSave(), book: bookSave(), guide: guideSave(), meet: meetSave(), office: officeSave() });
 }
 
 // HOT
@@ -566,6 +581,7 @@ function drawPlay(alpha, rawMs, now) {
   render();
   updateHud(camera, innerWidth, innerHeight);
   updateRanchHud(camera, innerWidth, innerHeight);
+  drawOfficeHud();
   drawBookHud();
   drawGuideHud();
   drawRaceHud();
@@ -936,6 +952,9 @@ function bookHooks() {
     placeRacer: placeRacerForTest,
     setRacer: setRacerForTest,
     meet: meetInfo,
+    office: officeInfo,
+    owe: oweForTest,
+    breakOffice: breakOfficeForTest,
     setMeet: setMeetForTest,
     breakMeet: breakMeetForTest,
     simBets: simBetsForTest,
@@ -1024,6 +1043,7 @@ function boot() {
   makeMusic();
   makeHud(dom);
   makeRanchHud(dom);
+  makeOfficeHud(dom);
   makeBookHud(dom);
   makeGuideHud(dom);
   makeRaceHud(dom);

@@ -5,9 +5,11 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, TOTE, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, TOTE, OFFICE, PLOT0 } from './ranch.js';
 import { meet, runner, BET as BETS, stakeAmount, stakeKind, oddsOf, canBet, calling } from './meet.js';
 import { race, canStart } from './race.js';
+import { office, owed, OFFICE_ON } from './office.js';
+import { fitRacers } from './officehud.js';
 import { book, FULL } from './book.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
 import { away } from './away.js';
@@ -62,7 +64,7 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { meet: -1, race: -1, book: -1, orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { office: -1, meet: -1, race: -1, book: -1, orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
@@ -153,7 +155,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo || book.version !== shown.book || race.version !== shown.race || meet.version !== shown.meet) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo || book.version !== shown.book || race.version !== shown.race || meet.version !== shown.meet || office.version !== shown.office) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -172,8 +174,9 @@ function drawGive() {
   el.harvest[3].classList.toggle('is-off', !g);
 }
 
+// What the panel was last drawn from.
 // HOT
-function drawRanchHud() {
+function noteShown() {
   shown.version = ranch.version;
   shown.cart = hunt.cartVersion;
   shown.phase = harv.phase;
@@ -196,8 +199,14 @@ function drawRanchHud() {
   shown.book = book.version;
   shown.race = race.version;
   shown.meet = meet.version;
+  shown.office = office.version;
   shown.feedV = feed.version;
   shown.bar = -1;
+}
+
+// HOT
+function drawRanchHud() {
+  noteShown();
   drawNotice();
   setText(el.fuel, String(ranch.res[FUEL]));
   setText(el.steaks, String(ranch.res[STEAKS]));
@@ -207,15 +216,17 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0 && ranch.open !== BOOK);
   if (ranch.open < 0 || ranch.open === BOOK) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open === TOTE || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open === TOTE || ranch.open === OFFICE || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
-  show(el.row3, ranch.open === SHOP || ranch.open === HUT || treat >= 0);
+  const desk = OFFICE_ON && (ranch.open === RACE || ranch.open === TOTE);
+  show(el.row3, ranch.open === SHOP || ranch.open === HUT || desk || treat >= 0);
   // 6a.1: the racecourse's row, only while it is on sale.
   show(el.row4, ranch.open === SHOP && courseOnSale());
   show(el.charge, false);
   if (treat >= 0) drawTreat(ranch.open, treat);
+  if (desk) drawBack();
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
-  show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0 || (ranch.open === WORKER && worker.snack > 0) || (CONFIG.meet.enabled && (ranch.open === RACE || ranch.open === TOTE)));
+  show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0 || (ranch.open === WORKER && worker.snack > 0) || (CONFIG.meet.enabled && (ranch.open === RACE || ranch.open === TOTE || ranch.open === OFFICE)));
   if (ranch.open > INTAKE) for (let k = 0; k < 2; k++) {
     show(el.traits[k], false);
     show(el.gens[k], false);
@@ -228,6 +239,7 @@ function drawRanchHud() {
   else if (ranch.open === HUT) drawHutPanel();
   else if (ranch.open === RACE) drawGatePanel();
   else if (ranch.open === TOTE) drawTotePanel();
+  else if (ranch.open === OFFICE) drawOfficePanel();
   else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -459,6 +471,42 @@ function drawTotePanel() {
   setText(el.fade, '');
 }
 
+// The race office's menu (R1): Race (with how many unicorns can), Bet (with the stake on now) and
+// Collect (with what is owed, greyed when nothing is).
+// HOT
+function drawOfficePanel() {
+  setText(el.head, t('office'));
+  const fit = fitRacers();
+  officeRow(0, fit > 0, CONFIG.colors.raceGate, fit, 'officeRace', false);
+  officeRow(1, meet.bet >= 0, CONFIG.colors.debrisPay[meet.betKind], meet.betAmount, 'officeBet', !CONFIG.meet.enabled);
+  // Fuel and Horn-Shrapnel together show the larger sum; the clerk names both.
+  const kind = office.shrap > office.fuel ? SHRAP : FUEL;
+  officeRow(2, owed(), CONFIG.colors.debrisPay[kind], kind === SHRAP ? office.shrap : office.fuel, 'officeCollect', !owed());
+  setText(el.fade, '');
+}
+
+// HOT
+function officeRow(k, full, color, n, label, off) {
+  const sw = el.swatches[k];
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.classList.toggle('is-empty', !full);
+  if (full) sw.style.setProperty('--c', color);
+  setText(sw, full ? String(n) : '');
+  setText(el.harvest[k], t(label));
+  el.harvest[k].classList.toggle('is-off', off);
+}
+
+// The way back to the office's menu, key 4 at either desk (R1).
+// HOT
+function drawBack() {
+  const sw = el.swatches[3];
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.classList.add('is-empty');
+  setText(sw, '');
+  setText(el.harvest[3], t('officeBack'));
+  el.harvest[3].classList.remove('is-off');
+}
+
 // HOT
 function toteRow(k, c) {
   const sw = el.swatches[k];
@@ -656,7 +704,7 @@ function drawGene(k, c, g) {
 // HOT
 function drawBreedBar() {
   const p = ranch.open;
-  const course = CONFIG.meet.enabled && (p === RACE || p === TOTE);
+  const course = CONFIG.meet.enabled && (p === RACE || p === TOTE || p === OFFICE);
   if (p < 0 || (p >= INTAKE && p < PLOT0 && p !== WORKER && !course)) return;
   let state = 0;
   let m = 0;

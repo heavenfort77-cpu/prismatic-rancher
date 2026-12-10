@@ -255,8 +255,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 26 are migrated, unknown versions start fresh (27: batch 6b, race meets).
-    version: 27,
+    // Save format version; versions 1 to 27 are migrated, unknown versions start fresh (28: batch R1, the race office).
+    version: 28,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -1173,6 +1173,22 @@ export const CONFIG = Object.freeze({
     toteRadius: 1.8,
   }),
 
+  office: Object.freeze({
+    // Feature switch: the race office, the building at the racecourse gate (batch R1, owner 2026-12-10, GDD 14 items 356 on). Off: the gate and the tote board open their own panels, and winnings bank at once.
+    enabled: true,
+    // Centre of the building, x and z, and its solid footprint, metres. Its panel opens at race.gateX, gateZ, in front of it.
+    x: -40,
+    z: 39.4,
+    width: 6.1,
+    depth: 2.4,
+    // Props keep this far clear of it (the lamps and the tote board beside it included).
+    clear: 4.5,
+    // Where the start lamps stand, beside it.
+    lampsX: -45.6,
+    // Seconds the clerk talks about a payout.
+    paidTime: 4,
+  }),
+
   sonic: Object.freeze({
     // Feature switch: sonic farts in Rock-Candy Caverns (batch 5a.2, GDD 14 items 155 and 177 to 188). Off: cavern unicorns use gas jets.
     enabled: CAVERNS_ON,
@@ -1838,8 +1854,30 @@ export const CONFIG = Object.freeze({
     lastWinner: 'Last winner',
     betsClosed: 'Closed',
     noticeMeet: 'Race day at the course in one minute!\nBring a friend you can spare.',
-    noticeWon: 'A winner! We had no doubt!\nDo come back and prove it was luck.',
+    noticeWon: 'A winner! We had no doubt!\nCollect it at the race office.',
     noticeLost: 'So close! Your stake found a good home.\nOurs.',
+    // The race office (R1): heading, its three buttons and the way back; the clerk's name and lines. A line is at most 2 rows of about 29 characters; {t} is the meet clock, {n} a sum.
+    office: 'Race office',
+    officeRace: 'Race',
+    officeBet: 'Bet',
+    officeCollect: 'Collect',
+    officeBack: 'Back',
+    clerkName: 'Goblin clerk',
+    clerk0: 'Paid: {n}.\nCome back and lose it properly.',
+    clerk1: 'You won: {n}.\nI hoped you would forget.',
+    clerk2: 'Not with that one in tow.\nIt eats the other runners.',
+    clerk3: 'No racing yet. Come in {t}.\nGo and catch something fast.',
+    clerk4: 'Racing opens in {t}!\nThe runners are nearly up.',
+    clerk5: 'Race now, or bet: {t} left.\nWe make money either way.',
+    clerk6: 'Bets close in {t}. To race,\nbring a fresh unicorn home.',
+    clerk7: 'You have had your race.\nBets close in {t}.',
+    clerk8: 'Bet taken! Off in {t}.\nNo, you cannot have it back.',
+    clerk9: 'Bet taken! Off in {t}.\nYou can still race your own.',
+    clerk10: 'They are off! No more bets\ntill one falls over the line.',
+    clerk11: 'Last call to race: {t}!\nMind the one that bites.',
+    clerk12: 'Last call: {t}. But you have\nno unicorn fit to race.',
+    clerk13: 'The track is open, race away.\nThey never learn.',
+    clerk14: 'No unicorn fit to race?\nBring a fresh one home.',
     noRacer: 'No racer',
     raceGo: 'Race',
     racePlace: 'Place',

@@ -5,6 +5,7 @@
 // Simple box collision; the conveyor is raised, so it does not block.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { shop } from './shop.js';
 
 const P = CONFIG.pens;
 const H = CONFIG.harvester;
@@ -12,6 +13,7 @@ const I = CONFIG.intake;
 const D = CONFIG.debris;
 const B = CONFIG.barn;
 const YM = CONFIG.yard.margin;
+const O = CONFIG.office;
 let fences = null;
 let owned = 0;
 const fenceM = new THREE.Matrix4();
@@ -112,6 +114,14 @@ export function inPopReach(x, z) {
 export function collideYard(body, r) {
   for (let i = 0; i < owned; i++) pushOutOfBox(body, r, penX(i), P.z, P.width / 2, P.depth / 2);
   if (H.enabled) pushOutOfBox(body, r, H.x, H.z, H.width / 2, H.depth / 2);
+  // The race office (R1), once the course is bought.
+  if (O.enabled && shop.course === 1) pushOutOfBox(body, r, O.x, O.z, O.width / 2, O.depth / 2);
+}
+
+// True where the race office stands or will, with room round it (no props there).
+// HOT
+export function onOffice(x, z) {
+  return O.enabled && CONFIG.race.enabled && Math.abs(x - O.x) < O.width / 2 + O.clear && Math.abs(z - O.z) < O.depth / 2 + O.clear;
 }
 
 // HOT

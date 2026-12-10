@@ -27,7 +27,7 @@ import { breed } from './breed.js';
 import { penX, gateZ } from './yard.js';
 import { elder } from './elder.js';
 import { race, OFF as RACE_OFF, racerAim, buckAim, canStart } from './race.js';
-import { RACE } from './ranch.js';
+import { RACE, OFFICE } from './ranch.js';
 
 const RADIUS = 160;
 // Perf bot cave mode (5a.1): the same hunting loop circling in Rock-Candy Caverns.
@@ -162,6 +162,8 @@ function stepRaceBot() {
   b.aimX = b.aimZ = 0;
   if (race.phase === RACE_OFF || !race.mine) {
     b.x = b.z = 0;
+    // R1: from the office's menu to the race desk.
+    if (ranch.open === OFFICE && race.open) input.pick = 1;
     if (ranch.open === RACE && canStart()) input.pick = 2;
     return;
   }
