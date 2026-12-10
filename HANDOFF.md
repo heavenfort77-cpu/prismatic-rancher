@@ -6,7 +6,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 - **The owner is testing on itch.io** (a draft page he uploads himself; zip, cover, five screenshots and the trailer were sent in chat). Wait for what he finds.
 - **The build in the last zip is 3afe38b. Run 32: 6 of 6 Linux jobs pass.** The Mac speed test passed on run 30 (b2d6f8f, the same but for four lines in tips.js and main.js): 60 fps, 0 FAIL lines. Run 32's own Mac job was still queued when the zip was sent. Macs before it failed on freezes (run 29: 10 in the game, 0 on the empty page); run 25 passed.
 - **V1 (2026-12-10, GDD 14 items 372 and 373):** the V logo, the barn-door title, Continue, saving on the way to the title; the rider sits on the Elder; the old poacher teaches the ride; the pen fences and the wild crops past the bog are drawn again. Code `src/title.js`, `src/title_art.js` (written by `art/title/title_art.py` then `pack_title.py`); checks `check-title`, `check-cull`.
-- **T1 (2026-12-10 night, GDD 14 items 374 and 375):** the game teaches everything (28 one-time lessons, net lines, How to play page), aim help, crosshair, press prompts and rarity on the tying bar. `tools/check-teach.cjs` (57 checks) covers it. `title` now waits for the button to widen instead of 400 ms. The owner sent https://github.com/quantumwhisker/playtesting-toolkit (MIT): not installed; its useful part is a blind first-time player, needs a TCP bridge to the browser; waiting on his yes.
+- **T1 (2026-12-10 night, GDD 14 items 374 and 375):** the game teaches everything (28 one-time lessons, net lines, How to play page), aim help, crosshair, press prompts and rarity on the tying bar. `tools/check-teach.cjs` (61 checks) covers it. `title` now waits for the button to widen instead of 400 ms. First-time-player test run once with quantumwhisker/playtesting-toolkit (GDD 376; `tools/playtest/README.md`); its confirmed faults are fixed.
 - Upright trailer (Shorts, TikTok): `tools/trailer/film_v.cjs`, `caps_v.py`, `mix_v.sh`.
 - Saving: the game saves by itself at the barn, on every sale, purchase or pen change, when the tab hides or closes, and on leaving to the title. One ranch, in the browser it was played in.
 - itch.io package: `sh tools/itch/pack.sh`, then `node tools/itch/test.cjs` (87 of 87), `shots.cjs`, `cover.cjs`; all into `out/itch`. Trailer: `tools/trailer/README.md`.
@@ -26,7 +26,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 ## State
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD), W1, W2, M1, R1 to R3, V1.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). The walk, marks, yard pieces and clean HUD (10:47).
-- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 376); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 377); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
 - Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 
