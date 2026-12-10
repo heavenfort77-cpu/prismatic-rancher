@@ -82,7 +82,7 @@ Not bait (owner: not all crops are bait): Cotton Candy Grass (everyday pen feed)
 - Approved 2026-12-07: unicorn and rancher at 10 degrees, ranch scene, harvester, goblin janitor tiers (`art/chibi-folk/chibi_goblin.py`, 8 directions each).
 
 ## 11. Audio
-Generated in code. Sunny farm tunes, slightly detuned. Wet-brass farts, with every gameplay-critical sound carrying a 1–4 kHz layer. Tap to begin unlocks audio. Details deferred.
+Music: instrumental tracks made from `docs/music-prompts.md` (owner 2026-12-10). Sound effects and jingles: generated in code. Sunny farm tunes, slightly detuned. Wet-brass farts, with every gameplay-critical sound carrying a 1–4 kHz layer. Tap to begin unlocks audio. Details deferred.
 
 ## 12. Prototype scope (owner decision 2026-12-07: "add everything settled")
 Box-and-shape art (the approved sprite only where it proves something), all settled systems, built in numbered batches. Each batch ends playable and passes the performance gate. This is larger than rule 1's cheap loop test; the loop is playable from batch 2.
