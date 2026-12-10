@@ -568,6 +568,12 @@ export function breakTootForTest(i) {
   pool[i].cork = 5;
 }
 
+// Test hook: unicorn i held in a net where it stands.
+export function stickForTest(i) {
+  pool[i].state = TANGLED;
+  pool[i].window = pool[i].windowMax = 5;
+}
+
 // Rockets and cork pops so far (test hook and perf events).
 export function rocketCounts() {
   return { rockets, pops, blasted };

@@ -38,7 +38,8 @@ const GENRE = {
 };
 const K = {
   aptitude: APT, genre: GENRE, see: 45, pens: C.pens, barn: C.barn, harv: C.harvester, shop: { x: C.shop.x, z: 6.9 }, worker: C.worker, machine: C.machine, troll: C.troll, orc: C.orc,
-  gear: [C.shop.wadersPrice, C.shop.earmuffsPrice, C.shop.suitPrice, C.shop.harnessPrice], goblin: C.worker.prices, penZ: C.pens.z + C.pens.depth / 2 + C.pens.gateOut,
+  // Read from the build being played, so a trial with other prices is played at those prices.
+  gear: ['waders', 'earmuffs', 'suit', 'harness'].map((n) => +(fs.readFileSync(file, 'utf8').match(new RegExp(n + 'Price:([0-9]+)')) || [0, C.shop[n + 'Price']])[1]), goblin: C.worker.prices, penZ: C.pens.z + C.pens.depth / 2 + C.pens.gateOut,
 };
 const all = Object.keys(GENRE).flatMap((g) => Object.keys(APT).map((a) => g + ':' + a));
 const list = !process.argv[3] || process.argv[3] === 'all' ? all : process.argv[3].split(',');

@@ -326,7 +326,8 @@ async function testSave() {
   check('the monitor fires on a planted hidden roof', await until(() => window.__game.violations().some((x) => x.startsWith('roof') && x.includes('hidden away')), null, 2000));
   await start(CAVE);
   const w = (await chambers())[0].walls[0];
-  await ev(([x, z]) => window.__game.spawnAt(x, z, 0, false, 0), [w[0], w[1]]);
+  // Netted, so it stays where it is put (R2: a standing one is moved out).
+  await ev(([x, z]) => window.__game.stick(window.__game.spawnAt(x, z, 0, false, 0)), [w[0], w[1]]);
   check('the monitor fires on a unicorn inside a wall', await until(() => window.__game.violations().some((x) => x.includes('unicorn inside a crystal wall')), null, 2000));
   check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
   await browser.close();

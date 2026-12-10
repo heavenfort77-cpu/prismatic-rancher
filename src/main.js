@@ -86,7 +86,7 @@ import { loadSprites, spritesReady, setSpriteView } from './sprites.js';
 import { makeWorld, primeWorld, updateStreaming, updateRoofs, ringAt, worldStats, propCount, propHits, chamberInfo, checkWorld, breakRoofForTest } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
 import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
-import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt, rocketCounts, rollBloat, breakTootForTest, cardsForTest } from './unicorns.js';
+import { makeUnicorns, resetUnicorns, spawnAt, setWary, stepUnicorns, drawUnicorns, unicornInfo, unicornRates, wildGeneAt, rocketCounts, rollBloat, breakTootForTest, stickForTest, cardsForTest } from './unicorns.js';
 import { makeTrails, clearTrails } from './trails.js';
 import { makeNets, resetNets, stepNets, drawNets, netCounts } from './nets.js';
 import { hunt, violations, resetHunt, huntSave, stepHunt, applyGas, deliverAtBarn, refillAtPost, postPick, makeCart, drawCart, checkInvariants, breakInvariantForTest } from './hunt.js';
@@ -914,6 +914,7 @@ function bindTestHook() {
     rockets: rocketCounts,
     bloatRoll: (n) => { let b = 0; for (let i = 0; i < n; i++) if (rollBloat() === 1) b++; return b; },
     breakToot: breakTootForTest,
+    stick: stickForTest,
     press: (kind, n) => { input.tools[kind] += n || 1; },
     forceJet,
     gasPick: (n) => { const c = [0, 0, 0]; for (let i = 0; i < n; i++) c[pickEffect(Math.random())]++; return c; },

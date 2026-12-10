@@ -101,7 +101,8 @@ async function testClock() {
   await fast(8);
   await phaseIs(3, 30000);
   check('then the first bet race', (await race()).phase >= 1 && !(await race()).mine);
-  await until(() => window.__game.race().phase === 3, null, 60000);
+  // The race shows its result one play step before the meet posts it: read it once both have.
+  await until(() => window.__game.race().phase === 3 && window.__game.meet().settled, null, 60000);
   const w = await meet();
   const r = await race();
   check('its first runner home wins: posted', r.winner >= 0 && w.won0 === w.colors[r.winner] && r.racers[r.winner].done === 1 && r.clock > 22 && r.clock < 34, `${r.clock.toFixed(1)} s`);
