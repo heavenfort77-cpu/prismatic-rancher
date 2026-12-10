@@ -16,6 +16,15 @@ const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwrigh
 const os = require('os');
 const { SAVE_V } = require('./expect.cjs');
 const gate = require('./freeze-gate.cjs');
+// A witness outside Chrome: another process with a 5 ms timer, noting its own gaps.
+const beats = [];
+let beat = null;
+function startBeat() {
+  const code = 'let l=Date.now();setInterval(()=>{const n=Date.now();if(n-l>40)process.send([l,n]);l=n;},5);';
+  beat = require('child_process').spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+  beat.on('message', (m) => beats.push(m));
+}
+const stuck = (list, a, z) => Math.round(list.reduce((x, g) => x + Math.max(0, Math.min(g[1], z) - Math.max(g[0], a)), 0));
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
 const realGpu = process.argv.includes('--gpu');
@@ -65,6 +74,10 @@ function pageTools(plant) {
   window.__raf = raf;
   window.requestAnimationFrame = (f) => { if (held) { q.push(f); return 0; } return raf(plant ? burn(f) : f); };
   window.__hold = (on) => { held = on; if (!on) { const w = q; q = []; w.forEach((f) => raf(f)); } };
+  window.__work = [];
+  const src = 'let l=Date.now();setInterval(()=>{const n=Date.now();if(n-l>40)postMessage([l,n]);l=n;},5);';
+  const w = new Worker(URL.createObjectURL(new Blob([src])));
+  w.onmessage = (e) => window.__work.push(e.data);
   window.__gaps = [];
   let last = performance.now();
   setInterval(() => { const t = performance.now(); if (t - last > 40) window.__gaps.push([last, t]); last = t; }, 5);
@@ -89,7 +102,7 @@ async function openEmpty(ctx) {
     gl.linkProgram(pr);
     gl.useProgram(pr);
     gl.bindVertexArray(gl.createVertexArray());
-    const f = () => { requestAnimationFrame(f); gl.clear(gl.COLOR_BUFFER_BIT); for (let k = 0; k < 30; k++) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const f = () => { requestAnimationFrame(f); const b = performance.now(); gl.clear(gl.COLOR_BUFFER_BIT); for (let k = 0; k < 30; k++) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); window.__busy = performance.now() - b; };
     f();
     window.__hold(true);
   });
@@ -100,15 +113,18 @@ async function emptyTurn(game) {
   await game.evaluate(() => window.__hold(true));
   await control.page.bringToFront();
   await control.page.evaluate(() => window.__hold(false));
-  const f = await control.page.evaluate(() => new Promise((done) => {
+  const { t: f, long, gaps, work } = await control.page.evaluate(() => new Promise((done) => {
     const t = [];
+    const long = [];
+    window.__gaps.length = 0;
+    window.__work.length = 0;
     let last = 0;
     let t0 = 0;
     const g = (now) => {
       if (!t0) t0 = now;
-      if (last && now - t0 > 6000) t.push(now - last);
+      if (last && now - t0 > 6000) { t.push(now - last); if (now - last > 100) long.push([last, now, window.__busy, performance.timeOrigin]); }
       last = now;
-      if (now - t0 < 26000) window.__raf(g); else done(t);
+      if (now - t0 < 26000) window.__raf(g); else setTimeout(() => done({ t, long, gaps: window.__gaps, work: window.__work }), 50);
     };
     window.__raf(g);
   }));
@@ -119,6 +135,7 @@ async function emptyTurn(game) {
   const sum = f.reduce((x, y) => x + y, 0);
   control.s += sum / 1000;
   control.long += f.filter((x) => x > 100).length;
+  for (const [a, z, b, o] of long) console.log(`long   empty ${Math.round(z - a)} ms: drawing calls ${Math.round(b)}, main thread stuck ${stuck(gaps, a, z)}, worker ${stuck(work, a + o, z + o)}, other process ${stuck(beats, a + o, z + o)}`);
   console.log(`empty  fps ${(1000 * f.length / sum).toFixed(0)} p95 ${f[Math.floor(f.length * 0.95)].toFixed(1)} worst ${f[f.length - 1].toFixed(0)}`);
 }
 
@@ -130,15 +147,17 @@ let longSeen = 0;
 async function visitLongs(page, name) {
   if (!realGpu) return [];
   gameS += 20;
-  const { all, gaps } = await page.evaluate(() => ({ all: window.__game.longFrames(), gaps: window.__gaps.splice(0) }));
+  const { all, gaps, work, o } = await page.evaluate(() => ({ all: window.__game.longFrames(), gaps: window.__gaps.splice(0), work: window.__work.splice(0), o: performance.timeOrigin }));
   if (all.length >= 50) fails.push('the long-frame log is full');
   const rows = all.slice(longSeen).filter((l) => l.timed).map((l) => {
-    const over = gaps.reduce((x, g) => x + Math.max(0, Math.min(g[1], l.at) - Math.max(g[0], l.at - l.ms)), 0);
-    return { name, ms: l.ms, busy: Math.round(Math.max(l.js, over)) };
+    const a = l.at - l.ms;
+    const over = stuck(gaps, a, l.at);
+    const why = `logic ${l.step} in ${l.steps} steps, drawing calls ${l.render}, our code in all ${l.js}, main thread stuck ${over}, worker ${stuck(work, a + o, l.at + o)}, other process ${stuck(beats, a + o, l.at + o)}, before: ${l.before}`;
+    return { name, ms: l.ms, busy: Math.round(Math.max(l.js, over)), why };
   });
   longSeen = all.length;
   gameLong.push(...rows);
-  rows.forEach((l) => console.log(`long   ${name} ${l.ms} ms, the game busy ${l.busy} ms`));
+  rows.forEach((l) => console.log(`long   ${name} ${l.ms} ms, the game busy ${l.busy} ms: ${l.why}`));
   return rows;
 }
 
@@ -247,6 +266,7 @@ function printDiff(a, b) {
 (async () => {
   const browser = await chromium.launch({ executablePath: !soft ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome', headless: soft, args: ARGS });
   gate.selfTest();
+  if (realGpu) startBeat();
   // A newly started runner is busy with its own start (load 48 measured): wait for it, 4 minutes at most.
   for (let k = 0; realGpu && !soft && k < 48 && os.loadavg()[0] > 4; k++) await new Promise((r) => setTimeout(r, 5000));
   if (realGpu) console.log(`machine load ${os.loadavg()[0].toFixed(1)}`);
@@ -417,6 +437,7 @@ function printDiff(a, b) {
   console.log(`heap growth visit2->10 ${heapGrow.toFixed(2)} MB; long frames >100ms: ${longs.length}${longs.length ? ' ' + JSON.stringify(longs.slice(0, 5)) : ''}`);
   console.log(realGpu ? 'GPU: real; fps gates applied' : 'GPU: software (SwiftShader); fps, p95 and worst are NOT valid and not gated');
   await browser.close();
+  if (beat) beat.kill();
   [...new Set(fails)].forEach((f) => console.log('FAIL  ' + f));
   console.log(`RESULT bot-perf ${fails.length ? 'FAIL' : 'PASS'}  fails=${new Set(fails).size}`);
   process.exit(fails.length ? 1 : 0);
