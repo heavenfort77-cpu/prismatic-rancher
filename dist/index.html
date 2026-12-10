@@ -20,6 +20,8 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .menu__button { min-width: 200px; min-height: var(--tap); padding: 10px 24px; font: inherit; color: var(--ink); background: var(--accent); border: 0; border-radius: 6px; }
 .menu__button--quiet { background: var(--quiet); }
 .menu--solid { background: var(--bg); }
+.menu { place-content: safe center; overflow-y: auto; }
+@media (max-height: 460px) { .menu { gap: 8px; grid-template-columns: auto auto; } .menu > * { grid-column: 1 / -1; } .menu > .menu__button--quiet { grid-column: auto; } .menu__title { font-size: 1.5rem; } .menu__sub { margin-bottom: 0; } }
 .menu__text { max-width: 80vw; overflow-wrap: anywhere; }
 .hud__pause { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); width: var(--tap); height: var(--tap); border: 0; border-radius: 6px; background: rgb(42 29 41 / 0.55); }
 .hud__pause::before, .hud__pause::after { content: ""; position: absolute; top: 13px; width: 5px; height: 18px; background: var(--ink); }
