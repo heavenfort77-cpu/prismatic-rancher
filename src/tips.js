@@ -24,6 +24,12 @@ const RARE = 27;
 let wait = 0;
 let quiet = 0;
 
+// A run starts with no wait left from the last one.
+export function resetTips() {
+  wait = 0;
+  quiet = 0;
+}
+
 // noticeUp: a Company card holds the slot.
 // HOT
 export function stepTips(dt, pl, noticeUp) {

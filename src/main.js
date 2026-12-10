@@ -139,7 +139,7 @@ import { dom, grabDom, show, setText, setPerfButton, setReverseButtons, setMusic
 import { gaitFrame } from './gait.js';
 import { makeMusic, stepMusic, musicInfo, seekForTest } from './music.js';
 import { pickTrack } from './score.js';
-import { stepTips } from './tips.js';
+import { stepTips, resetTips } from './tips.js';
 import { openHelp, closeHelp, helpOpen, nameHelp } from './help.js';
 import { makeTitle, sizeTitle, titleIn, titleOut, playSting } from './title.js';
 
@@ -267,6 +267,7 @@ function startRun(x, z, save) {
   if (!resetBook(save && save.book) && save) inferBook();
   // 5e.1: a new run starts the old poacher's guided first trip; older saves have played.
   resetGuide(save && save.guide, !save);
+  resetTips();
   resetAway();
   primeWorld(x, z);
   game.wasAtBarn = atBarn();
