@@ -150,8 +150,8 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .tool--leaf { right: calc(env(safe-area-inset-right) + 176px); bottom: calc(env(safe-area-inset-bottom) + 92px); }
 .tool--leaf::before { inset: 13px 15px; border: 0; border-radius: 0 60% 0 60%; background: #8ff0b0; }
 @media (pointer: coarse) { .tool { display: block; } .tie { top: calc(env(safe-area-inset-top) + 12px); bottom: auto; } }
-/* Sideways phone: the old poacher's card is at the top, so the tying bar goes below. */
-@media (pointer: coarse) and (orientation: landscape) { #tie { top: auto; bottom: calc(env(safe-area-inset-bottom) + 12px); width: min(38vw, 280px); margin-left: calc(min(38vw, 280px) / -2); } }
+/* Sideways phone: the old poacher's card is at the top, so the tying bar and the harvester's go below. */
+@media (pointer: coarse) and (orientation: landscape) { #tie, #pop { top: auto; bottom: calc(env(safe-area-inset-bottom) + 12px); width: min(38vw, 280px); margin-left: calc(min(38vw, 280px) / -2); } }
 .hud__pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: #ff7a2f; }
 .hud__pip.is-empty { background: transparent; opacity: 0.5; }
 .hud__clamp { width: 12px; height: 14px; border: 3px solid #e8475f; border-bottom: 0; border-radius: 7px 7px 0 0; }
@@ -270,7 +270,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 @keyframes bookTell { from { transform: scale(1.6); } }
 @media (prefers-reduced-motion: reduce) { .hud__tell { animation: none; } }
 /* Guided first trip (5e.1): the old poacher's prompt card, in the Company card's place (never both at once), warm green so it reads as a person, not the Company. */
-.guide { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(92vw, 30em); display: grid; gap: 2px; padding: 8px 14px; border-radius: 8px; background: #e6f2c9; color: #2a1d29; border: 2px solid #2a1d29; font: 700 15px/1.3 system-ui, sans-serif; text-align: center; pointer-events: none; }
+.guide { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(92vw, 34em); display: grid; gap: 2px; padding: 8px 14px; border-radius: 8px; background: #e6f2c9; color: #2a1d29; border: 2px solid #2a1d29; font: 700 15px/1.3 system-ui, sans-serif; text-align: center; pointer-events: none; }
 .guide.is-hidden { display: none; }
 .guide__name { font-size: 12px; font-weight: 600; opacity: 0.8; }
 .guide__line { white-space: pre-line; }
