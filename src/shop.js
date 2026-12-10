@@ -7,7 +7,6 @@
 // Stand at the counter: the panel opens; tap an item or press 1 to 5. A purchase spends from the ledger and shows its Company notice card.
 // Counter and cocolito are one merged static mesh (one draw call), matrices frozen.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { ranch, spendResource } from './ranch.js';
 import { setPenCount } from './yard.js';
@@ -59,16 +58,7 @@ export const shop = { waders: 0, earmuffs: 0, suit: 0, harness: 0, course: 0, be
 
 export function makeShop(scene, mats) {
   if (!S.enabled) return;
-  const [w, h, d] = S.size;
-  const counter = new THREE.BoxGeometry(w, h, d).translate(S.x, h / 2, S.z);
-  const keeper = new THREE.BoxGeometry(0.8, 1.6, 0.8).translate(S.x, 0.8, S.z - d / 2 - 0.6);
-  paint(counter, CONFIG.colors.counter);
-  paint(keeper, CONFIG.colors.cocolito);
-  const mesh = new THREE.Mesh(mergeGeometries([counter, keeper]), mats.solid);
-  counter.dispose();
-  keeper.dispose();
-  mesh.matrixAutoUpdate = false;
-  scene.add(mesh);
+
 }
 
 function paint(g, hex) {

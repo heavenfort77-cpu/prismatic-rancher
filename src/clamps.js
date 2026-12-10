@@ -33,13 +33,14 @@ export function clampSlots() {
 
 export function makeClamps(scene, mats, geos) {
   for (let i = 0; i < C.count; i++) slots.push({ state: OFF, x: 0, z: 0, heading: 0, away: false, uni: -1, uniLife: 0 });
-  mesh = new THREE.InstancedMesh(geos.clamp, mats.prop, C.count);
+  mesh = new THREE.InstancedMesh(geos.clamp, mats.sprite, C.count);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.matrixAutoUpdate = false;
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), CONFIG.world.volcanoRadius + 20);
-  setColor = new THREE.Color(CONFIG.colors.clamp);
-  sprungColor = new THREE.Color(CONFIG.colors.clampSprung);
+  // A clamp's red is its cell on the sprite sheet: 0 open, 1 snapped shut.
+  setColor = new THREE.Color().setRGB(0, 0, 0);
+  sprungColor = new THREE.Color().setRGB(1, 0, 0);
   for (let i = 0; i < C.count; i++) {
     mesh.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
     mesh.setColorAt(i, setColor);
@@ -187,7 +188,7 @@ export function drawClamps() {
     const s = slots[i];
     const k = s.state === OFF ? 0 : 1;
     tmpQ.setFromAxisAngle(UP, s.heading);
-    mesh.setMatrixAt(i, tmpM.compose(tmpP.set(s.x, 0, s.z), tmpQ, tmpS.set(k, s.state === SPRUNG ? 0.5 : 1, k)));
+    mesh.setMatrixAt(i, tmpM.compose(tmpP.set(s.x, 0, s.z), tmpQ, tmpS.set(k, k, k)));
   }
   mesh.instanceMatrix.needsUpdate = true;
 }

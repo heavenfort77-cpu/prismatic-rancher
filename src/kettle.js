@@ -5,7 +5,6 @@
 // sweet zone the bait is strong, outside it average. One mix uses one sweet and the spice and
 // puts mixYield portions of that recipe in the bait bag (hunt.js); a different recipe tips the
 // bag first (the button reads Swap). The kettle is one small static box (one draw call).
-import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { crops } from './crops.js';
 import { hunt } from './hunt.js';
@@ -22,17 +21,6 @@ export const kettle = { version: 0, sweet: -1, spice: -1, sweepT: 0, mark: 0, sw
 
 export function makeKettle(scene, mats) {
   if (!K.enabled) return;
-  const [w, h, d] = K.size;
-  const g = new THREE.BoxGeometry(w, h, d).translate(K.x, h / 2, K.z);
-  const c = new THREE.Color(CONFIG.colors.kettle);
-  const n = g.attributes.position.count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  const mesh = new THREE.Mesh(g, mats.solid);
-  mesh.matrixAutoUpdate = false;
-  mesh.updateMatrix();
-  scene.add(mesh);
 }
 
 // Fresh kettle, or the saved choices (a choice that is not a sweet or spice is dropped).

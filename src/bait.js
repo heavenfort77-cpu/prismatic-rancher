@@ -19,8 +19,8 @@ const tmpM = new THREE.Matrix4();
 export function makeBait(scene, mats, geos) {
   for (let i = 0; i < B.dropPool; i++) drops.push({ on: false, x: 0, z: 0, time: 0, color: -1, trait: -1, grade: 0, life: 0 });
   for (let i = 0; i < B.bitPool; i++) bits.push({ on: false, x: 0, z: 0, prevX: 0, prevZ: 0, fromX: 0, fromZ: 0, toX: 0, toZ: 0, air: 0, life: 0 });
-  dropMesh = instanced(scene, geos.baitPortion, mats.prop, B.dropPool);
-  bitMesh = instanced(scene, geos.baitBit, mats.prop, B.bitPool);
+  dropMesh = instanced(scene, geos.baitPortion, mats.sprite, B.dropPool);
+  bitMesh = instanced(scene, geos.baitBit, mats.sprite, B.bitPool);
   clearBait();
 }
 

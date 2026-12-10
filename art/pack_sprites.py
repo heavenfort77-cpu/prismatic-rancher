@@ -13,6 +13,7 @@ SIZE = 1024
 FELT = ["#CFABCC", "#B481AF", "#8A568B"]
 # big unicorns are drawn again at this scale, never stretched (src/config.js unicorn.bigScale)
 BIG = 1.6
+os.makedirs(os.path.join(HERE, "sheet_out"), exist_ok=True)
 sheet = np.zeros((SIZE, SIZE, 4), np.uint8)
 used = np.zeros((SIZE, SIZE), bool)
 frames = {}
@@ -22,6 +23,7 @@ def key(a):
         c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
         a[(a[..., :3] == c).all(-1) & (a[..., 3] > 0)] = [255, 0, k * 80, 255]
     return a
+
 
 def put(name, atlas, x, y, size, ground, box=None, ncol=8, rows=1):
     """atlas: 8 square frames in a row. box: (left, top, right, bottom) kept of each frame."""
@@ -107,13 +109,46 @@ for k, c in enumerate(cells):
     used[y:y + 48, x:x + 48] = True
     sheet[y:y + 48, x:x + 48] = c
 frames["crop"] = dict(x=32, y=864, w=48, h=48, ncol=20, ax=24, ay=42)
+# ---- sheet two: the yard, the tools and the marks (yard.py), packed in rows
+yard = style.load("yard", "yard/yard.py")
+P = yard.all_pieces()
+sheet2 = np.zeros((SIZE, SIZE, 4), np.uint8)
+
+def strip_of(names, w, h):
+    """Pieces that share one card: cells of one size side by side, feet together."""
+    out = np.zeros((h, w * len(names), 4), np.uint8)
+    for k, n in enumerate(names):
+        img, ax, ay = P.pop(n)
+        x, y = k * w + w // 2 - ax, h - 2 - ay
+        if x < k * w or y < 0 or x + img.shape[1] > (k + 1) * w or y + img.shape[0] > h: raise SystemExit(f"{n}: too big for its cell {img.shape}")
+        out[y:y + img.shape[0], x:x + img.shape[1]] = img
+    return out
+
+todo = {}
+for name, names, w, h in (("mark", ("bang", "cork"), 14, 26), ("bin", ("bin0", "bin1", "bin2"), 40, 38), ("clamp", ("clampOpen", "clampShut"), 38, 28), ("crystal", ("crystal0", "crystal1", "crystal2"), 44, 50)):
+    todo[name] = (strip_of(names, w, h), w // 2, h - 2, len(names))
+for n, (img, ax, ay) in P.items(): todo[n] = (img, ax, ay, 1)
+todo["cart"] = (np.concatenate(yard.cart_dirs(), 1), 24, 40, 8)
+todo["keeper"] = (load("chibi-folk/cocolito_out/cocolito_atlas_baked.png")[:, 128:192], 32, 55, 1)
+x = y = row = 0
+for n, (img, ax, ay, cells) in sorted(todo.items(), key=lambda t: -t[1][0].shape[0]):
+    h, w = img.shape[:2]
+    if x + w > SIZE: x, y, row = 0, y + row + 1, 0
+    if y + h > SIZE: raise SystemExit("sheet two is full")
+    sheet2[y:y + h, x:x + w] = img
+    frames[n] = dict(x=x + SIZE, y=y, w=w // cells, h=h, ncol=cells, ax=ax, ay=ay)
+    x += w + 1; row = max(row, h)
+im2 = Image.fromarray(sheet2)
+im2.save(os.path.join(HERE, "sheet_out/atlas2.png"))
+buf2 = io.BytesIO(); im2.save(buf2, "PNG", optimize=True)
+print("sheet two used to row", y + row, "PNG", len(buf2.getvalue()) // 1024, "KB")
 im = Image.fromarray(sheet)
 n = len(np.unique(sheet[sheet[..., 3] > 0][:, :3], axis=0))
 buf = io.BytesIO(); im.save(buf, "PNG", optimize=True)
-os.makedirs(os.path.join(HERE, "sheet_out"), exist_ok=True)
 im.save(os.path.join(HERE, "sheet_out/atlas.png"))
 js = "// ===== ATLAS =====\n// Written by art/pack_sprites.py; do not edit. The sprite sheet and where each sprite sits in it, in pixels.\n"
 js += "export const ATLAS_SIZE = %d;\nexport const FRAMES = Object.freeze(%s);\n" % (SIZE, json.dumps(frames))
+js += "export const ATLAS2_PNG = 'data:image/png;base64,%s';\n" % base64.b64encode(buf2.getvalue()).decode()
 js += "export const ATLAS_PNG = 'data:image/png;base64,%s';\n" % base64.b64encode(buf.getvalue()).decode()
 open(os.path.join(HERE, "../src/atlas.js"), "w").write(js)
 print(f"{len(frames)} sprites, {n} colours, PNG {len(buf.getvalue()) // 1024} KB, half-transparent pixels {int(((sheet[..., 3] > 0) & (sheet[..., 3] < 255)).sum())}")

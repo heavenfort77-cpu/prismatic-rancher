@@ -79,7 +79,7 @@ export function makeHarvester(scene, mats, geos) {
   rider.matrixAutoUpdate = false;
   rider.setMatrixAt(0, tmpM.makeScale(0, 0, 0));
   rider.setColorAt(0, rarityColors[0]);
-  pieces = new THREE.InstancedMesh(geos.debrisPiece, mats.prop, D.pool);
+  pieces = new THREE.InstancedMesh(geos.debrisPiece, mats.sprite, D.pool);
   pieces.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   pieces.matrixAutoUpdate = false;
   for (const c of CONFIG.colors.debrisPay) payColors.push(new THREE.Color(c));

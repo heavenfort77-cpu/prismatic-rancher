@@ -7,12 +7,12 @@
 // (feed.js), no free refill. Bait (4d) and the other crops' effects (4c.2) use the counts later.
 // Leaf module: imports no game module, so it cannot change their evaluation order (3c lesson).
 // Patch spots are placed once at load; patches and plot crops share one instanced mesh, the
-// plot soil is one merged mesh (two draw calls), rebuilt only when a plot is bought (4c.2).
+// plot soil is painted by the land (ground.js).
 // Batch 4c.2: plots bought at the counter (up to plotsMax) and Sprinkle Clover (fertilise, key 3).
 import { nearChamber } from './caverns.js';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
+import { setPlotGround } from './ground.js';
 import { markEvent } from './perf.js';
 
 const C = CONFIG.crops;
@@ -45,7 +45,6 @@ export const crops = {
   patchT: new Float32Array(PATCHES),
 };
 let mounds = null;
-let soil = null;
 let soilOwned = -1;
 const soilColor = new THREE.Color(CONFIG.colors.soil);
 let drawnVersion = -1;
@@ -151,10 +150,8 @@ export function makeCrops(scene, mats, geos) {
   if (!C.enabled) return;
   // A crop's red is its cell on the sprite sheet; the last cell is the sprout.
   for (let c = 0; c <= C.color.length; c++) cropColors.push(new THREE.Color().setRGB(c, 0, 0));
-  soil = new THREE.Mesh(soilGeometry(crops.owned), mats.solid);
   soilOwned = crops.owned;
-  soil.matrixAutoUpdate = false;
-  scene.add(soil);
+  setPlotGround(soilOwned);
   mounds = new THREE.InstancedMesh(geos.crop, mats.sprite, PATCHES + PL);
   mounds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mounds.matrixAutoUpdate = false;
@@ -167,21 +164,6 @@ export function makeCrops(scene, mats, geos) {
   scene.add(mounds);
 }
 
-// The merged soil of the first n plots. Allocates: at load and when a plot is bought only.
-function soilGeometry(n) {
-  const parts = [];
-  for (let k = 0; k < n; k++) {
-    const g = new THREE.BoxGeometry(C.plotSize, 0.06, C.plotSize).translate(plotX(k), 0.03, C.plotZ);
-    const v = g.attributes.position.count;
-    const a = new Float32Array(v * 3);
-    for (let i = 0; i < v; i++) a.set([soilColor.r, soilColor.g, soilColor.b], i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    parts.push(g);
-  }
-  const merged = mergeGeometries(parts);
-  for (const g of parts) g.dispose();
-  return merged;
-}
 
 // One more plot (bought at the counter, 4c.2): empty, offering grass. False when maxed.
 export function addPlot() {
@@ -392,10 +374,8 @@ function fertilise(k) {
 export function drawCrops() {
   if (!mounds) return;
   if (soilOwned !== crops.owned) {
-    // A plot was bought or a save loaded: the soil is rebuilt (rare, never per frame).
-    soil.geometry.dispose();
-    soil.geometry = soilGeometry(crops.owned);
     soilOwned = crops.owned;
+    setPlotGround(soilOwned);
   }
   let dirty = drawnVersion !== crops.version;
   if (dirty) {

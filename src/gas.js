@@ -28,10 +28,10 @@ const colors = CONFIG.colors.gas.map((hex) => new THREE.Color(hex));
 const tmpM = new THREE.Matrix4();
 
 export function makeGas(scene, mats, geos) {
-  ring = one(scene, geos.netRing, mats.prop);
-  cloud = one(scene, geos.gasCloud, mats.prop);
+  ring = one(scene, geos.netRing, mats.sprite);
+  cloud = one(scene, geos.gasCloud, mats.sprite);
   for (let i = 0; i < geos.gasShapes.length; i++) {
-    shapes.push(one(scene, geos.gasShapes[i], mats.prop));
+    shapes.push(one(scene, geos.gasShapes[i], mats.sprite));
     shapes[i].setColorAt(0, colors[i]);
   }
   resetGas();
@@ -142,7 +142,7 @@ export function drawGas() {
   const grow = jet.on ? 0.4 + 0.6 * Math.min(1, jet.tell / jet.tellMax) : 0;
   for (let i = 0; i < shapes.length; i++) {
     const k = i === jet.effect ? grow : 0;
-    shapes[i].setMatrixAt(0, tmpM.makeScale(k, 1, k).setPosition(jet.x, 0, jet.z));
+    shapes[i].setMatrixAt(0, tmpM.makeScale(k, k, k).setPosition(jet.x, 0, jet.z));
     shapes[i].instanceMatrix.needsUpdate = true;
   }
   const c = jet.cloud > 0 ? G.radius * (0.6 + 0.6 * (1 - jet.cloud / G.cloudTime)) : 0;

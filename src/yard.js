@@ -34,7 +34,7 @@ export function gateZ() {
 }
 
 export function makeYard(scene, mats, geos) {
-  fences = new THREE.InstancedMesh(geos.fence, mats.prop, P.max);
+  fences = new THREE.InstancedMesh(geos.fence, mats.sprite, P.max);
   const m = new THREE.Matrix4();
   const white = new THREE.Color('#ffffff');
   for (let i = 0; i < P.max; i++) {
@@ -44,10 +44,6 @@ export function makeYard(scene, mats, geos) {
   fences.matrixAutoUpdate = false;
   fences.count = 0;
   scene.add(fences);
-  if (!H.enabled) return;
-  const body = new THREE.Mesh(geos.harvester, mats.solid);
-  body.matrixAutoUpdate = false;
-  scene.add(body);
 }
 
 // Shows the fences of the pens owned (changes only when the pen count changes).

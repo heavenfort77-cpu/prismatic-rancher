@@ -93,8 +93,8 @@ const WIDTHS = [];
 export function makeElder(scene, mats, geos) {
   if (!E.enabled) return;
   body = one(scene, geos.elder, mats.sprite, 1, '#ffffff');
-  ring = one(scene, geos.netRing, mats.prop, 1, CONFIG.colors.elderTell);
-  pits = one(scene, geos.pit, mats.prop, E.craters, CONFIG.colors.crater);
+  ring = one(scene, geos.netRing, mats.sprite, 1, CONFIG.colors.elderTell);
+  pits = one(scene, geos.pit, mats.sprite, E.craters, CONFIG.colors.crater);
 }
 
 function one(scene, geo, mat, n, color) {

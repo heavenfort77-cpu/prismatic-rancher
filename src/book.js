@@ -5,8 +5,7 @@
 // (a pop also keeps). Medals (the achievements) follow from the bits, plus Triple (a kept unicorn
 // with 3 traits), each shown once as a Company notice card. Entries are set in event code only
 // (tie, birth, pop, tame), never per frame. Leaf module: hunt.js, breed.js, harvester.js and
-// elder.js call it; main.js infers a v23 save's book from what it holds. The prop is one box.
-import * as THREE from 'three';
+// elder.js call it; main.js infers a v23 save's book from what it holds. The prop is a lectern card.
 import { CONFIG } from './config.js';
 import { traitsOf, countBits, TRAITS } from './genes.js';
 import { markEvent } from './perf.js';
@@ -45,19 +44,9 @@ export const book = {
 
 let prop = null;
 
-export function makeBook(scene, mats) {
-  if (!K.enabled) return;
-  const [w, h, d] = K.size;
-  const g = new THREE.BoxGeometry(w, h, d).translate(K.x, h / 2, K.z);
-  const c = new THREE.Color(CONFIG.colors.book);
-  const n = g.attributes.position.count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  prop = new THREE.Mesh(g, mats.solid);
-  prop.matrixAutoUpdate = false;
-  prop.updateMatrix();
-  scene.add(prop);
+export function makeBook(geos) {
+  // The lectern stands in the ranch's card set (sprites.js).
+  if (K.enabled && geos.ranchCards.userData.names.includes('lectern')) prop = geos.ranchCards;
 }
 
 // Fresh (empty), or the saved book; bad bits are masked, nothing popped without kept, and the

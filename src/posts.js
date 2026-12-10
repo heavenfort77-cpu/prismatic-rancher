@@ -6,8 +6,8 @@
 // instanced mesh redrawn only when a post changes. Simple circle collision; props are
 // kept clear of them. Hunger at posts comes with batch 3b.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
+import { postCards } from './sprites.js';
 import { cleanGene } from './genes.js';
 
 const P = CONFIG.posts;
@@ -28,10 +28,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 export function makePosts(scene, mats, geos) {
   if (L.length === 0) return;
-  const parts = [];
-  for (let i = 0; i < L.length; i += 2) parts.push(geos.post.clone().translate(L[i], 0, L[i + 1]));
-  const mesh = new THREE.Mesh(mergeGeometries(parts), mats.solid);
-  for (const g of parts) g.dispose();
+  const mesh = new THREE.Mesh(postCards(L, CONFIG.posts.radius), mats.sprite);
   mesh.matrixAutoUpdate = false;
   scene.add(mesh);
   for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));

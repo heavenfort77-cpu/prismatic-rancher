@@ -66,24 +66,10 @@ let drawnZ = NaN;
 export function makeOrc(scene, mats, geos) {
   if (!O.enabled) return;
   sceneRef = scene;
-  const [w, h, d] = O.size;
-  const hut = new THREE.BoxGeometry(w, h, d).translate(O.x, h / 2, O.z);
-  paint(hut, CONFIG.colors.hut);
-  const s = new THREE.Mesh(hut, mats.solid);
-  s.matrixAutoUpdate = false;
-  s.updateMatrix();
-  scene.add(s);
   mesh = new THREE.Mesh(geos.orc, mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
-function paint(g, hex) {
-  const c = new THREE.Color(hex);
-  const n = g.attributes.position.count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-}
 
 // Fresh (no orc, switches on), or the saved orc: hired, switches, the unicorn in its hands. It
 // starts at home (position and job are not saved) and unloads at its first search.

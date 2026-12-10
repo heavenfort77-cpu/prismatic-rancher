@@ -6,7 +6,6 @@
 // intake or a pen. An open bounty lasts a while (its swatch blinks near the end, the tell);
 // a filled or ended one leaves an empty row that refills after a wait. Play time only.
 // Bred foals (3c) never count: the board takes wild-caught unicorns only (GDD 8, GDD 14 item 44).
-import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { ranch, takeFromPen, bankResource, noteHandIn, INTAKE } from './ranch.js';
 import { takeCartColor, cartHas } from './hunt.js';
@@ -31,17 +30,6 @@ export function makeBoard(scene, mats) {
   let open = 0;
   for (let c = 0; c < COLORS; c++) if (B.weights[c] > 0) open++;
   if (B.weights.length !== COLORS || open < SLOTS) throw new Error('bounty weights: one per colour, at least one weighted colour per row');
-  const [w, h, d] = B.size;
-  const g = new THREE.BoxGeometry(w, h, d).translate(B.x, h / 2, B.z);
-  const c = new THREE.Color(CONFIG.colors.board);
-  const n = g.attributes.position.count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  const mesh = new THREE.Mesh(g, mats.solid);
-  mesh.matrixAutoUpdate = false;
-  mesh.updateMatrix();
-  scene.add(mesh);
 }
 
 // Fresh board (every row open) or the saved one. Valid saved rows load first; a row that

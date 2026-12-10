@@ -83,6 +83,11 @@ export const CONFIG = Object.freeze({
     yard: Object.freeze(['#f0dbb0', '#e8ce9c']),
     crumb: '#d6b07a',
     yardPad: 2,
+    // Plot soil (two furrows and the edge), the running track (two tones and a speck), its start line, and the candy rail (red, white, outline).
+    soil: Object.freeze(['#7a5032', '#6a4329', '#9a6a44']),
+    track: Object.freeze(['#e3bc84', '#d8ae74', '#c99c62']),
+    chequer: '#6a3b22',
+    rail: Object.freeze(['#e8394f', '#f6eef0', '#6e1424']),
     // The piped icing between one ground and the next: colour, scallop width and width of the line, metres.
     icing: '#fff6f0',
     scallop: 1.5,
@@ -735,7 +740,7 @@ export const CONFIG = Object.freeze({
     // Conveyor height at the start.
     conveyorY0: 0.4,
     // Conveyor height at the mouth (raised conveyor, approved scene).
-    conveyorY1: 1.8,
+    conveyorY1: 0.7,
     // Conveyor belt width.
     conveyorWidth: 1.4,
     // Ride speed on a clean floor, units per second.

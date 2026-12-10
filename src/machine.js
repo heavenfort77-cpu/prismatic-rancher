@@ -5,7 +5,6 @@
 // tap tank (keeping 1 Fuel to run), the kettle stirrer mixes one average batch of the chosen
 // recipe every 30 s of play (1 Fuel each) into an empty bag or a bag of the same recipe. Play
 // time only (frozen while away). The workshop is one static box (one draw call).
-import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { ranch, spendResource, FUEL } from './ranch.js';
 import { shop } from './shop.js';
@@ -29,17 +28,6 @@ export const machine = {
 export function makeMachine(scene, mats) {
   if (!M.enabled) return;
   if (M.prices.length !== PARTS) throw new Error('machine needs one price per part');
-  const [w, h, d] = M.size;
-  const g = new THREE.BoxGeometry(w, h, d).translate(M.x, h / 2, M.z);
-  const c = new THREE.Color(CONFIG.colors.workshop);
-  const n = g.attributes.position.count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  const mesh = new THREE.Mesh(g, mats.solid);
-  mesh.matrixAutoUpdate = false;
-  mesh.updateMatrix();
-  scene.add(mesh);
 }
 
 // Fresh (nothing bought), or the saved parts; a part not bought is never on.

@@ -103,9 +103,6 @@ function resetFields(u) {
   u.sonicAsk = 0;
 }
 
-// Marks over a unicorn sit above the sprite deck.
-const MARK_Y = CONFIG.sprites.deck + 1.5;
-
 function instanced(scene, geo, mat) {
   const m = new THREE.InstancedMesh(geo, mat, U.pool);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -120,11 +117,12 @@ function instanced(scene, geo, mat) {
 export function makeUnicorns(scene, mats, geos) {
   for (let i = 0; i < U.pool; i++) pool.push(makeUnicorn(i));
   bodies = instanced(scene, geos.unicorn, mats.sprite);
-  tells = instanced(scene, geos.tell, mats.prop);
-  rings = instanced(scene, geos.netRing, mats.prop);
+  tells = instanced(scene, geos.tell, mats.sprite);
+  rings = instanced(scene, geos.netted, mats.sprite);
   const white = new THREE.Color(CONFIG.colors.net);
-  tellC = new THREE.Color(CONFIG.colors.tell);
-  corkC = new THREE.Color(CONFIG.colors.cork);
+  // A mark's red is its cell on the sprite sheet: 0 the "!", 1 the cork.
+  tellC = new THREE.Color().setRGB(0, 0, 0);
+  corkC = new THREE.Color().setRGB(1, 0, 0);
   for (let i = 0; i < U.pool; i++) {
     bodies.setColorAt(i, colors[0]);
     tells.setColorAt(i, tellC);
@@ -728,9 +726,9 @@ export function drawUnicorns(alpha) {
     const y = u.state === ROCKET ? Math.sin(Math.PI * (1 - u.timer / TT.rocketTime)) * TT.rocketLift : 0;
     bodies.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, y, z), tmpQ, tmpS.set(w, s, w)));
     // The tell box shows the "!" while alert, and as a small brass cork while corked.
-    const ts = u.state === ALERT ? 1 : u.bloat === CORKED && u.state !== FREE ? 0.45 : 0;
-    tells.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, MARK_Y, z - (u.state === ALERT ? 2.6 : 1.7) * Math.max(s, 1) - y), tmpQ.identity(), tmpS.set(ts, ts, ts)));
-    rings.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, MARK_Y, z - 0.8 * Math.max(s, 1)), tmpQ, tmpS.setScalar(ringScale(u, s))));
+    const ts = u.state === ALERT ? 1 : u.bloat === CORKED && u.state !== FREE ? 1 : 0;
+    tells.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, (u.state === ALERT ? 2.6 : 1.2) * Math.max(s, 1) + y, z), tmpQ.identity(), tmpS.set(ts, ts, ts)));
+    rings.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 0, z), tmpQ, tmpS.setScalar(ringScale(u, s))));
   }
   bodies.instanceMatrix.needsUpdate = true;
   tells.instanceMatrix.needsUpdate = true;

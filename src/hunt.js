@@ -364,7 +364,7 @@ function unloadIntoPens() {
 }
 
 export function makeCart(scene, mats, geos) {
-  cartMesh = new THREE.Mesh(geos.cart, mats.solid);
+  cartMesh = new THREE.Mesh(geos.cart, mats.sprite);
   scene.add(cartMesh);
 }
 

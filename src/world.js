@@ -22,6 +22,8 @@ const MAX_HITS = MAXP * 3;
 const CV = CONFIG.caverns;
 const VO = CONFIG.volcano;
 const MAXW = CV.maxWalls;
+// Crystals standing along one chamber wall.
+const ROW = 6;
 const WF = 7;
 const KEY_OFFSET = 4096;
 
@@ -110,7 +112,7 @@ export function makeWorld(scene, mats, geos) {
   buildOffsets();
   const byName = {};
   for (const name of ['lollipop', 'gumdrop', 'stalk', 'mud']) {
-    const m = new THREE.InstancedMesh(geos[name], name === 'mud' ? mats.prop : mats.sprite, SLOTS * MAXP);
+    const m = new THREE.InstancedMesh(geos[name], mats.sprite, SLOTS * MAXP);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.matrixAutoUpdate = false;
     for (let i = 0; i < SLOTS * MAXP; i++) {
@@ -127,15 +129,16 @@ export function makeWorld(scene, mats, geos) {
   }
   if (!CV.enabled) return;
   // Crystal chambers (5a.1): one instanced mesh of wall boxes and one of roofs over the chunk pool.
-  wallMesh = new THREE.InstancedMesh(geos.chamberWall, mats.prop, SLOTS * MAXW);
-  roofMesh = new THREE.InstancedMesh(geos.chamberRoof, mats.prop, SLOTS);
-  const tint = [new THREE.Color(CONFIG.colors.chamberWall), new THREE.Color(CONFIG.colors.chamberRoof)];
+  wallMesh = new THREE.InstancedMesh(geos.chamberWall, mats.sprite, SLOTS * MAXW * ROW);
+  roofMesh = new THREE.InstancedMesh(geos.chamberRoof, mats.sprite, SLOTS);
+  const roofTint = new THREE.Color(CONFIG.colors.chamberRoof);
   [wallMesh, roofMesh].forEach((m, j) => {
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.matrixAutoUpdate = false;
     for (let i = 0; i < m.count; i++) {
       m.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
-      m.setColorAt(i, tint[j]);
+      // A crystal's red is its cell on the sprite sheet.
+      m.setColorAt(i, j === 0 ? tmpC.setRGB(i % 3, 0, 0) : roofTint);
     }
     scene.add(m);
   });
@@ -253,12 +256,14 @@ function buildChamber(s, cx, cz) {
   wallCount[s] = has ? chamberWalls(chamber, walls, s * MAXW * WF) : 0;
   if (roofHidden === s) roofHidden = -1;
   for (let k = 0; k < MAXW; k++) {
-    if (k < wallCount[s]) {
-      const i = (s * MAXW + k) * WF;
-      tmpQ.setFromAxisAngle(UP, walls[i + 6]);
-      tmpM.compose(tmpP.set(walls[i], 0, walls[i + 1]), tmpQ, tmpS.set(walls[i + 4] * 2, 1, walls[i + 5] * 2));
-    } else tmpM.makeScale(0, 0, 0);
-    wallMesh.setMatrixAt(s * MAXW + k, tmpM);
+    // A wall is a row of crystals from end to end.
+    const i = (s * MAXW + k) * WF;
+    for (let c = 0; c < ROW; c++) {
+      const t = ((c + 0.5) / ROW) * 2 - 1;
+      if (k < wallCount[s]) tmpM.makeScale(1, 1, 1).setPosition(walls[i] + walls[i + 2] * walls[i + 4] * t, 0, walls[i + 1] + walls[i + 3] * walls[i + 4] * t + 0.2);
+      else tmpM.makeScale(0, 0, 0);
+      wallMesh.setMatrixAt((s * MAXW + k) * ROW + c, tmpM);
+    }
   }
   if (has) {
     chamberX[s] = chamber.x;

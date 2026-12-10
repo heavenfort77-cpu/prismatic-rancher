@@ -14,7 +14,6 @@
 // Fixed pools: typed arrays, one static course mesh, one instanced mesh of racers and one of
 // rival riders, both hidden between races. Play time only; a race is not saved.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { ranch, bankResource, FUEL, SHRAP, RACE } from './ranch.js';
 import { shop } from './shop.js';
@@ -23,7 +22,8 @@ import { yieldOf } from './harvester.js';
 import { hasTrait, traitsOf, countBits, packGene, wearOf, addWear, HEAT, PUFF, HUSH, FIZZ, TRAITS } from './genes.js';
 import { LEN, HALF_WIDTH, pt, trackS, trackOff, trackPoint, holdInRails } from './track.js';
 import { makeBuck, resetBuck, stepBuck, B_WAIT, B_TELL, B_SHOVE, COUNTERED, MISSED } from './buck.js';
-import { paint } from './materials.js';
+import { fixedCards } from './sprites.js';
+import { setCourseGround } from './ground.js';
 import { markEvent } from './perf.js';
 
 const C = CONFIG.race;
@@ -99,13 +99,13 @@ const colors = [];
 export function makeRace(scene, mats, geos) {
   if (!C.enabled) return;
   for (const c of CONFIG.rarity.colors) colors.push(new THREE.Color(c));
-  course = new THREE.Mesh(courseGeometry(), mats.solid);
+  course = new THREE.Mesh(courseCards(), mats.sprite);
   course.matrixAutoUpdate = false;
   course.visible = false;
   scene.add(course);
   bodies = pooled(scene, geos.unicorn, mats.sprite, N, colors[0]);
   riders = pooled(scene, geos.rider, mats.sprite, N, colors[0]);
-  rings = pooled(scene, geos.netRing, mats.prop, N + 1, new THREE.Color(CONFIG.colors.racePuff));
+  rings = pooled(scene, geos.netRing, mats.sprite, N + 1, new THREE.Color(CONFIG.colors.racePuff));
   rings.setColorAt(0, new THREE.Color(CONFIG.colors.raceBuck));
 }
 
@@ -124,63 +124,18 @@ function pooled(scene, geo, mat, n, color) {
   return m;
 }
 
-// The whole course as one static mesh: the running surface, the start line, the rail posts and
-// the gate post. Built once at load.
-function courseGeometry() {
-  const parts = [surface()];
-  const line = new THREE.BoxGeometry(0.8, 0.02, C.width);
-  trackPoint(0, 0);
-  parts.push(flat(line.translate(pt.x, C.y + 0.01, pt.z), CONFIG.colors.raceLine));
+// What stands on the course, one card set: the rail posts, the start lamps and the tote board.
+function courseCards() {
+  const list = [['gate', C.gateX, C.gateZ - 1.2, [0.4, 0.14]]];
+  if (M.enabled) list.push(['tote', M.toteX, M.toteZ - 1.2, [1.9, 0.2]]);
   const count = Math.round(LEN / C.railGap);
   for (let k = 0; k < count; k++) {
     for (let side = -1; side <= 1; side += 2) {
       trackPoint((k * LEN) / count, side * (HALF_WIDTH + 0.3));
-      parts.push(flat(new THREE.BoxGeometry(0.35, 0.7, 0.35).translate(pt.x, 0.35, pt.z), k % 2 ? CONFIG.colors.raceRail : CONFIG.colors.raceLine));
+      list.push(['railpost', pt.x, pt.z, [0.2, 0.08]]);
     }
   }
-  parts.push(flat(new THREE.BoxGeometry(1.6, 1.4, 0.5).translate(C.gateX, 0.7, C.gateZ - 1.2), CONFIG.colors.raceGate));
-  if (M.enabled) parts.push(flat(new THREE.BoxGeometry(2, 1.6, 0.4).translate(M.toteX, 0.8, M.toteZ - 1.2), CONFIG.colors.raceLine));
-  const g = mergeGeometries(parts);
-  for (const p of parts) p.dispose();
-  return g;
-}
-
-function flat(g, hex) {
-  g.deleteAttribute('uv');
-  return paint(g, hex);
-}
-
-function surface() {
-  const n = 96;
-  const pos = [];
-  const nor = [];
-  const idx = [];
-  for (let k = 0; k <= n; k++) {
-    for (let side = -1; side <= 1; side += 2) {
-      trackPoint((k * LEN) / n, side * HALF_WIDTH);
-      pos.push(pt.x, C.y, pt.z);
-      nor.push(0, 1, 0);
-    }
-    if (k === n) continue;
-    const a = k * 2;
-    idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setIndex(idx);
-  // Seen from above: the triangles must face up.
-  if (faceDown(pos, idx)) for (let i = 0; i < idx.length; i += 3) g.index.setXYZ(i, idx[i], idx[i + 2], idx[i + 1]);
-  return paint(g, CONFIG.colors.raceTrack);
-}
-
-// True when the first triangle's normal points down.
-function faceDown(p, t) {
-  const ax = p[t[1] * 3] - p[t[0] * 3];
-  const az = p[t[1] * 3 + 2] - p[t[0] * 3 + 2];
-  const bx = p[t[2] * 3] - p[t[0] * 3];
-  const bz = p[t[2] * 3 + 2] - p[t[0] * 3 + 2];
-  return az * bx - ax * bz < 0;
+  return fixedCards(list);
 }
 
 // No race running (a new run, a load).
@@ -648,7 +603,10 @@ function pin(pl) {
 // HOT
 export function drawRace(alpha, playerMesh) {
   if (!C.enabled) return;
-  if (course.visible !== (shop.course === 1)) course.visible = shop.course === 1;
+  if (course.visible !== (shop.course === 1)) {
+    course.visible = shop.course === 1;
+    setCourseGround(course.visible);
+  }
   const on = race.phase !== OFF;
   // The player rides as racer 0's rider; the one on foot is hidden meanwhile.
   playerMesh.visible = !(on && race.mine);

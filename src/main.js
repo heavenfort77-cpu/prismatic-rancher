@@ -677,11 +677,11 @@ function buildScene() {
   makeMachine(world3, mats);
   makeTroll(world3, mats, geos);
   makeOrc(world3, mats, geos);
-  makeBook(world3, mats);
+  makeBook(geos);
   makeRace(world3, mats, geos);
   makeBoard(world3, mats);
-  makeMud(world3, mats);
-  const barn = new THREE.Mesh(geos.barn, mats.solid);
+  makeMud(world3, mats, geos);
+  const barn = new THREE.Mesh(geos.ranchCards, mats.sprite);
   barn.matrixAutoUpdate = false;
   world3.add(barn);
   player = makePlayer(world3, mats, geos);

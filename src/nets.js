@@ -23,7 +23,7 @@ export function groundNets() {
 export function makeNets(scene, mats, geos) {
   for (let i = 0; i < N.flyPool; i++) fly.push({ on: false, x: 0, z: 0, prevX: 0, prevZ: 0, vx: 0, vz: 0, dist: 0 });
   for (let i = 0; i < N.groundPool; i++) ground.push({ on: false, x: 0, z: 0 });
-  mesh = new THREE.InstancedMesh(geos.net, mats.prop, N.flyPool + N.groundPool);
+  mesh = new THREE.InstancedMesh(geos.net, mats.sprite, N.flyPool + N.groundPool);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.matrixAutoUpdate = false;
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).
@@ -134,7 +134,7 @@ export function drawNets(alpha) {
   let i = 0;
   for (const f of fly) {
     const s = f.on ? 1 : 0;
-    tmpM.makeScale(s, s, s).setPosition(f.prevX + (f.x - f.prevX) * alpha, CONFIG.sprites.deck + 1, f.prevZ + (f.z - f.prevZ) * alpha);
+    tmpM.makeScale(s, s, s).setPosition(f.prevX + (f.x - f.prevX) * alpha, 1.0, f.prevZ + (f.z - f.prevZ) * alpha);
     mesh.setMatrixAt(i++, tmpM);
   }
   for (const g of ground) {

@@ -69,33 +69,11 @@ export function makeWorker(scene, mats, geos) {
   if (!W.enabled) return;
   if (W.speed.length !== TIERS || W.work.length !== TIERS || W.height.length !== TIERS || W.colors.length !== TIERS) throw new Error('worker tiers need one value each');
   sceneRef = scene;
-  const [w, h, d] = W.size;
-  const shed = new THREE.BoxGeometry(w, h, d).translate(W.x, h / 2, W.z);
-  paint(shed, CONFIG.colors.shed);
-  const s = new THREE.Mesh(shed, mats.solid);
-  s.matrixAutoUpdate = false;
-  s.updateMatrix();
-  scene.add(s);
   cards = geos.goblin;
   mesh = new THREE.Mesh(cards[0], mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
-function paint(g, hex) {
-  colA.set(hex);
-  const n = g.attributes.position.count;
-  let a = g.attributes.color ? g.attributes.color.array : null;
-  if (!a) {
-    a = new Float32Array(n * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  }
-  for (let i = 0; i < n; i++) {
-    a[i * 3] = colA.r;
-    a[i * 3 + 1] = colA.g;
-    a[i * 3 + 2] = colA.b;
-  }
-  g.attributes.color.needsUpdate = true;
-}
 
 // Fresh worker state (no goblin), or the saved one: tier and snack time; the goblin starts at
 // its shed (position and chore are not saved). Bad values are clamped.

@@ -43,7 +43,7 @@ const tmpM = new THREE.Matrix4();
 
 export function makeSonic(scene, mats, geos) {
   if (!SN.enabled) return;
-  rings = new THREE.InstancedMesh(geos.netRing, mats.prop, N);
+  rings = new THREE.InstancedMesh(geos.netRing, mats.sprite, N);
   rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rings.matrixAutoUpdate = false;
   // Over the whole world, not culling switched off (rule 35).

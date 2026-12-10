@@ -62,24 +62,10 @@ let drawnZ = NaN;
 export function makeTroll(scene, mats, geos) {
   if (!T.enabled) return;
   sceneRef = scene;
-  const [w, h, d] = T.size;
-  const den = new THREE.BoxGeometry(w, h, d).translate(T.x, h / 2, T.z);
-  paint(den, CONFIG.colors.den);
-  const s = new THREE.Mesh(den, mats.solid);
-  s.matrixAutoUpdate = false;
-  s.updateMatrix();
-  scene.add(s);
   mesh = new THREE.Mesh(geos.troll, mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
-function paint(g, hex) {
-  const c = new THREE.Color(hex);
-  const n = g.attributes.position.count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-}
 
 // Fresh (no troll, switches on), or the saved troll: hired, switches, the cart's unicorns. It
 // starts at the den (position and job are not saved) and unloads its cart at the first search.

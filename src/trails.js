@@ -11,7 +11,7 @@ let head = 0;
 const tmpM = new THREE.Matrix4();
 
 export function makeTrails(scene, mats, geos) {
-  mesh = new THREE.InstancedMesh(geos.trailDot, mats.prop, T.pool);
+  mesh = new THREE.InstancedMesh(geos.trailDot, mats.sprite, T.pool);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.matrixAutoUpdate = false;
   // Enlarged bounding sphere over the whole world instead of switching culling off (rule 35).

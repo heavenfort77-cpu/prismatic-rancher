@@ -43,19 +43,27 @@ const tmpP = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
 const colHungry = new THREE.Color(CONFIG.colors.hungry);
 const colRattle = new THREE.Color(CONFIG.colors.rattle);
+const binColor = new THREE.Color();
+let bin = null;
 
 export function makeFeed(scene, mats, geos) {
   // A module import cycle once evaluated this file before posts.js (POST_COUNT undefined, every
   // hunger array empty, no error): fail loudly instead.
   if (!(UNITS > P.max) || feed.food.length !== UNITS) throw new Error('feed units not ready: check the import order');
-  marks = new THREE.InstancedMesh(geos.feedMark, mats.prop, UNITS + 1);
+  marks = new THREE.InstancedMesh(geos.feedMark, mats.sprite, UNITS);
   marks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   marks.matrixAutoUpdate = false;
   for (let i = 0; i < UNITS; i++) {
     marks.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
     marks.setColorAt(i, colHungry);
   }
-  marks.setColorAt(UNITS, new THREE.Color(CONFIG.colors.feedBin));
+  // The feed bin: its red is its cell, 0 empty, 1 part full, 2 full.
+  bin = new THREE.InstancedMesh(geos.bin, mats.sprite, 1);
+  bin.setMatrixAt(0, tmpM.makeScale(1, 1, 1).setPosition(F.binX, 0, F.binZ));
+  bin.setColorAt(0, binColor.setRGB(0, 0, 0));
+  bin.matrixAutoUpdate = false;
+  bin.visible = F.enabled;
+  scene.add(bin);
   // Posts are far apart: one sphere over the world, not culling switched off (rule 35).
   marks.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CONFIG.world.volcanoRadius + 10);
   marks.visible = F.enabled;
@@ -327,8 +335,9 @@ function drawMarks() {
     marks.setColorAt(i, ph === RATTLE ? colRattle : colHungry);
     placeMark(i, 0);
   }
-  const h = F.binSize * (0.25 + 0.75 * Math.min(1, crops.store[GRASS] / CONFIG.crops.binShow));
-  marks.setMatrixAt(UNITS, tmpM.compose(tmpP.set(F.binX, 0, F.binZ), tmpQ.identity(), tmpS.set(F.binSize, h, F.binSize)));
+  const full = crops.store[GRASS] <= 0 ? 0 : crops.store[GRASS] < CONFIG.crops.binShow / 2 ? 1 : 2;
+  bin.setColorAt(0, binColor.setRGB(full, 0, 0));
+  bin.instanceColor.needsUpdate = true;
   marks.instanceMatrix.needsUpdate = true;
   marks.instanceColor.needsUpdate = true;
 }
@@ -337,7 +346,7 @@ function drawMarks() {
 function placeMark(i, off) {
   const x = i < P.max ? penX(i) : postX(i - P.max);
   const z = i < P.max ? P.z : postZ(i - P.max);
-  const s = F.markSize;
+  const s = 1;
   marks.setMatrixAt(i, tmpM.compose(tmpP.set(x + off, F.markY, z), tmpQ.identity(), tmpS.set(s, s, s)));
 }
 
