@@ -98,6 +98,9 @@ async function testClock() {
   await phaseIs(2);
   const b = await meet();
   check('then bets open for 30 s on five runners of different colours, one of each form', b.max === 30 && b.heat === 0 && new Set(b.colors).size === 5 && [...b.grades].sort().join() === '0,1,2,3,4', JSON.stringify([b.colors, b.grades]));
+  // Two alike turn up in only some rolls, so one roll is not proof.
+  const alike = await ev(() => { let n = 0; for (let k = 0; k < 40; k++) { window.__game.setMeet(2, 30); if (new Set(window.__game.meet().colors).size !== 5) n++; } return n; });
+  check('and in 40 more rolls the five colours always differ', alike === 0, alike);
   await fast(8);
   await phaseIs(3, 30000);
   check('then the first bet race', (await race()).phase >= 1 && !(await race()).mine);
