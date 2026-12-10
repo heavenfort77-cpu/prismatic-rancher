@@ -209,6 +209,38 @@ async function testClip() {
   check('not dazed: no hook even in reach', !(await elder()).rodeo.canClip);
 }
 
+// Owner 2026-12-10: the rider sits on the Elder, not at its feet; and the old poacher teaches the
+// ride as it comes up (near it, dazed, riding, tamed), until one is tamed, for good.
+async function testLessons() {
+  const say = () => ev(() => window.__game.guide().say);
+  const card = () => ev(() => (document.getElementById('guide').classList.contains('is-hidden') ? '' : document.getElementById('guideLine').textContent));
+  const on = () => ev(() => [window.__game.elder().saddleShown, window.__game.onFoot()].join());
+  await start(HOT, gear(false));
+  await quiet();
+  let s = await state();
+  await ev(([x, z]) => window.__game.placeElder(x + 14, z), [s.x, s.z]);
+  check('near it with no harness: the line about the harness', await until(() => window.__game.guide().say === 8, null, 4000) && /harness/.test(await card()), await card());
+  await start(HOT);
+  await quiet();
+  s = await state();
+  await ev(([x, z]) => window.__game.placeElder(x + 14, z), [s.x, s.z]);
+  check('near it with the harness: wait for the big blast', await until(() => window.__game.guide().say === 4, null, 4000) && /blast/.test(await card()), await card());
+  await dazedInReach();
+  check('dazed: the yellow ring and Hook', await until(() => window.__game.guide().say === 5, null, 4000) && /ring/.test(await card()) && /Hook/.test(await card()), await card());
+  check('before the ride the player is on foot', (await on()) === 'false,true', await on());
+  await ev(() => window.__game.elderClock(0.01));
+  await clipOn();
+  await waitGame(0.1);
+  check('riding: which way to push', (await say()) === 6 && /other way/.test(await card()), await card());
+  check('riding: the rider is on the Elder, and none at its feet', (await on()) === 'true,false', await on());
+  await start(HOT, { guide: { on: 0, step: 8, rode: 1 } });
+  await quiet();
+  s = await state();
+  await ev(([x, z]) => window.__game.placeElder(x + 14, z), [s.x, s.z]);
+  await waitGame(1);
+  check('and not said again', (await say()) === -1, String(await say()));
+}
+
 async function testTame() {
   await dazedInReach();
   await ev(() => window.__game.elderClock(0.01));
@@ -247,6 +279,10 @@ async function testTame() {
   // 5d: a tame keeps the Elder in the trait book (entry bit 19) and gives the Elder medal (bit 4).
   const bk = await ev(() => window.__game.book());
   check('tamed: the trait book keeps the Elder (Elder medal)', ((bk.kept >> 19) & 1) === 1 && ((bk.medals >> 4) & 1) === 1 && bk.popped === 0, JSON.stringify([bk.kept, bk.medals]));
+  const g7 = await ev(() => [window.__game.guide().say, window.__game.elder().saddleShown, window.__game.onFoot()]);
+  check('tamed: the line to walk it home; the rider is on foot again', await until(() => window.__game.guide().say === 7, null, 2000) && g7[1] === false && g7[2] === true, JSON.stringify(g7));
+  const kept = await ev(() => { dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('prismatic-rancher.save')).guide.rode; });
+  check('the ride is learnt for good: saved', kept === 1, String(kept));
   check('tamed: the rider steps down beside it, its body is back, it is tinted, the bar hides', !t.e.rodeo.riding && t.e.bodyOn && dist(t.s, t.e) >= BODY + PLAYER_R - 0.02 && t.e.tinted && !t.e.hud.barShown && t.h.knocks === 0, dist(t.s, t.e).toFixed(3));
   await ev(() => window.__game.elderClock(0.01));
   await waitGame(3);
@@ -351,7 +387,7 @@ async function testSave() {
   await page.goto('file://' + file + '?test&tier=medium&nounicorns');
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   const only = process.argv[3] ? process.argv[3].split(',') : null;
-  for (const t of [testGear, testBig, testClip, testTame, testThrow, testDaze, testSave]) {
+  for (const t of [testGear, testBig, testClip, testLessons, testTame, testThrow, testDaze, testSave]) {
     if (only && !only.includes(t.name)) continue;
     try {
       await t();
