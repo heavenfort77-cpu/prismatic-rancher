@@ -7,6 +7,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 - **The build in the last zip is 223b02f. Run 34: 6 of 6 Linux jobs pass (42 of 42 checks, 40 of 40 faults).** Its Mac speed test was still running when the zip was sent. The last one finished, run 30 (b2d6f8f), passed: 60 fps, 0 FAIL lines; run 32's was cancelled before it started. Run 29 failed on freezes (10 in the game, 0 on the empty page).
 - **V1 (2026-12-10, GDD 14 items 372 and 373):** the V logo, the barn-door title, Continue, saving on the way to the title; the rider sits on the Elder; the old poacher teaches the ride; the pen fences and the wild crops past the bog are drawn again. Code `src/title.js`, `src/title_art.js` (written by `art/title/title_art.py` then `pack_title.py`); checks `check-title`, `check-cull`.
 - **T1 (2026-12-10 night, GDD 14 items 374 and 375):** the game teaches everything (28 one-time lessons, net lines, How to play page), aim help, crosshair, press prompts and rarity on the tying bar. `tools/check-teach.cjs` (61 checks) covers it. `title` now waits for the button to widen instead of 400 ms. First-time-player test run once with quantumwhisker/playtesting-toolkit (GDD 376; `tools/playtest/README.md`); its confirmed faults are fixed.
+- **U1 (2026-12-11, GDD 14 item 377):** the troll and orc have four tiers, the pump and stirrer three levels. The troll's looks are in; **the orc's four looks are a sample waiting for his yes**. On yes: `python3 -I art/walk/walk_tiers.py orc2 orc3 orc4`, `python3 -I art/pack_tiers.py`, add the names to WALKS and ORC_LOOKS in `src/sprites.js`.
 - Upright trailer (Shorts, TikTok): `tools/trailer/film_v.cjs`, `caps_v.py`, `mix_v.sh`.
 - Saving: the game saves by itself at the barn, on every sale, purchase or pen change, when the tab hides or closes, and on leaving to the title. One ranch, in the browser it was played in.
 - itch.io package: `sh tools/itch/pack.sh`, then `node tools/itch/test.cjs` (87 of 87), `shots.cjs`, `cover.cjs`; all into `out/itch`. Trailer: `tools/trailer/README.md`.
@@ -26,7 +27,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 ## State
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD), W1, W2, M1, R1 to R3, V1.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). The walk, marks, yard pieces and clean HUD (10:47).
-- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 377); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 378); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
 - Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 
@@ -40,7 +41,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 ## Checks
 - During a batch run only the affected and failed checks, fast: `node -r ./tools/fast.cjs tools/check-x.cjs dist/index.html`; always `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`. Normal speed only: layout, minimap (and `phone`), runtime.
 - One full run at the end, on GitHub: `sh tools/ci-run.sh` (6 Linux jobs, under 2 min; `mac` also waits for the fps job, about 22 min). Count the FAIL lines; only one run at a time gets through, the next one queues.
-- Full list: 42 checks and 40 planted faults (42 of 42 and 40 of 40 in run 34); seven more faults for the walk and music in `tools/mutations-7.json` (all caught 2026-12-10) (`tools/ci-parts.txt`). The check-meet flake `its first runner home wins: posted` was the check reading one play step too early; fixed. Playthrough bots (a report, not a gate): `node -r ./tools/fast.cjs tools/check-jam.cjs dist/index.html genre:aptitude,...|all 120 out.json`, about 40 s a bot.
+- Full list: 42 checks and 48 planted faults (`tools/mutations-ci.json`); seven more faults for the walk and music in `tools/mutations-7.json` (all caught 2026-12-10) (`tools/ci-parts.txt`). The check-meet flake `its first runner home wins: posted` was the check reading one play step too early; fixed. Playthrough bots (a report, not a gate): `node -r ./tools/fast.cjs tools/check-jam.cjs dist/index.html genre:aptitude,...|all 120 out.json`, about 40 s a bot.
 
 ## Performance (passed in run 25; can fail again on machine freezes)
 Limits: worst frame 100 ms, p95 25 ms, 60 fps, the bog within 10% of the hub. Older runs (4 to 19) were uncapped and are not comparable: `docs/GDD.md` item 369.
