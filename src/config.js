@@ -1054,7 +1054,7 @@ export const CONFIG = Object.freeze({
     // Walking speed from the yard edge to the spot, m/s.
     spotSpeed: 3,
     // Jackpot: the pop pays this many times the yield of a big unicorn of colour index jackpotColor (gold, rarity step 11; placeholders).
-    jackpotMult: 3,
+    jackpotMult: 2,
     jackpotColor: 11,
     // Colour index the Elder rides the conveyor in (bone-white) and its rider scale (placeholder until the Elder designs).
     riderColor: 9,
