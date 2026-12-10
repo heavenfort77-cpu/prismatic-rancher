@@ -153,7 +153,7 @@ async function testTie() {
   const h = await hunt();
   check('a tie keeps its colour and traits (red, Fizz, Heat)', h.cart === 1 && b.kept === (1 | (3 << T0)) && b.popped === 0 && b.keeps === 1, JSON.stringify([h.cart, b.kept]));
   const t = await tell();
-  check('the new-entry mark shows beside the pips: red fill, the two trait marks', t.shown && t.c === '#e8475f' && t.text === '○▲', JSON.stringify(t));
+  check('the new-entry mark shows beside the pips: red fill, the two trait marks', t.shown && t.c === '#d95b5b' && t.text === '○▲', JSON.stringify(t));
   const sb = await savedBook();
   check('the new entry is saved', sb && sb.kept === b.kept, JSON.stringify(sb));
   const tl = await shownFor('tell');

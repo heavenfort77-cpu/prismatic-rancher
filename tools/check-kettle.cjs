@@ -26,7 +26,7 @@ const KETTLE = { x: 7.5, z: 6.6 };
 const FAR = { x: 0, z: -30 };
 const BARN = { x: 0, z: 7 };
 const MEADOW = { x: 0, z: -80 };
-const RED_HEX = '#e8475f';
+const RED_HEX = '#d95b5b';
 
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
