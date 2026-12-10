@@ -1,4 +1,4 @@
-# Prismatic Rancher: Guts & Glitter
+# Rainbow Rancher: Guts & Glitter
 
 Slapstick felt-plush unicorn hunting, breeding and harvest tycoon (three.js, web).
 

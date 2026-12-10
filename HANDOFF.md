@@ -1,13 +1,13 @@
-# HANDOFF — Prismatic Rancher: Guts & Glitter
+# HANDOFF — Rainbow Rancher: Guts & Glitter (Prismatic Rancher until 2026-12-10; the repo and the save keys keep that name)
 
 Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is needed to start. The master GDD is `docs/GDD.md` in the repo (v1.41; the Project's copy is older): open only the items named here. Older handoffs: `docs/tracking/archive/` (the last one, `HANDOFF-2026-12-10b.md`, holds the long Open list and batch tables). The owner's rules (Project instructions) apply to every step; he is on a phone: short factual replies, no deadlines, no apologies.
 
 ## Where the job is
 - **The owner is testing on itch.io** (a draft page he uploads himself; the zip, cover and five screenshots were sent in chat). Wait for what he finds.
-- **Run 25 (ad600e2, the build in the zip): 7 of 7 GitHub jobs pass, the Mac speed test too, its freeze rule unchanged.** 39 of 39 checks, 40 of 40 faults, and 7 of 7 of `tools/mutations-7.json` (its three music faults need `out/mut/music` linked to `dist/music`, or they are caught for the wrong reason). The Mac job failed the six full runs before it, on freezes only: see Performance.
+- **Run 25 (ad600e2, the build in the first zip; the second zip, sent after it, adds the new name and the Gemini credit: affected checks only): 7 of 7 GitHub jobs pass, the Mac speed test too, its freeze rule unchanged.** 39 of 39 checks, 40 of 40 faults, and 7 of 7 of `tools/mutations-7.json` (its three music faults need `out/mut/music` linked to `dist/music`, or they are caught for the wrong reason). The Mac job failed the six full runs before it, on freezes only: see Performance.
 - Fixed on the way: the title menu ran off a phone held sideways (now two columns under 460 px high; in the layout check).
 - itch.io package: `sh tools/itch/pack.sh`, then `node tools/itch/test.cjs` (87 of 87: in a cross-site frame, desktop and phone, saves or music blocked, an old save), `shots.cjs`, `cover.cjs 815 72`; all into `out/itch`.
-- **Waiting on the owner:** his phone test; the music generator's name and licence (the page stays a draft until then); music for title, credits and quiet beat; whether the freeze rule changes (a freeze counts only when our code was busy and the rest of the machine was not stopped).
+- **Waiting on the owner:** his phone test; the Gemini plan the music was made on (free or paid; Google's terms give no music licence in so many words, GDD 371); music for title, credits and quiet beat; whether the freeze rule changes (a freeze counts only when our code was busy and the rest of the machine was not stopped).
 
 ## How the walk, marks and music work
 - `src/gait.js`: `gaitStep` gives 0 standing or 1 to 4 from ground covered; `dress(matrix, step, gene)` puts the step and the trait bits in the matrix's spare row (elements 3 and 7), read by the sprite shader. Single meshes (rancher, goblin, troll, orc) set `matrixWorld.elements[3]` after the update.
@@ -23,7 +23,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 ## State
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD), W1, W2, M1, R1 to R3.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). The walk, marks, yard pieces and clean HUD (10:47).
-- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 371); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 372); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
 - Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 

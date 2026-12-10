@@ -1,4 +1,4 @@
-# Prismatic Rancher: Guts & Glitter — Game Design Document
+# Rainbow Rancher: Guts & Glitter — Game Design Document
 
 Version 1.41, 2026-12-10 (the fixes for tying, gear and fainting, items 365 to 369; bot playthroughs and the controls test, items 361 to 364; the race office, items 356 to 360; the walk, the worn trait marks and the owner's music, items 353 to 355; the clean HUD, item 352; every box and line drawn, G1 to G3, items 348 to 351; art tone, the sunny and grim rule and the horsemen riders, items 345 to 347; batch 6b built: race meets and betting, items 332 to 344; the racecourse is complete and every settled system is built. Next: the economy pass, then graphics and audio once the owner says the loop works). Owner-confirmed plan from the grill sessions. Renamed on 2026-12-07 from "Prismatic Poacher"; older project docs still use the old name.
 Companion docs (claude.ai Project "prism unicorn", folder `prismatic-poacher/`): `GLOSSARY.md` (all terms), `docs/tone-brief.md`, `docs/adr/0001`–`0005`. Repo: heavenfort77-cpu/prismatic-rancher (public since 2026-12-10).
@@ -136,7 +136,7 @@ Art for the other unicorn types, the player and the props (after the loop is app
 8. Escapees run only to unlocked biomes and show on the track ping.
 9. Hand-mixing at the kettle is one timing tap; a kettle worker (the machine's kettle stirrer, 4g) makes average bait.
 10. The approved lilac sample is the violet tier.
-11. The title is "Prismatic Rancher: Guts & Glitter"; the mentor keeps the name "old poacher".
+11. The title is "Rainbow Rancher: Guts & Glitter" (owner 2026-12-10; before that Prismatic Rancher); the mentor keeps the name "old poacher".
 12. Pop tap: one 1.2 s sweep, sweet zone 0.6–0.8, hit ×1.5; the first harvest ever waits for the tap, later ones pop plain after one sweep. Yields (Fuel 2+s, Steaks 4+2s, Shrapnel 1+ceil(s/2), big ×2) are placeholders, tuned with the counter prices in 3b.
 13. Props stay 14 m and unicorn spawns 24 m from the barn centre; props that would land on the yard are skipped and spawns inside it are pushed out.
 14. A unicorn waiting at the harvester intake never gets hungry or escapes.
@@ -496,3 +496,4 @@ Art for the other unicorn types, the player and the props (after the loop is app
 368. (R3) `tools/check-fuzz.cjs` (in the full list): 60 saves there and back, 778 broken saves, 9,600 random acts with mouse, keys and touch, saves of versions 1 to 27; found nothing. Also tried by hand and sound: blocked and full storage, no sound, no WebGL (shows the error card), broken save text, a clock set back.
 369. (R3, the Mac speed test; owner to decide) The bog slower than the hub is the order they are measured in: the machine drops into a slower state partway (a new browser drops with it, and so does the game with every draw turned off), the hub is measured first and the bog last; side by side they ran 185 and 183, and 185 and 184 fps. The long frames are probably the machine too, not proven: at a screen's own rate they hold 0 to 3 ms of our code, and an empty page has them, 7 in 560 s against the game's 19 in 720 s. At that rate the game holds 60 fps. The test has not been changed.
 370. (2026-12-10, owner's yes to item 369's question) `race-office` merged to main. The speed test runs at the screen's own rate, hub and bog side by side, an empty page turn about (`tools/freeze-gate.cjs`). Result: 60 fps, p95 19 ms, hub and bog 60; long frames 0.78 a minute in the game and 0.62 on the empty page, mostly whole-machine stops; none traced to our code, not proven equal. How a long frame is judged is still the owner's.
+371. (2026-12-10, owner) The game is renamed Rainbow Rancher: Guts & Glitter, wherever a player reads it. The repo and the save keys (`prismatic-rancher.save`, `.settings`) keep the old name so saves still load. The music was made with Google Gemini; the credits say so, since Google's terms forbid passing AI content off as human-made.
