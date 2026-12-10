@@ -1,4 +1,4 @@
-"""Prismatic Rancher: the racecourse (track, cane rails, start gate, tote board), SUNNY mood, with the grim riders and the
+"""Prismatic Rancher: the racecourse (track, cane rails, start gate, tote board), SUNNY mood, with the horsemen riders and the
 goblin bookmaker on it. Built with the approved ranch scene's own drawing code (scenes_round2.py). Original art.
 Run after grim_cast.py: python3 -I racecourse.py out
 """
@@ -154,7 +154,7 @@ def main(out):
     place(sc, spr("grim/out/goblin4_SE_1x.png"), 190, 108, 55, 10, 3)
     place(sc, spr("grim/out/rancher_SE_1x.png"), 56, 108, 55, 8, 2.5)
     place(sc, spr("grim/out/orc_SE_1x.png"), 318, 108, 55, 8, 2.5)
-    for k, (n, x, y) in enumerate((("slate", 236, 160), ("mustard", 330, 172), ("bottle", 66, 166), ("oxblood", 152, 190))):
+    for k, (n, x, y) in enumerate((("death", 232, 156), ("war", 344, 160), ("pestilence", 60, 164), ("famine", 148, 178), ("headless", 292, 196))):
         place(sc, spr(f"grim/out/racer_{n}_E_1x.png"), x, y, 82, 16, 4); puffs(sc, x - 26, y)
     img = sc.render()
     Image.fromarray(img).save(f"{out}/racecourse_1x.png")

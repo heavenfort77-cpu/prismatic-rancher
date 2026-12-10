@@ -27,10 +27,11 @@ text(d, 24, 676, "GRIM: everyone who works here", FB)
 row = [("troll", "Troll (new)"), ("orc", "Orc (new)"), ("racer", "Rival rider (new)")]
 x = 30
 for k, lab in (("troll", "Troll (new)"), ("orc", "Orc (new)")):
-    sh.alpha_composite(up(im(f"grim/out/{k}_SE_1x.png"), 4), (x, 720)); text(d, x + 60, 964, lab); x += 270
-for s in ("mustard", "slate"):
-    sh.alpha_composite(up(im(f"grim/out/racer_{s}_E_1x.png", (10, 24, 90, 88)), 3), (x + 10, 756)); x += 260
-text(d, 700, 964, "Rival riders, no faces (new)")
+    sh.alpha_composite(up(im(f"grim/out/{k}_SE_1x.png"), 4), (x, 720)); text(d, x + 70, 964, lab); x += 205
+x = 470
+for s in ("death", "famine", "war", "pestilence", "headless"):
+    sh.alpha_composite(up(im(f"grim/out/racer_{s}_SE_1x.png", (26, 12, 74, 90)), 3), (x, 734)); x += 133
+text(d, 470, 964, "Riders: Death, Famine, War, Pestilence, Headless (new)")
 text(d, 24, 1010, "You and the goblins: approved, then repainted grim", FB)
 old = [im("chibi-folk/out/atlas_baked.png", (64, 0, 128, 64))] + [im(f"chibi-folk/goblin_out/goblin_t{k}_SE_1x.png") for k in (1, 2, 3, 4)]
 new = [im("grim/out/rancher_SE_1x.png")] + [im(f"grim/out/goblin{k}_SE_1x.png") for k in (1, 2, 3, 4)]
@@ -40,12 +41,12 @@ text(d, 24, 1060, "approved"); text(d, 24, 1280, "grim")
 text(d, 24, 1500, "Play size", FB)
 sh.paste((189, 232, 209, 255), (0, 1540, W, 1760))
 sh.alpha_composite(im("elder/out/elder_SE_1x.png"), (20, 1560))
-x = 220
+x = 206
 for f in (["felt-plush-chibi"] + ["grim/out/rancher", "grim/out/goblin1", "grim/out/goblin2", "grim/out/goblin3", "grim/out/goblin4", "grim/out/troll", "grim/out/orc"]):
     i = uni if f.startswith("felt") else im(f + "_SE_1x.png")
-    sh.alpha_composite(i, (x, 1685 - 0)); x += 62
-for s in ("mustard", "oxblood", "bottle", "slate"):
-    sh.alpha_composite(im(f"grim/out/racer_{s}_E_1x.png"), (x, 1658)); x += 84
+    sh.alpha_composite(i, (x, 1685)); x += 58
+for s in ("death", "famine", "war", "pestilence", "headless"):
+    sh.alpha_composite(im(f"grim/out/racer_{s}_E_1x.png"), (x, 1658)); x += 80
 os.makedirs(p("sheet_out"), exist_ok=True)
 sh.convert("RGB").save(p("sheet_out/1_cast.png"))
 

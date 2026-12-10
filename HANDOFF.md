@@ -25,7 +25,7 @@ Updated 2026-12-10 (6a.2 live; 6b race meets and betting built on main, not publ
 During a batch, run only the affected and the failed checks (fast mode: `node -r ./tools/fast.cjs tools/check-x.cjs dist/index.html`). One full run at the end, on GitHub: `git push -f origin HEAD:refs/heads/ci/run` (6 Linux jobs and a Mac fps job; parts in `tools/ci-parts.txt`, results as job annotations). Read every annotation; a green Mac tick alone is not a pass.
 
 ## Art rule (owner 2026-12-10)
-GDD 14 items 345 and 346. Unicorns bright, everyone who works there grim; `art/style.py` checks it. New sources: `art/elder`, `art/crops`, `art/racecourse`, `art/grim`, `art/chibi-folk/chibi_workers.py`; `python3 -I art/sheet.py` builds the approval sheets. After approval: 8-direction atlases (`--8dir`), then into the game.
+GDD 14 items 345 to 347. Unicorns bright, everyone who works there grim; `art/style.py` checks it. New sources: `art/elder`, `art/crops`, `art/racecourse`, `art/grim`, `art/chibi-folk/chibi_workers.py`; `python3 -I art/sheet.py` builds the approval sheets. After approval: 8-direction atlases (`--8dir`), then into the game.
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07); the racecourse is GDD 13 and 14 items 301 to 331.
