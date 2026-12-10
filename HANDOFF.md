@@ -6,6 +6,8 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 - **The owner is testing on itch.io** (a draft page he uploads himself; zip, cover, five screenshots and the trailer were sent in chat). Wait for what he finds.
 - **The build in the last zip is 8023039. Run 29: 6 of 6 Linux jobs pass (41 of 41 checks, 40 of 40 faults); the Mac job fails, on freezes only** (10 in the game, none on the empty page; our code 0 to 2 ms in each). Run 25 is the one full Mac pass. See Performance.
 - **V1 (2026-12-10, GDD 14 items 372 and 373):** the V logo, the barn-door title, Continue, saving on the way to the title; the rider sits on the Elder; the old poacher teaches the ride; the pen fences and the wild crops past the bog are drawn again. Code `src/title.js`, `src/title_art.js` (written by `art/title/title_art.py` then `pack_title.py`); checks `check-title`, `check-cull`.
+- **T1 (2026-12-10 night, GDD 14 items 374 and 375):** the game teaches everything (28 one-time lessons, net lines, How to play page), aim help, crosshair, press prompts and rarity on the tying bar. `tools/check-teach.cjs` (57 checks) covers it. Results: see the last run under Checks.
+- Upright trailer (Shorts, TikTok): `tools/trailer/film_v.cjs`, `caps_v.py`, `mix_v.sh`.
 - Saving: the game saves by itself at the barn, on every sale, purchase or pen change, when the tab hides or closes, and on leaving to the title. One ranch, in the browser it was played in.
 - itch.io package: `sh tools/itch/pack.sh`, then `node tools/itch/test.cjs` (87 of 87), `shots.cjs`, `cover.cjs`; all into `out/itch`. Trailer: `tools/trailer/README.md`.
 - **Waiting on the owner:** his phone test; his yes to the look of the V, the title and the cover; the Gemini plan the music was made on (free or paid; Google's terms give no music licence in so many words, GDD 371); music for title, credits and quiet beat; whether the freeze rule changes (a freeze counts only when our code was busy and the rest of the machine was not stopped).
@@ -24,7 +26,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 ## State
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD), W1, W2, M1, R1 to R3, V1.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). The walk, marks, yard pieces and clean HUD (10:47).
-- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 374); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 376); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
 - Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 
