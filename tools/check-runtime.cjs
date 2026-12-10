@@ -115,7 +115,8 @@ async function checkTools(page, size, fails, notes) {
   await playFor(page, 0.3, fails, 'tools start');
   const h0 = await page.evaluate(() => window.__game.hunt());
   if (size.hasTouch) {
-    const ids = ['#btnAct', '#btnClamp', '#btnThrow', '#btnDrop', '#btnPause'];
+    // The clean HUD (H1): one tool in hand (the clamp first), the swap button takes the next.
+    const ids = ['#btnAct', '#btnClamp', '#btnSwap', '#btnPause'];
     const boxes = [];
     for (const id of ids) boxes.push(await page.locator(id).boundingBox());
     boxes.forEach((b, i) => { if (!b || b.width < 44 || b.height < 44) fails.push(ids[i] + ' missing or under 44 px: ' + JSON.stringify(b)); });
@@ -127,6 +128,8 @@ async function checkTools(page, size, fails, notes) {
       }
     }
     await page.tap('#btnClamp');
+    await page.tap('#btnSwap');
+    await page.tap('#btnSwap');
     await page.tap('#btnDrop');
   } else {
     await page.keyboard.press('KeyQ');
@@ -151,7 +154,7 @@ async function checkPenPanel(page, size, fails, notes) {
   const panel = await page.locator('#penPanel').boundingBox();
   if (!panel || panel.x < 0 || panel.y < 0 || panel.x + panel.width > vw || panel.y + panel.height > vh) fails.push('pen panel off screen: ' + JSON.stringify(panel));
   const own = ['#btnModeBreed', '#btnModeTap', '#btnModeTrim', '#btnHarv0', '#btnHarv1'];
-  const others = size.hasTouch ? ['#btnAct', '#btnClamp', '#btnThrow', '#btnDrop', '#btnPause'] : ['#btnPause'];
+  const others = size.hasTouch ? ['#btnAct', '#btnDrop', '#btnSwap', '#btnPause'] : ['#btnPause'];
   const ob = [];
   for (const id of own) ob.push(await page.locator(id).boundingBox());
   if (size.hasTouch) ob.forEach((b, i) => { if (!b || b.width < 44 || b.height < 44) fails.push(own[i] + ' under 44 px: ' + JSON.stringify(b)); });

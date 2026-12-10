@@ -2,7 +2,7 @@
 // tangled unicorns appear where they are, out-of-range things sit on the rim in the
 // right direction, and the map redraws only on change, at most every 0.1 s.
 // Usage: node tools/check-minimap.cjs dist/index.html [phone]
-// Expected values come from the stated design (range 60, 120 / 160 px), not from CONFIG.
+// Expected values come from the stated design (range 60, 88 / 120 px), not from CONFIG.
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
 
@@ -48,7 +48,7 @@ const near = (a, b, tol) => a && Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.
 async function testRanchAndPlayer() {
   await startAt(0, 9);
   const m = await map();
-  const want = phone ? 120 : 160;
+  const want = phone ? 88 : 120;
   check('map shows at ' + want + ' px with a ' + RANGE + ' m radius', m.size === want && m.range === RANGE && !(await ev(() => document.getElementById('minimap').classList.contains('is-hidden'))), JSON.stringify({ size: m.size, range: m.range }));
   const p = m.marks.find((q) => q.kind === MK.player);
   const r = m.marks.find((q) => q.kind === MK.ranch);

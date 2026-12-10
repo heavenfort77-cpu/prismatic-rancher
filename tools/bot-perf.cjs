@@ -311,7 +311,17 @@ function printDiff(a, b) {
   if (heapDiff) printDiff(snaps[0], snaps[1]);
   const longs = await page.evaluate(() => window.__game.longFrames());
   for (const l of longs) if (l.timed) console.log(`long   ${l.ms} ms, our code ${l.js} ms, at ${l.at}, before: ${l.before}`);
-  if (realGpu) await blank(browser, 'blank-end');
+  if (realGpu) {
+    // Control: the same heavy visit on a newly opened page. If it is fast again, the slowdown comes with the page's age, not the scene.
+    const p2 = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+    await p2.goto('file://' + file + '?test&perf=1&tier=medium');
+    await waitGame(p2, "window.__game && window.__game.scene() === 'title'", 30000, 'title again');
+    await startAt(p2, BOUNDARY, 0);
+    await runPhase(p2, 'heavy');
+    console.log(line('heavyN', await snapshot(p2), 'newly opened page, not gated'));
+    await p2.close();
+    await blank(browser, 'blank-end');
+  }
   console.log(`heap per visit (MB): ${visits.map((x) => (x.heapBytes / 1048576).toFixed(2)).join(' ')}`);
   console.log(`heap growth visit2->10 ${heapGrow.toFixed(2)} MB; long frames >100ms: ${longs.length}${longs.length ? ' ' + JSON.stringify(longs.slice(0, 5)) : ''}`);
   console.log(realGpu ? 'GPU: real; fps gates applied' : 'GPU: software (SwiftShader); fps, p95 and worst are NOT valid and not gated');

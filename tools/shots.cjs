@@ -8,7 +8,8 @@ const [file, dir, w, h, dpr] = [path.resolve(process.argv[2]), process.argv[3], 
 (async () => {
   fs.mkdirSync(dir, { recursive: true });
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
+  const touch = process.argv[7] === 'touch';
+  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch });
   page.on('pageerror', (e) => console.log('ERROR ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(m.type() + ' ' + m.text().slice(0, 400)); });
   await page.goto('file://' + file + '?test=1&tier=medium');

@@ -44,7 +44,7 @@ const PANELS = [
   // 5d: the trait book, some entries kept and popped, medals lit (its own panel).
   ['trait book', { x: -11.5, z: 7.0, book: { kept: 0xfffff, popped: 0x1f, medals: 8 } }, 'bookPanel'],
 ];
-const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause'];
+const OTHERS = ['btnAct', 'stickL', 'stickR', 'minimap', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnSwap', 'btnPause'];
 const results = [];
 function check(name, ok, detail) {
   results.push(!!ok);
@@ -137,7 +137,7 @@ function check(name, ok, detail) {
       await page.evaluate(() => { window.__game.setCrop(25, 1); window.__game.setPips(1); });
       await page.waitForTimeout(300);
       const b = await page.evaluate(() => {
-        const ids = ['btnAct', 'btnClamp', 'btnThrow', 'btnDrop', 'btnCork', 'btnLeaf', 'btnPause', 'minimap'];
+        const ids = ['btnAct', 'btnClamp', 'btnSwap', 'btnLeaf', 'btnPause', 'minimap'];
         const out = [];
         const r = ids.map((id) => { const e = document.getElementById(id); const q = e && e.getClientRects().length ? e.getBoundingClientRect() : null; if (!q) out.push(id + ' not shown'); return q; });
         for (let i = 0; i < ids.length; i++) {
