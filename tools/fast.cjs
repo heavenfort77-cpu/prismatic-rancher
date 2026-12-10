@@ -10,7 +10,7 @@
 // Frame-rate and visual checks always run at normal speed (NORMAL below).
 const path = require('path');
 
-const NORMAL = ['check-layout.cjs', 'check-minimap.cjs', 'check-runtime.cjs', 'check-music.cjs', 'bot-perf.cjs', 'econ-run.cjs', 'heap-ladder.cjs'];
+const NORMAL = ['check-layout.cjs', 'check-minimap.cjs', 'check-runtime.cjs', 'check-music.cjs', 'check-controls.cjs', 'bot-perf.cjs', 'econ-run.cjs', 'heap-ladder.cjs'];
 const FRAME_MS = 1000 / 60;
 // Frames run in one call into the page before it answers.
 const BATCH = 240;

@@ -139,6 +139,24 @@ async function testMissedNet() {
   check('missed net lands and is picked back up', await until(() => window.__game.hunt().nets === 6, null, 3000));
 }
 
+// R2: six missed nets left lying far out left the barn giving none back.
+async function testMissedNetsHome() {
+  await startAt(0, -60, { nets: 6 });
+  for (let k = 0; k < 6; k++) {
+    await ev(() => { window.__game.bot(0, -0.01, false, 0, -1); window.__game.action(1); });
+    await waitGame(0.5);
+  }
+  await ev(() => window.__game.botOff());
+  await waitGame(1);
+  const a = await huntState();
+  const lie = await ev(() => window.__game.netsLanded());
+  check('six shots at nothing: six nets lie in the field, none in hand', a.nets === 0 && lie === 6, `${a.nets} in hand, ${lie} lying`);
+  await walkTo(0, -8);
+  await until(() => window.__game.hunt().nets === 6, null, 3000);
+  const b = await huntState();
+  check('back at the barn all six are in hand again', b.nets === 6 && (await ev(() => window.__game.netsLanded())) === 0, `${b.nets} in hand`);
+}
+
 async function testNotice() {
   await startAt(120, 0);
   const i = await ev(() => window.__game.spawnAt(126, 0, 0, false));
@@ -416,7 +434,7 @@ async function testSaveV3() {
   await until(() => window.__game && window.__game.scene() === 'title', null, 30000);
   // Optional 2nd argument: comma-separated test names to run only those (mutation checks).
   const only = process.argv[3] ? process.argv[3].split(',') : null;
-  for (const t of [testNetTieDeliver, testBreakFree, testBig, testMissedNet, testNotice, testSaves, testPing, testNaturalSpawns,
+  for (const t of [testNetTieDeliver, testBreakFree, testBig, testMissedNet, testMissedNetsHome, testNotice, testSaves, testPing, testNaturalSpawns,
     testClampHold, testClampDodge, testHerd, testBaitDrop, testBaitThrow, testGas, testFaint, testReverseSetting, testPost, testBarnRestockAndRestart, testSaveV3]) if (!only || only.includes(t.name)) await t();
   await collectViolations();
   const v = seenViolations;
