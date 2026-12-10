@@ -1,4 +1,4 @@
-// Music check (M1): nothing plays before a tap; the track each scene wants (GDD 14 item 354); a track
+// Music check (M1): nothing plays before a tap; the track each scene wants (GDD 14 item 355); a track
 // goes round at its end; pause plays it quieter; Music off is silent and saved; a file that will
 // not load is tried twice, then silent, and the game goes on. Real speed (real audio players).
 // Usage: node tools/check-music.cjs dist/index.html
