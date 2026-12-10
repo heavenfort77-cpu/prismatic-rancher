@@ -163,8 +163,8 @@ export const CONFIG = Object.freeze({
   save: Object.freeze({
     // localStorage key for the save.
     key: 'prismatic-rancher.save',
-    // Save format version; versions 1 to 25 are migrated, unknown versions start fresh (26: batch 6a.1, the racecourse and wear).
-    version: 26,
+    // Save format version; versions 1 to 26 are migrated, unknown versions start fresh (27: batch 6b, race meets).
+    version: 27,
     // localStorage key for settings (kept apart from the save; New game keeps them).
     settingsKey: 'prismatic-rancher.settings',
   }),
@@ -1054,6 +1054,32 @@ export const CONFIG = Object.freeze({
     viewHalfMax: 47,
   }),
 
+  meet: Object.freeze({
+    // Feature switch: race meets and betting (batch 6b, GDD 14 items 332 on). Off: the ride race can start at the gate at any time, no tote board.
+    enabled: true,
+    // Play seconds between a meet's end and the next call, and from the call to the first bets (owner 2026-12-07: a meet every 10 minutes, pinged 60 s ahead; a whole meet takes about 3).
+    idle: 360,
+    call: 60,
+    // Bet races in a meet, seconds bets stay open before each, seconds its result shows, and seconds the ride race can still be started after them.
+    heats: 2,
+    bet: 30,
+    result: 6,
+    ride: 60,
+    // Laps in a bet race.
+    laps: 1,
+    // Form, favourite first: top speed as a share of the plain speed and how much it varies either way; the measured chance to win (simBets, 8,000 races); what 1 staked pays. Chance times pay is about 0.9 (owner: a house edge, so betting is a sink).
+    speeds: Object.freeze([1.024, 0.979, 0.96, 0.943, 0.924]),
+    form: 0.02,
+    chance: Object.freeze([0.427, 0.227, 0.152, 0.125, 0.068]),
+    odds: Object.freeze([2, 4, 6, 7, 13]),
+    // Stakes, in Rainbow Fuel or Horn-Shrapnel.
+    stakes: Object.freeze([5, 10, 20]),
+    // Tote board: where the panel opens, and within what distance.
+    toteX: -34,
+    toteZ: 42,
+    toteRadius: 1.8,
+  }),
+
   sonic: Object.freeze({
     // Feature switch: sonic farts in Rock-Candy Caverns (batch 5a.2, GDD 14 items 155 and 177 to 188). Off: cavern unicorns use gas jets.
     enabled: CAVERNS_ON,
@@ -1683,6 +1709,17 @@ export const CONFIG = Object.freeze({
     course: 'Racecourse',
     noticeCourse: 'A grand day out at the races!\nEvery loser has a second career.',
     nextRacer: 'Next',
+    // Tote board (6b): heading, the runner, stake and bet buttons, and the Company notices: a meet called, a bet won, a bet lost.
+    tote: 'Tote board',
+    nextRunner: 'Runner',
+    stakeNext: 'Stake',
+    placeBet: 'Bet',
+    betPlaced: 'Bet placed',
+    lastWinner: 'Last winner',
+    betsClosed: 'Closed',
+    noticeMeet: 'Race day at the course in one minute!\nBring a friend you can spare.',
+    noticeWon: 'A winner! We had no doubt!\nDo come back and prove it was luck.',
+    noticeLost: 'So close! Your stake found a good home.\nOurs.',
     noRacer: 'No racer',
     raceGo: 'Race',
     racePlace: 'Place',

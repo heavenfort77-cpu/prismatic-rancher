@@ -33,8 +33,9 @@ export function drawRaceHud() {
   if (race.version === shown.version && lit === shown.lamps) return;
   shown.version = race.version;
   shown.lamps = lit;
-  show(el.board, race.phase !== OFF);
-  if (race.phase === OFF) return;
+  const on = race.phase !== OFF && race.mine;
+  show(el.board, on);
+  if (!on) return;
   show(el.lampRow, race.phase === COUNT);
   show(el.run, race.phase !== COUNT);
   for (let k = 0; k < 3; k++) el.lamps[k].classList.toggle('is-lit', k < lit);
@@ -51,7 +52,7 @@ export function drawRaceHud() {
 // The boost's charge bar, and the action button lit while it is ready (6a.2); written on a change.
 // HOT
 function drawBoost() {
-  const ready = C.boost && race.phase === RUN && race.charge >= 1;
+  const ready = race.mine && C.boost && race.phase === RUN && race.charge >= 1;
   if (ready !== shown.ready) {
     shown.ready = ready;
     el.act.classList.toggle('is-boost', ready);

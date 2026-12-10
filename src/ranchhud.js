@@ -5,7 +5,8 @@
 // redrawn only when the ranch, the cart or the conveyor phase changes; the pop
 // marker writes only when its percent changes.
 import { CONFIG, t } from './config.js';
-import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, PLOT0 } from './ranch.js';
+import { ranch, penFilled, FUEL, STEAKS, SHRAP, INTAKE, POST0, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, TOTE, PLOT0 } from './ranch.js';
+import { meet, runner, BET as BETS, stakeAmount, stakeKind, oddsOf, canBet, calling } from './meet.js';
 import { race, canStart } from './race.js';
 import { book, FULL } from './book.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
@@ -61,18 +62,25 @@ const TRAIT_TEXT = [];
 const GEN_TEXT = [];
 const FADE_TEXT = [];
 const TR = CONFIG.treats;
-const shown = { race: -1, book: -1, orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
+const shown = { meet: -1, race: -1, book: -1, orc: -1, troll: -1, machine: -1, away: -1, worker: -1, kettle: -1, kettleMark: -1, ksweep: false, treats: -1, feedV: -1, give: false, version: -1, cart: -1, phase: -1, open: -2, pop: false, mark: -1, act: false, posts: -1, carry: -1, feedAct: false, q: -1, shop: -1, bounty: -1, breed: -1, bar: -1, barState: -1, kept: -1, sweep: false, trimMark: -1, crops: -1, pick: false };
 // Store amounts on the pen panel's third row (4a), built once at boot.
 const STORE_TEXT = [];
 const STORE_KIND = [0, FUEL, SHRAP];
 const BAR_LABEL = ['breedLabel', 'tapLabel', 'trimLabel'];
 const ITEM_KEYS = ['waders', 'morePen', 'belt', 'morePlot', 'course'];
-const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs', 'noticeSuit', 'noticeHarness', 'noticeCourse'];
+const NOTICE_KEYS = ['noticeWaders', 'noticePen', 'noticeBelt', 'noticePlot', 'noticeEarmuffs', 'noticeSuit', 'noticeHarness', 'noticeCourse', 'noticeMeet', 'noticeWon', 'noticeLost'];
 // Gear row label per stage (5a.2, 5b.1).
 const GEAR_KEYS = ['waders', 'earmuffs', 'suit', 'harness', 'owned'];
 // Post warning pings at the screen edge (3b.1): one per post, flashing by CSS.
 const postPings = [];
+// The race meet's ping to the gate (6b).
+const meetPing = { el: null, on: false, x: -1, y: -1 };
 const PX = [];
+// Small whole numbers and clock times as text, built once (6b).
+const NUM2 = [];
+const CLOCK = [];
+for (let n = 0; n < 100; n++) NUM2.push(String(n));
+for (let n = 0; n <= 600; n++) CLOCK.push(Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'));
 const NUM = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export function makeRanchHud(dom) {
@@ -114,6 +122,9 @@ export function makeRanchHud(dom) {
     dom.pings.appendChild(e);
     postPings.push({ el: e, on: false, x: -1, y: -1 });
   }
+  meetPing.el = document.createElement('span');
+  meetPing.el.className = 'ping ping--race is-hidden';
+  dom.pings.appendChild(meetPing.el);
   // Sweet zone from CONFIG (allowed style write: custom properties set once at boot).
   dom.popZone.style.setProperty('--zl', H.zoneFrom * 100 + '%');
   dom.popZone.style.setProperty('--zw', (H.zoneTo - H.zoneFrom) * 100 + '%');
@@ -144,7 +155,7 @@ function makeBreedHud(dom) {
 export function updateRanchHud(cam, w, h) {
   drawFeedHud();
   drawPostPings(cam, w, h);
-  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo || book.version !== shown.book || race.version !== shown.race) drawRanchHud();
+  if (ranch.version !== shown.version || hunt.cartVersion !== shown.cart || harv.phase !== shown.phase || ranch.open !== shown.open || posts.version !== shown.posts || harv.qVersion !== shown.q || shop.version !== shown.shop || bounty.version !== shown.bounty || breed.version !== shown.breed || sustain.version !== shown.kept || crops.version !== shown.crops || treats.version !== shown.treats || feed.version !== shown.feedV || kettle.version !== shown.kettle || worker.version !== shown.worker || away.version !== shown.away || machine.version !== shown.machine || troll.version !== shown.troll || orc.version !== shown.orc || rodeo.version !== shown.rodeo || book.version !== shown.book || race.version !== shown.race || meet.version !== shown.meet) drawRanchHud();
   drawPop();
   drawBreedBar();
   drawTrimSweep();
@@ -186,6 +197,7 @@ function drawRanchHud() {
   shown.rodeo = rodeo.version;
   shown.book = book.version;
   shown.race = race.version;
+  shown.meet = meet.version;
   shown.feedV = feed.version;
   shown.bar = -1;
   drawNotice();
@@ -197,7 +209,7 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0 && ranch.open !== BOOK);
   if (ranch.open < 0 || ranch.open === BOOK) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open === TOTE || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
   show(el.row3, ranch.open === SHOP || ranch.open === HUT || treat >= 0);
   // 6a.1: the racecourse's row, only while it is on sale.
@@ -205,7 +217,7 @@ function drawRanchHud() {
   show(el.charge, false);
   if (treat >= 0) drawTreat(ranch.open, treat);
   for (let k = 0; k < el.pays.length; k++) show(el.pays[k], ranch.open === BOARD);
-  show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0 || (ranch.open === WORKER && worker.snack > 0));
+  show(el.breedRow, ranch.open < INTAKE || ranch.open >= PLOT0 || (ranch.open === WORKER && worker.snack > 0) || (CONFIG.meet.enabled && (ranch.open === RACE || ranch.open === TOTE)));
   if (ranch.open > INTAKE) for (let k = 0; k < 2; k++) {
     show(el.traits[k], false);
     show(el.gens[k], false);
@@ -217,6 +229,7 @@ function drawRanchHud() {
   else if (ranch.open === DEN) drawDenPanel();
   else if (ranch.open === HUT) drawHutPanel();
   else if (ranch.open === RACE) drawGatePanel();
+  else if (ranch.open === TOTE) drawTotePanel();
   else if (ranch.open === BOARD) drawBoardPanel();
   else if (ranch.open === SHOP) drawShopPanel();
   else if (ranch.open >= POST0) drawPostPanel(ranch.open - POST0);
@@ -419,6 +432,44 @@ function drawGatePanel() {
   setText(el.fade, '');
 }
 
+// The tote board (6b): while bets are open row 1 the runner (colour, what 1 staked pays) and Runner
+// (key 1), row 2 the stake (resource colour, amount) and Stake (key 2), row 3 Bet (key 3), or Bet
+// placed. Otherwise rows 1 and 2 show the last two winners, and row 3 Closed.
+// HOT
+function drawTotePanel() {
+  setText(el.head, t('tote'));
+  const open = meet.phase === BETS;
+  const off = !open || meet.bet >= 0;
+  toteRow(0, open ? runner.color[meet.pick] : meet.won0, open);
+  toteRow(1, open ? -1 : meet.won1, open);
+  if (open) {
+    setText(el.swatches[0], NUM2[Math.min(99, oddsOf(meet.pick))]);
+    el.swatches[1].style.setProperty('--c', CONFIG.colors.debrisPay[stakeKind(meet.stake)]);
+    el.swatches[1].classList.remove('is-empty');
+    setText(el.swatches[1], NUM2[Math.min(99, stakeAmount(meet.stake))]);
+  }
+  setText(el.harvest[0], t(open ? 'nextRunner' : 'lastWinner'));
+  setText(el.harvest[1], t(open ? 'stakeNext' : 'lastWinner'));
+  el.harvest[0].classList.toggle('is-off', off);
+  el.harvest[1].classList.toggle('is-off', off);
+  const sw = el.swatches[2];
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.classList.add('is-empty');
+  setText(sw, '');
+  setText(el.harvest[2], t(!open ? 'betsClosed' : meet.bet >= 0 ? 'betPlaced' : 'placeBet'));
+  el.harvest[2].classList.toggle('is-off', !canBet());
+  setText(el.fade, '');
+}
+
+// HOT
+function toteRow(k, c) {
+  const sw = el.swatches[k];
+  sw.classList.remove('is-big', 'is-ending', 'is-bred');
+  sw.classList.toggle('is-empty', c < 0);
+  if (c >= 0) sw.style.setProperty('--c', CONFIG.rarity.colors[c]);
+  setText(sw, '');
+}
+
 // A kettle choice row: the crop's colour and count, and its name (or the none label).
 // HOT
 function drawChoice(k, c, none) {
@@ -607,10 +658,16 @@ function drawGene(k, c, g) {
 // HOT
 function drawBreedBar() {
   const p = ranch.open;
-  if (p < 0 || (p >= INTAKE && p < PLOT0 && p !== WORKER)) return;
+  const course = CONFIG.meet.enabled && (p === RACE || p === TOTE);
+  if (p < 0 || (p >= INTAKE && p < PLOT0 && p !== WORKER && !course)) return;
   let state = 0;
   let m = 0;
-  if (p === WORKER) {
+  if (course) {
+    // The meet clock: yellow while the meet is on.
+    state = meet.phase >= BETS ? 2 : 1;
+    m = meet.max > 0 ? Math.round(Math.min(1, meet.t / meet.max) * 100) : 100;
+    setText(el.fade, CLOCK[Math.min(600, Math.max(0, Math.ceil(meet.t)))]);
+  } else if (p === WORKER) {
     state = worker.snack > 0 ? 1 : 0;
     m = Math.round(Math.min(1, worker.snack / CONFIG.worker.snackTime) * 100);
   } else if (p >= PLOT0) {
@@ -660,34 +717,39 @@ function drawFeedHud() {
 // A hungry or rattling post out of view gets a flashing ping at the screen edge toward it.
 // HOT
 function drawPostPings(cam, w, h) {
+  for (let p = 0; p < postPings.length; p++) drawPing(postPings[p], postPhase(p) !== FED, postX(p), postZ(p), cam, w, h);
+  // 6b: a race meet points to the gate.
+  drawPing(meetPing, calling() && ranch.racing < 0, CONFIG.race.gateX, CONFIG.race.gateZ, cam, w, h);
+}
+
+// One ping at the screen edge toward wx, wz while want and that spot is off screen; written on a change.
+// HOT
+function drawPing(g, want, wx, wz, cam, w, h) {
   const inset = CONFIG.ping.inset;
-  for (let p = 0; p < postPings.length; p++) {
-    const g = postPings[p];
-    let on = postPhase(p) !== FED;
-    let nx = 0;
-    let ny = 0;
-    let m = 0;
-    if (on) {
-      nx = (postX(p) - cam.position.x) / cam.right;
-      ny = (postZ(p) - cam.position.z) / cam.top;
-      m = Math.max(Math.abs(nx), Math.abs(ny));
-      on = m > 1;
-    }
-    if (on !== g.on) {
-      g.on = on;
-      show(g.el, on);
-    }
-    if (!on) continue;
-    const x = Math.round(Math.min(w - inset, Math.max(inset, ((nx / m) * 0.5 + 0.5) * w)));
-    const y = Math.round(Math.min(h - inset, Math.max(inset, ((ny / m) * 0.5 + 0.5) * h)));
-    if (x !== g.x) {
-      g.x = x;
-      g.el.style.setProperty('--x', PX[Math.min(4096, x)]);
-    }
-    if (y !== g.y) {
-      g.y = y;
-      g.el.style.setProperty('--y', PX[Math.min(4096, y)]);
-    }
+  let on = want;
+  let nx = 0;
+  let ny = 0;
+  let m = 0;
+  if (on) {
+    nx = (wx - cam.position.x) / cam.right;
+    ny = (wz - cam.position.z) / cam.top;
+    m = Math.max(Math.abs(nx), Math.abs(ny));
+    on = m > 1;
+  }
+  if (on !== g.on) {
+    g.on = on;
+    show(g.el, on);
+  }
+  if (!on) return;
+  const x = Math.round(Math.min(w - inset, Math.max(inset, ((nx / m) * 0.5 + 0.5) * w)));
+  const y = Math.round(Math.min(h - inset, Math.max(inset, ((ny / m) * 0.5 + 0.5) * h)));
+  if (x !== g.x) {
+    g.x = x;
+    g.el.style.setProperty('--x', PX[Math.min(4096, x)]);
+  }
+  if (y !== g.y) {
+    g.y = y;
+    g.el.style.setProperty('--y', PX[Math.min(4096, y)]);
   }
 }
 

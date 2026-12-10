@@ -27,6 +27,7 @@ import { paint } from './materials.js';
 import { markEvent } from './perf.js';
 
 const C = CONFIG.race;
+const M = CONFIG.meet;
 const P = CONFIG.pens;
 const N = C.field;
 const SLOTS = P.max * P.slots;
@@ -42,6 +43,9 @@ export const race = {
   version: 0, races: 0, wins: 0, bumps: 0, rails: 0,
   // 6a.2: the player's bucks countered and missed, boosts fired, rivals gassed, boost charge 0 to 1.
   countered: 0, missed: 0, boosts: 0, gassed: 0, charge: 0,
+  // 6b (meet.js): mine: the player rides racer 0 (false: a bet race, all rivals); laps of this race;
+  // open: the ride race may start now; winner: the bet race's first home (-1 none yet).
+  mine: false, laps: C.laps, open: true, winner: -1,
 };
 // Racer 0 is the player's. Place and last place, heading (0 = north), speed, distance run, finish
 // order (0 = still running), top speed, bump weight, lane (metres from the centre line), colour,
@@ -99,7 +103,7 @@ export function makeRace(scene, mats, geos) {
   course.visible = false;
   scene.add(course);
   bodies = pooled(scene, geos.unicorn, mats.prop, N, colors[0]);
-  riders = pooled(scene, geos.player, mats.prop, N - 1, new THREE.Color(CONFIG.colors.rivalRider));
+  riders = pooled(scene, geos.player, mats.prop, N, new THREE.Color(CONFIG.colors.rivalRider));
   rings = pooled(scene, geos.netRing, mats.prop, N + 1, new THREE.Color(CONFIG.colors.racePuff));
   rings.setColorAt(0, new THREE.Color(CONFIG.colors.raceBuck));
 }
@@ -134,6 +138,7 @@ function courseGeometry() {
     }
   }
   parts.push(flat(new THREE.BoxGeometry(1.6, 1.4, 0.5).translate(C.gateX, 0.7, C.gateZ - 1.2), CONFIG.colors.raceGate));
+  if (M.enabled) parts.push(flat(new THREE.BoxGeometry(2, 1.6, 0.4).translate(M.toteX, 0.8, M.toteZ - 1.2), CONFIG.colors.raceLine));
   const g = mergeGeometries(parts);
   for (const p of parts) p.dispose();
   return g;
@@ -180,6 +185,8 @@ function faceDown(p, t) {
 // No race running (a new run, a load).
 export function resetRace() {
   race.phase = OFF;
+  race.mine = false;
+  race.winner = -1;
   race.pick = -1;
   race.fuel = race.shrap = 0;
   race.races = race.wins = race.bumps = race.rails = 0;
@@ -223,7 +230,7 @@ export function racePick(pick) {
 // True when the Race button would start one (a tamed Elder on the lead has to be left first).
 // HOT
 export function canStart() {
-  return C.enabled && shop.course === 1 && race.phase === OFF && !rodeo.leading && !rodeo.riding && canRace(race.pick);
+  return C.enabled && shop.course === 1 && race.phase === OFF && race.open && !rodeo.leading && !rodeo.riding && canRace(race.pick);
 }
 
 // Lines the field up and starts the countdown; the wear counts from here, saved at once, so a
@@ -254,14 +261,43 @@ function startRace() {
     lineUp(i, (g - mid) * C.gridGap);
     readyUp(i);
   }
+  race.mine = true;
+  race.laps = C.laps;
+  begin();
+  race.fuel = race.shrap = 0;
+  race.charge = 0;
+  race.races++;
+}
+
+// A bet race (6b, meet.js): five rivals, each runner's colour and form; random lanes and places on
+// the grid, no traits, so its form alone sets a runner's chance.
+// HOT
+export function startBetRace(cols, grades) {
+  const mid = (N - 1) >> 1;
+  const shift = Math.floor(Math.random() * N);
+  for (let i = 0; i < N; i++) {
+    GENE[i] = 0;
+    COL[i] = cols[i];
+    TOP[i] = C.speed * (M.speeds[grades[i]] + (Math.random() * 2 - 1) * M.form);
+    WT[i] = 1;
+    LANE[i] = -Math.random() * 3;
+    lineUp(i, (((i + shift) % N) - mid) * C.gridGap);
+    readyUp(i);
+  }
+  race.mine = false;
+  race.laps = M.laps;
+  race.winner = -1;
+  begin();
+}
+
+// The countdown of either race.
+// HOT
+function begin() {
   race.phase = COUNT;
   race.t = C.count;
   race.clock = race.late = 0;
   race.place = race.lap = 1;
-  race.fuel = race.shrap = 0;
   race.done = 0;
-  race.charge = 0;
-  race.races++;
   race.version++;
   markEvent('race');
 }
@@ -320,34 +356,50 @@ export function stepRace(dt, pl, inp, actions) {
   }
   if (race.phase === RUN) {
     race.clock += dt;
-    stepPlaces(dt);
+    if (race.mine) stepPlaces(dt);
+    else stepBet();
   } else if (race.phase === RESULT) {
     race.t -= dt;
     if (race.t <= 1e-9) {
       endRace(pl);
-      return 0;
+      return race.mine ? 0 : actions;
     }
   }
+  // A bet race leaves the player to the rest of the game.
+  if (!race.mine) return actions;
   pin(pl);
   return 0;
+}
+
+// A bet race is decided by the first runner home.
+// HOT
+function stepBet() {
+  for (let i = 0; i < N; i++) {
+    if (DONE[i] !== 1) continue;
+    race.winner = i;
+    race.phase = RESULT;
+    race.t = M.result;
+    race.version++;
+  }
 }
 
 // Boost charges and firing: the player on an action press, a rival a while after it is charged.
 // HOT
 function stepBoosts(dt, actions) {
   for (let i = 0; i < N; i++) {
+    const me = i === 0 && race.mine;
     BOOST[i] = Math.max(0, BOOST[i] - dt);
     if (DONE[i] > 0) continue;
     if (BOOST[i] === 0) CHARGE[i] = Math.min(1, CHARGE[i] + dt / C.boostCharge);
     if (CHARGE[i] < 1) continue;
-    if (i > 0) WAIT[i] -= dt;
-    if (i === 0 ? actions <= 0 : WAIT[i] > 0) continue;
+    if (!me) WAIT[i] -= dt;
+    if (me ? actions <= 0 : WAIT[i] > 0) continue;
     CHARGE[i] = 0;
     BOOST[i] = C.boostTime;
     WAIT[i] = Math.random() * C.rivalWait;
-    if (i === 0) gasBehind();
+    if (me) gasBehind();
   }
-  race.charge = CHARGE[0];
+  race.charge = race.mine ? CHARGE[0] : 0;
 }
 
 // The player's boost gasses every rival close behind.
@@ -373,20 +425,21 @@ function gasBehind() {
 // HOT
 function stepBucking(i, mx, mz, dt) {
   const b = BUCK[i];
+  const me = i === 0 && race.mine;
   // Sideways is across the way the racer faces.
   b.ax = Math.cos(HD[i]);
   b.az = -Math.sin(HD[i]);
   const was = b.phase;
-  const calm = i > 0 && CALM[i] === 1 ? -b.side : 0;
-  const r = stepBuck(b, dt, i === 0 ? mx : b.ax * calm, i === 0 ? mz : b.az * calm, buckCfg(i));
+  const calm = !me && CALM[i] === 1 ? -b.side : 0;
+  const r = stepBuck(b, dt, me ? mx : b.ax * calm, me ? mz : b.az * calm, buckCfg(i));
   if (was === B_WAIT && b.phase === B_TELL) CALM[i] = Math.random() < C.rivalCounter ? 1 : 0;
   if (r === COUNTERED) {
     // A countered buck pays in boost.
     CHARGE[i] = Math.min(1, CHARGE[i] + C.counterCharge);
-    if (i === 0) race.countered++;
+    if (me) race.countered++;
   }
   if (r !== MISSED) return;
-  if (i === 0) race.missed++;
+  if (me) race.missed++;
   V[i] *= 1 - C.buckLoss;
   SX[i] += b.ax * b.side * C.buckKick;
   SZ[i] += b.az * b.side * C.buckKick;
@@ -398,7 +451,7 @@ function stepField(dt, inp) {
     BUMPT[i] = Math.max(0, BUMPT[i] - dt);
     if (C.buck.enabled && DONE[i] === 0 && race.phase === RUN) stepBucking(i, inp.moveX, inp.moveZ, dt);
     if (DONE[i] > 0) drive(i, 0, 0, dt);
-    else if (i === 0) drive(0, inp.moveX, inp.moveZ, dt);
+    else if (i === 0 && race.mine) drive(0, inp.moveX, inp.moveZ, dt);
     else {
       aimRival(i);
       drive(i, aim.x, aim.z, dt);
@@ -417,7 +470,7 @@ function stepField(dt, inp) {
     S[i] = s;
     if (DONE[i] > 0) continue;
     RUNLEN[i] += d;
-    if (RUNLEN[i] >= C.laps * LEN && race.phase === RUN) DONE[i] = ++race.done;
+    if (RUNLEN[i] >= race.laps * LEN && race.phase === RUN) DONE[i] = ++race.done;
   }
 }
 
@@ -558,10 +611,14 @@ function showResult() {
   markEvent('race');
 }
 
-// Back on foot at the gate.
+// The race is over; a rider is back on foot at the gate.
 // HOT
 function endRace(pl) {
   race.phase = OFF;
+  if (!race.mine) {
+    race.version++;
+    return;
+  }
   ranch.racing = -1;
   ranch.version++;
   race.version++;
@@ -608,14 +665,16 @@ export function drawRace(alpha, playerMesh) {
     if (telling) tmpQ.multiply(tmpR.setFromAxisAngle(FWD, -b.side * C.lean));
     const hop = BUMPT[i] > 0 ? Math.sin((BUMPT[i] / C.bumpEvery) * Math.PI) * C.bumpHop : 0;
     tmpP.set(PX[i] + (X[i] - PX[i]) * alpha, hop, PZ[i] + (Z[i] - PZ[i]) * alpha);
-    const s = i === 0 && ranch.slotBig[ranch.racing] ? CONFIG.unicorn.bigScale : 1;
+    const me = i === 0 && race.mine;
+    const s = me && ranch.slotBig[ranch.racing] ? CONFIG.unicorn.bigScale : 1;
     bodies.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
     tmpP.y = hop + C.seat * s;
-    if (i > 0) riders.setMatrixAt(i - 1, tmpM.compose(tmpP, tmpQ, tmpS.set(C.riderScale, C.riderScale, C.riderScale)));
-    else {
+    const r = me ? 0 : C.riderScale;
+    riders.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(r, r, r)));
+    if (i === 0) drawRing(0, me && telling ? C.markRadius : 0, b.ax * b.side * C.markOff, b.az * b.side * C.markOff);
+    if (me) {
       playerMesh.position.y = tmpP.y;
       playerMesh.updateMatrixWorld();
-      drawRing(0, telling ? C.markRadius : 0, b.ax * b.side * C.markOff, b.az * b.side * C.markOff);
     }
     // The boost puff: a ring left behind the tail, growing.
     const gone = BOOST[i] > 0 ? 1 - BOOST[i] / C.boostTime : 0;
@@ -642,18 +701,18 @@ function paintField() {
 // Lamps lit on the starting board, 0 to 3 (the race starts after the last).
 // HOT
 export function lamps() {
-  return race.phase !== COUNT ? 0 : Math.min(3, Math.floor(((C.count - race.t) / C.count) * 3) + 1);
+  return race.phase !== COUNT || !race.mine ? 0 : Math.min(3, Math.floor(((C.count - race.t) / C.count) * 3) + 1);
 }
 
 // Invariants, every tick in bot runs.
 export function checkRace(violations, pl) {
   if (!C.enabled) return;
   const on = race.phase !== OFF;
-  if (on !== ranch.racing >= 0) violations.push('racing slot ' + ranch.racing + ' in race phase ' + race.phase);
+  if ((on && race.mine) !== ranch.racing >= 0) violations.push('racing slot ' + ranch.racing + ' in race phase ' + race.phase);
   if (!on) return;
   if (shop.course !== 1) violations.push('race without the course');
   if (ranch.racing >= 0 && ranch.slotColor[ranch.racing] < 0) violations.push('the racer left its pen slot during the race');
-  if (pl.x !== X[0] || pl.z !== Z[0]) violations.push('player off the racer at ' + pl.x.toFixed(1) + ',' + pl.z.toFixed(1));
+  if (race.mine && (pl.x !== X[0] || pl.z !== Z[0])) violations.push('player off the racer at ' + pl.x.toFixed(1) + ',' + pl.z.toFixed(1));
   for (let i = 0; i < N; i++) {
     const o = Math.abs(trackOff(X[i], Z[i]));
     if (!(o <= HALF_WIDTH - C.body + 1e-6)) violations.push('racer ' + i + ' outside the rails ' + o.toFixed(2));
@@ -668,7 +727,7 @@ export function checkRace(violations, pl) {
 // HOT
 export function buckAim(out) {
   const b = BUCK[0];
-  const on = race.phase === RUN && b.phase !== B_WAIT;
+  const on = race.mine && race.phase === RUN && b.phase !== B_WAIT;
   out.x = on ? -b.ax * b.side : 0;
   out.z = on ? -b.az * b.side : 0;
   return on ? (b.phase === B_SHOVE ? 2 : 1) : 0;
@@ -701,6 +760,24 @@ export function placeRacerForTest(i, run, off) {
   S[i] = trackS(X[i], Z[i]);
   RUNLEN[i] = run;
   V[i] = TOP[i];
+}
+
+// Test hook: n bet races run at once without drawing; wins per form.
+export function simBetsForTest(n) {
+  const cols = new Int8Array(N);
+  const grades = new Uint8Array(N);
+  const wins = new Array(N).fill(0);
+  const still = { moveX: 0, moveZ: 0 };
+  let secs = 0;
+  for (let k = 0; k < n; k++) {
+    for (let i = 0; i < N; i++) grades[i] = i;
+    startBetRace(cols, grades);
+    while (race.phase !== RESULT) stepRace(1 / 60, null, still, 0);
+    wins[race.winner]++;
+    secs += race.clock;
+  }
+  race.phase = OFF;
+  return { wins, secs: secs / n };
 }
 
 export function raceInfo() {

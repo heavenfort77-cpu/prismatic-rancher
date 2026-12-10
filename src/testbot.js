@@ -160,7 +160,7 @@ function stepRaceBot() {
   b.active = true;
   b.run = false;
   b.aimX = b.aimZ = 0;
-  if (race.phase === RACE_OFF) {
+  if (race.phase === RACE_OFF || !race.mine) {
     b.x = b.z = 0;
     if (ranch.open === RACE && canStart()) input.pick = 2;
     return;
