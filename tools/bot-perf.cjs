@@ -1,5 +1,8 @@
 // Bot perf test (perf skill section 2.3), default tier medium, laptop size (desktop is master).
 // Usage: node tools/bot-perf.cjs dist/index.html [--gpu]
+// With --gpu (owner 2026-12-10): at the screen's own rate, the hub and the bog side by side, and an
+// empty page measured turn about with the game (tools/freeze-gate.cjs judges the long frames).
+// --gpu --soft runs that path on a software GPU, to try it; --plant burns 150 ms now and then in the game's frames.
 // Hub: the barn. Yard (Batch 3a): the in-page bot walks the ranch yard, keeps the pens
 // filled, sends unicorns up the conveyor, taps the pop and collects the debris (3 visits,
 // GPU memory flat between them). Heavy (Batch 2a): hunting along the meadow/bog boundary: running so
@@ -10,10 +13,14 @@
 // Without --gpu this runs on a software GPU: counts and correctness gate, fps does NOT.
 const path = require('path');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
+const os = require('os');
 const { SAVE_V } = require('./expect.cjs');
+const gate = require('./freeze-gate.cjs');
 
 const file = path.resolve(process.argv[2] || 'dist/index.html');
 const realGpu = process.argv.includes('--gpu');
+const soft = !realGpu || process.argv.includes('--soft');
+const plant = process.argv.includes('--plant');
 // --heapdiff: heap snapshots after visit 2 and the last visit, diffed by object type (finds a leak's cause).
 // A snapshot freezes the page for a few hundred ms: long frames in --heapdiff runs come from it.
 const heapDiff = process.argv.includes('--heapdiff');
@@ -21,8 +28,8 @@ const snaps = [];
 // --visits N: heavy visits for the soak (default 10).
 const VISITS = Number((process.argv.find((a) => a.startsWith('--visits=')) || '--visits=10').split('=')[1]);
 const SOFT = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'];
-const ARGS = [...(realGpu ? GPU : SOFT), '--enable-precise-memory-info', '--js-flags=--expose-gc'];
+const GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
+const ARGS = [...(soft ? SOFT : GPU), '--enable-precise-memory-info', '--js-flags=--expose-gc'];
 const BOUNDARY = 160;
 const CAVE_R = 400;
 // Cake Volcano (5b.2): visits start here with the suit owned, so heat does not end them.
@@ -47,32 +54,92 @@ async function startAt(page, x, z) {
   }, [x, z]);
 }
 
-// Control (real graphics chip only): a page that only clears a canvas each frame, 6 s to settle and
-// 20 s timed like a visit. It is printed, not gated: the machine's own spikes, beside the game's.
-async function blank(browser, name) {
-  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  const st = await p.evaluate(() => new Promise((done) => {
+// Real graphics chip only. A page not being measured is held: its frames wait. The main thread's
+// own gaps are noted by a 5 ms timer, for the freeze gate.
+function pageTools(plant) {
+  const raf = window.requestAnimationFrame.bind(window);
+  let held = false;
+  let q = [];
+  let n = 0;
+  const burn = (f) => (t) => { if (++n % 400 === 0) { const e = performance.now() + 150; while (performance.now() < e); } f(t); };
+  window.__raf = raf;
+  window.requestAnimationFrame = (f) => { if (held) { q.push(f); return 0; } return raf(plant ? burn(f) : f); };
+  window.__hold = (on) => { held = on; if (!on) { const w = q; q = []; w.forEach((f) => raf(f)); } };
+  window.__gaps = [];
+  let last = performance.now();
+  setInterval(() => { const t = performance.now(); if (t - last > 40) window.__gaps.push([last, t]); last = t; }, 5);
+}
+
+// The empty page (30 plain draws a frame), 6 s to settle and 20 s timed like a visit.
+const control = { page: null, long: 0, s: 0 };
+async function openEmpty(ctx) {
+  const p = await ctx.newPage();
+  await p.goto('file://' + path.join(__dirname, 'ci-faults.txt'));
+  await p.evaluate(() => {
+    document.body.textContent = '';
     const c = document.createElement('canvas');
+    c.width = innerWidth;
+    c.height = innerHeight;
     document.body.appendChild(c);
     const gl = c.getContext('webgl2');
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*0.4-0.2;gl_Position=vec4(p,0.0,1.0);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(0.5);}'));
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+    gl.bindVertexArray(gl.createVertexArray());
+    const f = () => { requestAnimationFrame(f); gl.clear(gl.COLOR_BUFFER_BIT); for (let k = 0; k < 30; k++) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    f();
+    window.__hold(true);
+  });
+  control.page = p;
+}
+async function emptyTurn(game) {
+  if (!realGpu) return;
+  await game.evaluate(() => window.__hold(true));
+  await control.page.bringToFront();
+  await control.page.evaluate(() => window.__hold(false));
+  const f = await control.page.evaluate(() => new Promise((done) => {
     const t = [];
     let last = 0;
     let t0 = 0;
-    const f = (now) => {
+    const g = (now) => {
       if (!t0) t0 = now;
       if (last && now - t0 > 6000) t.push(now - last);
       last = now;
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      if (now - t0 < 26000) requestAnimationFrame(f);
-      else {
-        t.sort((x, y) => x - y);
-        done({ fps: 1000 * t.length / t.reduce((x, y) => x + y, 0), p95: t[Math.floor(t.length * 0.95)], worst: t[t.length - 1] });
-      }
+      if (now - t0 < 26000) window.__raf(g); else done(t);
     };
-    requestAnimationFrame(f);
+    window.__raf(g);
   }));
-  console.log(`${name} fps ${st.fps.toFixed(0)} p95 ${st.p95.toFixed(1)} worst ${st.worst.toFixed(0)}`);
-  await p.close();
+  await control.page.evaluate(() => window.__hold(true));
+  await game.bringToFront();
+  await game.evaluate(() => window.__hold(false));
+  f.sort((x, y) => x - y);
+  const sum = f.reduce((x, y) => x + y, 0);
+  control.s += sum / 1000;
+  control.long += f.filter((x) => x > 100).length;
+  console.log(`empty  fps ${(1000 * f.length / sum).toFixed(0)} p95 ${f[Math.floor(f.length * 0.95)].toFixed(1)} worst ${f[f.length - 1].toFixed(0)}`);
+}
+
+// The timed long frames of the visit just ended, and how long the game was busy in each: our code
+// (drawing calls too) or the main thread, whichever is more.
+const gameLong = [];
+let gameS = 0;
+let longSeen = 0;
+async function visitLongs(page, name) {
+  if (!realGpu) return [];
+  gameS += 20;
+  const { all, gaps } = await page.evaluate(() => ({ all: window.__game.longFrames(), gaps: window.__gaps.splice(0) }));
+  if (all.length >= 50) fails.push('the long-frame log is full');
+  const rows = all.slice(longSeen).filter((l) => l.timed).map((l) => {
+    const over = gaps.reduce((x, g) => x + Math.max(0, Math.min(g[1], l.at) - Math.max(g[0], l.at - l.ms)), 0);
+    return { name, ms: l.ms, busy: Math.round(Math.max(l.js, over)) };
+  });
+  longSeen = all.length;
+  gameLong.push(...rows);
+  rows.forEach((l) => console.log(`long   ${name} ${l.ms} ms, the game busy ${l.busy} ms`));
+  return rows;
 }
 
 // The bot is steered inside the page (__game.autoBot): steering from outside sent new
@@ -111,15 +178,23 @@ function line(name, st, extra) {
     + `heap ${(st.heapBytes / 1048576).toFixed(2)}MB ${extra}`;
 }
 
-function gateCounts(name, st, P) {
+// Turn about: the empty page after every other visit.
+let emptyDue = false;
+async function gateCounts(page, name, st, P) {
   if (st.calls >= P.maxCalls) fails.push(`${name}: calls ${st.calls} >= ${P.maxCalls}`);
   if (st.triangles >= P.maxTriangles) fails.push(`${name}: triangles ${st.triangles} >= ${P.maxTriangles}`);
   if (st.programCount > P.maxPrograms) fails.push(`${name}: programs ${st.programCount} > ${P.maxPrograms}`);
   if (st.newPrograms !== 0) fails.push(`${name}: ${st.newPrograms} shader programs built during play`);
   if (!realGpu) return;
-  if (st.avgFps < 60) fails.push(`${name}: avg fps ${st.avgFps.toFixed(1)} < 60`);
+  const longs = await visitLongs(page, name);
+  // At a 60 a second screen 60 is the most there is: rounded, and without the long frames that are the machine's.
+  const idle = longs.filter((l) => l.busy < gate.OURS_MS).reduce((x, l) => x + l.ms, 0) / 1000;
+  const fps = st.avgFps * 20 / (20 - Math.min(idle, 10));
+  if (fps < 59.5) fails.push(`${name}: avg fps ${fps.toFixed(1)} < 60`);
   if (st.p95 > P.maxP95Ms) fails.push(`${name}: p95 ${st.p95.toFixed(1)} > ${P.maxP95Ms}`);
-  if (st.worst > P.maxWorstMs) fails.push(`${name}: worst ${st.worst.toFixed(0)} > ${P.maxWorstMs}`);
+  if (st.worst > P.maxWorstMs + 1 && !longs.length) fails.push(`${name}: worst ${st.worst.toFixed(0)} > ${P.maxWorstMs}, not in the long-frame log`);
+  emptyDue = !emptyDue;
+  if (emptyDue) await emptyTurn(page);
 }
 
 // Takes a heap snapshot over CDP and sums count and self size per (type, name).
@@ -170,19 +245,30 @@ function printDiff(a, b) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: realGpu ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome', headless: !realGpu, args: ARGS });
-  if (realGpu) await blank(browser, 'blank-start');
-  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const browser = await chromium.launch({ executablePath: !soft ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome', headless: soft, args: ARGS });
+  gate.selfTest();
+  // A newly started runner is busy with its own start (load 48 measured): wait for it, 4 minutes at most.
+  for (let k = 0; realGpu && !soft && k < 48 && os.loadavg()[0] > 4; k++) await new Promise((r) => setTimeout(r, 5000));
+  if (realGpu) console.log(`machine load ${os.loadavg()[0].toFixed(1)}`);
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  if (realGpu) await ctx.addInitScript(pageTools, false);
+  const page = await ctx.newPage();
+  if (plant) await page.addInitScript(pageTools, true);
   page.on('pageerror', (e) => fails.push('page error: ' + e.message));
   await page.goto('file://' + file + '?test&perf=1&tier=medium');
   await waitGame(page, "window.__game && window.__game.scene() === 'title'", 30000, 'title');
+  if (realGpu) {
+    await openEmpty(ctx);
+    await page.bringToFront();
+    await emptyTurn(page);
+  }
   const P = { maxCalls: 500, maxTriangles: 500000, maxPrograms: 40, maxP95Ms: 25, maxWorstMs: 100 };
 
   await startAt(page, 0, 9);
   await runPhase(page, 'hub');
   const hub = await snapshot(page);
   console.log(line('hub', hub, ''));
-  gateCounts('hub', hub, P);
+  await gateCounts(page, 'hub', hub, P);
 
   const yards = [];
   for (let v = 0; v < 3; v++) {
@@ -193,7 +279,7 @@ function printDiff(a, b) {
     const h = await page.evaluate(() => window.__game.harv());
     const r = await page.evaluate(() => window.__game.ranch());
     console.log(line('yard' + (v + 1), st, `pops ${h.pops} collected ${h.collected} debris ${h.debris} harvests ${r.harvests}`));
-    gateCounts('yard' + (v + 1), st, P);
+    await gateCounts(page, 'yard' + (v + 1), st, P);
     if (h.pops < 2 || h.collected < 1) fails.push(`yard${v + 1}: harvest loop did not run (pops ${h.pops}, collected ${h.collected})`);
   }
   const y0 = yards[0];
@@ -209,7 +295,7 @@ function printDiff(a, b) {
     caves.push(st);
     const ch = await page.evaluate(() => window.__game.chambers().length);
     console.log(line('cave' + (v + 1), st, `ring ${end.ring} chambers ${ch} chunks ${end.world.loaded}/${end.world.slots} unicorns ${await page.evaluate(() => window.__game.unicorns().length)}`));
-    gateCounts('cave' + (v + 1), st, P);
+    await gateCounts(page, 'cave' + (v + 1), st, P);
     if (end.ring !== 2) fails.push(`cave${v + 1}: not in the caverns (ring ${end.ring})`);
     const cw = await caughtUp(page);
     if (cw.loaded !== cw.slots || cw.queued > 2) fails.push(`cave${v + 1}: streaming fell behind (${JSON.stringify(cw)})`);
@@ -231,7 +317,7 @@ function printDiff(a, b) {
     volcs.push(st);
     const el = await page.evaluate(() => window.__game.elder());
     console.log(line('volc' + (v + 1), st, `ring ${end.ring} elder ${el.on ? 'on' : 'off'} blasts ${el.blasts} hits ${el.hits} craters ${el.live} unicorns ${await page.evaluate(() => window.__game.unicorns().length)}`));
-    gateCounts('volc' + (v + 1), st, P);
+    await gateCounts(page, 'volc' + (v + 1), st, P);
     if (end.ring !== 3) fails.push(`volc${v + 1}: not in the volcano (ring ${end.ring})`);
     if (el.blasts < 1 || el.stamped < 1) fails.push(`volc${v + 1}: the Elder did not blast (blasts ${el.blasts}, craters ${el.stamped})`);
     const vw = await caughtUp(page);
@@ -258,7 +344,7 @@ function printDiff(a, b) {
     await page.evaluate(() => window.__game.autoBot('off'));
     races.push(st);
     console.log(line('race' + (v + 1), st, `phase ${r.phase} run ${r.racers[0].run.toFixed(0)} place ${r.place} bumps ${r.bumps}`));
-    gateCounts('race' + (v + 1), st, P);
+    await gateCounts(page, 'race' + (v + 1), st, P);
     if (r.phase !== 2 || r.racers[0].run < 100) fails.push(`race${v + 1}: the race did not run (phase ${r.phase}, run ${r.racers[0].run.toFixed(0)})`);
     const rw = await caughtUp(page);
     if (rw.loaded !== rw.slots || rw.queued > 2) fails.push(`race${v + 1}: streaming fell behind (${JSON.stringify(rw)})`);
@@ -283,20 +369,31 @@ function printDiff(a, b) {
   await page.evaluate(() => window.__game.botOff());
   const le = await page.evaluate(() => window.__game.elder());
   console.log(line('lead', lead, `elder phase ${le.phase} x ${le.x.toFixed(1)}`));
-  gateCounts('lead', lead, P);
+  await gateCounts(page, 'lead', lead, P);
   if (le.phase !== 6 && le.phase !== 7) fails.push(`lead: the Elder did not reach the yard (phase ${le.phase}, x ${le.x.toFixed(1)})`);
 
   const visits = [];
+  const hubs = [];
+  const bogs = [];
   for (let v = 0; v < VISITS; v++) {
+    const pair = realGpu && v % 3 === 0;
+    if (pair) {
+      await startAt(page, 0, 9);
+      await runPhase(page, 'hub');
+      hubs.push(await snapshot(page));
+      console.log(line('hub' + (hubs.length + 1), hubs[hubs.length - 1], ''));
+      await gateCounts(page, 'hub' + (hubs.length + 1), hubs[hubs.length - 1], P);
+    }
     await startAt(page, BOUNDARY, 0);
     const end = await runPhase(page, 'heavy');
     const st = await snapshot(page);
     visits.push(st);
+    if (pair) bogs.push(st);
     if (heapDiff && (v === 1 || v === VISITS - 1)) snaps.push(await heapSummary(page));
     const hs = await page.evaluate(() => window.__game.hunt());
     const live = await page.evaluate(() => window.__game.unicorns().length);
     if (v === 0 || v === VISITS - 1) console.log(line('heavy' + (v + 1), st, `ring ${end.ring} props ${end.props} chunks ${end.world.loaded}/${end.world.slots} queued ${end.world.queued} unicorns ${live} nets ${hs.nets} cart ${hs.cart}`));
-    gateCounts('heavy' + (v + 1), st, P);
+    await gateCounts(page, 'heavy' + (v + 1), st, P);
     const hw = await caughtUp(page);
     if (hw.loaded !== hw.slots || hw.queued > 2) fails.push(`heavy${v + 1}: streaming fell behind (${JSON.stringify(hw)})`);
   }
@@ -307,20 +404,14 @@ function printDiff(a, b) {
   if (heapGrow > HEAP_LIMIT_MB) fails.push(`JS heap grew ${heapGrow.toFixed(2)} MB from visit 2 to the last (limit ${HEAP_LIMIT_MB})`);
   const v = await page.evaluate(() => window.__game.violations());
   if (v.length) fails.push('invariants broken during bot play: ' + v.slice(0, 3).join(' | '));
-  if (realGpu && c.avgFps < hub.avgFps * 0.9) fails.push(`heavy fps ${c.avgFps.toFixed(0)} more than 10% under hub ${hub.avgFps.toFixed(0)}`);
+  const mean = (list) => list.reduce((x, y) => x + y.avgFps, 0) / list.length;
+  if (realGpu && mean(bogs) < mean(hubs) * 0.9) fails.push(`heavy fps ${mean(bogs).toFixed(0)} more than 10% under hub ${mean(hubs).toFixed(0)}`);
   if (heapDiff) printDiff(snaps[0], snaps[1]);
   const longs = await page.evaluate(() => window.__game.longFrames());
-  for (const l of longs) if (l.timed) console.log(`long   ${l.ms} ms, our code ${l.js} ms, at ${l.at}, before: ${l.before}`);
   if (realGpu) {
-    // Control: the same heavy visit on a newly opened page. If it is fast again, the slowdown comes with the page's age, not the scene.
-    const p2 = await browser.newPage({ viewport: { width: 1366, height: 768 } });
-    await p2.goto('file://' + file + '?test&perf=1&tier=medium');
-    await waitGame(p2, "window.__game && window.__game.scene() === 'title'", 30000, 'title again');
-    await startAt(p2, BOUNDARY, 0);
-    await runPhase(p2, 'heavy');
-    console.log(line('heavyN', await snapshot(p2), 'newly opened page, not gated'));
-    await p2.close();
-    await blank(browser, 'blank-end');
+    console.log(`long frames: game ${gameLong.length} in ${gameS} s (busy 50 ms or more: ${gameLong.filter((l) => !(l.busy < gate.OURS_MS)).length}), empty page ${control.long} in ${control.s.toFixed(0)} s`);
+    console.log(`side by side: hub ${hubs.map((x) => x.avgFps.toFixed(1)).join(' ')}, bog ${bogs.map((x) => x.avgFps.toFixed(1)).join(' ')}`);
+    fails.push(...gate.judge(gameLong, gameS, control.long, control.s));
   }
   console.log(`heap per visit (MB): ${visits.map((x) => (x.heapBytes / 1048576).toFixed(2)).join(' ')}`);
   console.log(`heap growth visit2->10 ${heapGrow.toFixed(2)} MB; long frames >100ms: ${longs.length}${longs.length ? ' ' + JSON.stringify(longs.slice(0, 5)) : ''}`);

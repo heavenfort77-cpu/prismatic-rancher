@@ -49,5 +49,5 @@ for i in $ITEMS; do
     *) one "$i" node "tools/check-$i.cjs" dist/index.html ;;
   esac
 done
-[ $fail -eq 0 ] && grep -h -E '^(hub|race3|heavy10|heap growth)' out/ci/perf.log 2>/dev/null | cut -c1-200 | sed 's/^/::notice::/'
+[ $fail -eq 0 ] && grep -h -E '^(hub|race3|heavy10|heap growth|long|side|machine)' out/ci/perf.log 2>/dev/null | cut -c1-200 | sed 's/^/::notice::/'
 exit $fail

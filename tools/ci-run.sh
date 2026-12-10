@@ -3,7 +3,7 @@
 R=repos/heavenfort77-cpu/prismatic-rancher
 git -c push.negotiate=true push -f origin HEAD:refs/heads/ci/run 2>&1 | tail -1
 SHA=$(git rev-parse HEAD)
-for i in $(seq 110); do
+for i in $(seq 260); do
   sleep 8
   ID=$(gh api "$R/actions/runs?branch=ci/run&per_page=5" --jq ".workflow_runs[]|select(.head_sha==\"$SHA\")|.id" | head -1)
   [ -z "$ID" ] && continue
