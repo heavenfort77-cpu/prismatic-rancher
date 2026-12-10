@@ -2,7 +2,8 @@
 // touched. Loaded before a check with `node -r ./tools/fast.cjs tools/check-x.cjs ...` (or through
 // NODE_OPTIONS, so mutate.cjs passes it on). What it does to every page a check opens:
 // - The page's frames come from the runner, not the screen: each frame moves the page's clock on
-//   exactly 1/60 s, and many run in one go. Between waits the game stands still.
+//   exactly 1/60 s, and many run in one go. Between waits the game stands still, but for one frame
+//   after each page call (as at normal speed, where the next call finds a later frame).
 // - Nothing is drawn: WebGL draw calls return at once.
 // - Waits (until, waitForTimeout, waitForFunction) run frames instead of real time, and their time
 //   caps count the page's clock. No check's conditions or expected values change.
@@ -40,13 +41,20 @@ function inPage(frameMs) {
     ch.port2.postMessage(0);
   };
   window.__fast = {
-    run: (n) => { for (let k = 0; k < n; k++) frame(); },
+    // Each frame lets the page's own watchers (MutationObserver) run before the next.
+    run: async (n) => {
+      for (let k = 0; k < n; k++) {
+        frame();
+        await null;
+      }
+    },
     // Runs up to n frames until the condition holds; true as soon as it does.
-    until: (src, arg, n) => {
+    until: async (src, arg, n) => {
       const f = (0, eval)('(' + src + ')');
       for (let k = 0; k < n; k++) {
         if (f(arg)) return true;
         frame();
+        await null;
       }
       return !!f(arg);
     },
@@ -63,7 +71,12 @@ async function fastPage(page) {
   const ev = page.evaluate.bind(page);
   page.evaluate = (fn, arg) => {
     const src = typeof fn === 'function' ? fn.toString() : '';
-    if (!/Promise|async|requestAnimationFrame/.test(src)) return ev(fn, arg);
+    if (!src) return ev(fn, arg);
+    // One frame passes after a page call, as it does between two calls at normal speed.
+    if (!/Promise|async|requestAnimationFrame/.test(src)) return ev(([s, a]) => {
+      const r = (0, eval)('(' + s + ')')(a);
+      return window.__fast.run(1).then(() => r);
+    }, [src, arg]);
     return ev(async ([s, a]) => {
       window.__fast.auto(1);
       try {

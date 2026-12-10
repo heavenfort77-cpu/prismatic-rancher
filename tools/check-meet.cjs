@@ -187,7 +187,7 @@ async function testTote() {
   await waitGame(0.2);
   const b = await meet();
   const s = await saved();
-  check('Bet: the stake leaves at once, saved', b.bet === 1 && (await ranch()).res[0] === 2 && s.meet.bet.amount === 5 && s.meet.bet.grade === b.grades[1] && s.ranch.res[0] === 2, JSON.stringify(s.meet));
+  check('Bet: the stake leaves at once, saved', b.bet === 1 && (await ranch()).res[0] === 2 && !!s.meet.bet && s.meet.bet.amount === 5 && s.meet.bet.grade === b.grades[1] && s.ranch.res[0] === 2, JSON.stringify(s.meet));
   check('and the board is locked', (await text('btnHarv2')) === 'Bet placed' && (await has('btnHarv0', 'is-off')));
   await key(1);
   await key(2);
@@ -280,11 +280,19 @@ async function testSave() {
   check('a bet left running is settled on the load: 2 for 1 or nothing, at its chance', pays.every((n) => n === 0 || n === 20) && won > 120 * 0.25 && won < 120 * 0.6, `${won} of 120`);
   await waitGame(0.3);
   check('once only', (await saved()).meet.bet === null);
-  for (const b of [{ grade: 9, amount: 10, kind: 0 }, { grade: 0, amount: -5, kind: 0 }, { grade: 0, amount: 10, kind: 1 }]) {
-    await start(FAR, { shop: OWNED, ranch: { res: [0, 0, 0] }, meet: { phase: 3, t: 0, bet: b } });
-    if ((await ranch()).res.some((n) => n !== 0)) check('a bad saved bet pays nothing', false, JSON.stringify(b));
-  }
-  check('bad saved bets pay nothing', true);
+  // Each many times over: one that slipped through would still pay only at its chance.
+  const paid = await ev((v) => {
+    const out = [];
+    for (const b of [{ grade: 9, amount: 10, kind: 0 }, { grade: 0, amount: -5, kind: 0 }, { grade: 0, amount: 10, kind: 1 }]) {
+      for (let k = 0; k < 25; k++) {
+        localStorage.setItem('prismatic-rancher.save', JSON.stringify({ v, x: 0, z: -30, shop: { waders: 1, course: 1 }, ranch: { res: [0, 0, 0] }, meet: { phase: 3, t: 0, bet: b } }));
+        window.__game.continueRun();
+        if (window.__game.ranch().res.some((n) => n !== 0)) out.push(b);
+      }
+    }
+    return out;
+  }, SAVE_V);
+  check('bad saved bets pay nothing', paid.length === 0, JSON.stringify(paid.slice(0, 2)));
 }
 
 async function testOdds() {

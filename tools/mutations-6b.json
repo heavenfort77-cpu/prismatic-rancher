@@ -246,7 +246,7 @@
   "to": "odds: Object.freeze([3, 5, 7, 9, 16])",
   "check": "check-meet.cjs",
   "args": [
-   "testOdds"
+   "testTote"
   ]
  },
  {
