@@ -1,10 +1,10 @@
 # The full check run on GitHub (owner 2026-12-10): six Linux jobs balanced by time and the fps check
 # on a Mac. Runs only on a push to ci/run (everything) or ci/try (one small job, to prove the
-# route), never on main. Read-only: results come back as annotations.
+# route) or ci/ladder (the speed ladder on two Macs each way), never on main. Read-only: results come back as annotations.
 name: checks
 on:
   push:
-    branches: [ci/run, ci/try]
+    branches: [ci/run, ci/try, ci/ladder]
 permissions:
   contents: read
 concurrency:
@@ -48,3 +48,20 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: sh tools/ci-part.sh perf
+  ladder:
+    if: github.ref == 'refs/heads/ci/ladder'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ['', '--vsync']
+        copy: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: node tools/perf-ladder.cjs dist/index.html 4 ${{ matrix.mode }}

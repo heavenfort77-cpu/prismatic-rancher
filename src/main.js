@@ -133,7 +133,7 @@ import { makeMud, mudPools } from './mud.js';
 import { makeFeed, resetFeed, feedSave, stepFeed, takeFeedDirty, drawFeed, checkFeed, setHungerForTest, feedInfo, giveTreat } from './feed.js';
 import { makeMinimap, resizeMinimap, updateMinimap, minimapInfo } from './minimap.js';
 import { loadSave, writeSave, clearSave, settings, loadSettings, writeSettings } from './save.js';
-import { perfState, markEvent, noteJs, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
+import { perfState, markEvent, noteJs, noteStep, noteRender, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
 import { dom, grabDom, show, setText, setPerfButton, setReverseButtons, setMusicButtons } from './ui.js';
 import { gaitFrame } from './gait.js';
 import { makeMusic, stepMusic, musicInfo, seekForTest } from './music.js';
@@ -611,9 +611,11 @@ function drawPlay(alpha, rawMs, now) {
 // HOT
 function render() {
   if (contextLost) return;
+  const t0 = performance.now();
   gpuBegin();
   renderer.render(world3, camera);
   gpuEnd();
+  frameRender = performance.now() - t0;
   needRender = false;
 }
 
@@ -642,18 +644,28 @@ function setTier(name) {
   resize();
 }
 
+// The last frame's parts, ms (long-frame log).
+let frameStep = 0;
+let frameSteps = 0;
+let frameRender = 0;
+
 // ===== LOOP =====
 // HOT
 function frame(now) {
   requestAnimationFrame(frame);
+  frameStep = frameSteps = frameRender = 0;
   const t0 = performance.now();
   try {
     tick(now);
   } catch (e) {
     showError(e);
   }
+  // Read by the next frame's long-frame log, which times this one.
   noteJs(performance.now() - t0);
+  noteStep(frameStep, frameSteps);
+  noteRender(frameRender);
 }
+
 
 // HOT
 function tick(now) {
@@ -663,11 +675,14 @@ function tick(now) {
   acc += dt * testSpeed;
   const maxSteps = CONFIG.loop.maxStepsPerFrame * testSpeed;
   let n = 0;
+  const t0 = performance.now();
   while (acc >= STEP && n < maxSteps) {
     scene.step(STEP);
     acc -= STEP;
     n++;
   }
+  frameStep = performance.now() - t0;
+  frameSteps = n;
   if (n === maxSteps) acc = 0;
   scene.draw(acc / STEP, rawMs, now);
   const secs = Math.min(rawMs / 1000, 0.25);
