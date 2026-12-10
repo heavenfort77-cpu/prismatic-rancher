@@ -54,7 +54,7 @@ function due(k, pl) {
   if (ranch.racing >= 0) return k === RIDE && race.phase === COUNT && race.mine;
   if (k <= 12) return field(k, pl);
   if (k === 13) return hungryPen();
-  if (k === RARE) return out(pl) && rareNear(pl);
+  if (k === RARE) return out(pl) && anyOut();
   return !guide.on && place(k);
 }
 
@@ -95,13 +95,10 @@ function near(pl, slowed) {
   return false;
 }
 
-// A unicorn near, from the fifth colour on.
+// A wild unicorn about (its number shows at the edge of the screen when it is off it).
 // HOT
-function rareNear(pl) {
-  const r2 = G.tipNear * G.tipNear;
-  for (const u of pool) {
-    if (u.state !== FREE && CONFIG.rarity.steps[u.color] >= G.tipRare && (u.x - pl.x) ** 2 + (u.z - pl.z) ** 2 < r2) return true;
-  }
+function anyOut() {
+  for (const u of pool) if (u.state !== FREE) return true;
   return false;
 }
 

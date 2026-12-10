@@ -460,6 +460,8 @@ export const CONFIG = Object.freeze({
   tie: Object.freeze({
     // Distance from a tangled unicorn at which tying works.
     range: 2.0,
+    // A netted one this near, metres, but out of reach: the game says to walk up, and a press fires no net unless at another (first-time-player test 2026-12-10).
+    near: 16,
     // Struggle meter filled by one tap.
     // Owner 2026-12-10 14:06 (novices could not tie): 0.085 to 0.11, measured by bots (GDD 14 item 365).
     tapFill: 0.11,
@@ -1101,8 +1103,6 @@ export const CONFIG = Object.freeze({
     tipLook: 0.25,
     tipGap: 10,
     tipNear: 14,
-    // Rarity step from which the old poacher tells of rare ones.
-    tipRare: 5,
   }),
 
   race: Object.freeze({
@@ -2055,14 +2055,14 @@ export const CONFIG = Object.freeze({
     guideName: 'Old poacher',
     skipGuide: 'Skip guide',
     // Owner 2026-12-10: a new player is told who they are and what for.
-    guide0: 'Morning, rancher! This ranch is yours now.\nFollow the coloured tracks. Fill those pens.',
+    guide0: "Morning, rancher! It's your ranch now. Fill those pens.\nHead for the grass: dotted tracks lead to unicorns.",
     guide1: "Net 'em gentle! Bruised stock pops uneven.\nWalk, don't run. Net button, click or Space fires.",
-    guide2: "Lovely! Tie the legs: tap Tie, click or Space, fast.\nThey kick, but they don't mean it.",
+    guide2: "Got her! Walk up and tie: click, Space or Tie, fast.\nThey kick, but they don't mean it.",
     guide3: "Into the cart she goes. Home to the barn!\nThe pens are warm. She'll love it there.",
     guide4: "Now pick one for the harvester.\nStand at its pen and send it up. It's quick.",
     guide5: 'Watch the bar and tap in the yellow!\nA clean pop is a kind pop.',
     guide6: "Pick up every piece. That's your pay.\nNothing wasted, that's respect.",
-    guide7: 'Spend it at the counter by the door.\nThe Company looks after its ranchers.',
+    guide7: 'Spend it at the stripy counter by the barn door.\nThe Company looks after its ranchers.',
     guide8: "That's the whole job! The rest you'll learn.\nI'll be about when there's news.",
     // Unlock lines (5e.2): the old poacher once after each gear unlock (waders, earmuffs, suit, harness); unlock0 is locked line 3.
     unlock0: "Bog's open! Mind the mud. The screaming's just frogs.",
@@ -2107,10 +2107,11 @@ export const CONFIG = Object.freeze({
     tip24: "Every kind you catch or breed goes in here.\nFill a page, earn a medal.",
     tip25: "Ride your own for steady pay, or bet on theirs.\nWinnings wait here at the desk.",
     tip26: "Steer hard, and lean against the bucks!\nPress Boost when it lights up.",
-    tip27: "Ooh, a rare one! The number's how rare: red is 1,\ngold is 11. Rarer pays more, and runs faster.",
+    tip27: "Numbers at the edge lead to unicorns. Red's 1,\ngold's 11: rarer pays more, and runs faster.",
     // Over the tying bar and the harvester's bar: what to press, by mouse or by thumb (owner 2026-12-10).
     tieMouse: 'Click or tap Space, fast!',
     tieTouch: 'Tap Tie, fast!',
+    tieFar: 'Walk up to her!',
     popMouse: 'Click or Space, in the yellow!',
     popTouch: 'Tap, in the yellow!',
     // How to play: icon, name, keys, how. Title and pause menus.

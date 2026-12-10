@@ -34,6 +34,8 @@ import { sustain, producing, capOf, timeOf, grownIn, allGrown, TAP as TAP_MODE, 
 const P = CONFIG.pens;
 const H = CONFIG.harvester;
 const MODE_KEYS = ['modeBreed', 'modeTap', 'modeTrim'];
+// A price's swatch: the icon of what it is paid in, as in the top corner, on its colour.
+const PAY = ['fuel', 'steak', 'shard'].map((icon, i) => `var(--i-${icon}) center / 30px no-repeat ${CONFIG.colors.debrisPay[i]}`);
 const STEP_TEXT = CONFIG.rarity.steps.map(String);
 const PCT = [];
 const PEN_HEAD = [];
@@ -339,7 +341,7 @@ function drawWorkerPanel() {
   const sw = el.swatches[0];
   sw.classList.remove('is-big', 'is-ending', 'is-bred');
   sw.classList.toggle('is-empty', cost < 0);
-  sw.style.setProperty('--c', CONFIG.colors.debrisPay[CONFIG.worker.priceKind]);
+  sw.style.setProperty('--c', PAY[CONFIG.worker.priceKind]);
   setText(sw, cost < 0 ? '' : String(cost));
   setText(el.harvest[0], t(cost < 0 ? 'maxed' : worker.tier === 0 ? 'hire' : 'tierUp'));
   el.harvest[0].classList.toggle('is-off', cost < 0 || ranch.res[CONFIG.worker.priceKind] < cost);
@@ -363,7 +365,7 @@ function drawMachinePanel() {
     const sw = el.swatches[k];
     sw.classList.remove('is-big', 'is-ending', 'is-bred');
     sw.classList.toggle('is-empty', owned || !open);
-    sw.style.setProperty('--c', CONFIG.colors.debrisPay[FUEL]);
+    sw.style.setProperty('--c', PAY[FUEL]);
     setText(sw, owned || !open ? '' : String(CONFIG.machine.prices[k]));
     setText(el.harvest[k], t(!open ? 'locked' : !owned ? PART_KEYS[k] : machine.on[k] ? PART_ON[k] : PART_OFF[k]));
     el.harvest[k].classList.toggle('is-off', !open || (!owned && ranch.res[FUEL] < CONFIG.machine.prices[k]));
@@ -384,7 +386,7 @@ function drawDenPanel() {
     sw.classList.remove('is-big', 'is-ending', 'is-bred');
     const price = k === 0 && open && !hired;
     sw.classList.toggle('is-empty', !price);
-    sw.style.setProperty('--c', CONFIG.colors.debrisPay[CONFIG.troll.priceKind]);
+    sw.style.setProperty('--c', PAY[CONFIG.troll.priceKind]);
     setText(sw, price ? String(CONFIG.troll.price) : '');
   }
   setText(el.harvest[0], t(!open ? 'locked' : hired ? 'owned' : 'hire'));
@@ -409,7 +411,7 @@ function drawHutPanel() {
     sw.classList.remove('is-big', 'is-ending', 'is-bred');
     const price = k === 0 && open && !hired;
     sw.classList.toggle('is-empty', !price);
-    sw.style.setProperty('--c', CONFIG.colors.debrisPay[CONFIG.orc.priceKind]);
+    sw.style.setProperty('--c', PAY[CONFIG.orc.priceKind]);
     setText(sw, price ? String(CONFIG.orc.price) : '');
   }
   setText(el.harvest[0], t(!open ? 'locked' : hired ? 'owned' : 'hire'));
@@ -454,7 +456,7 @@ function drawTotePanel() {
   toteRow(1, open ? -1 : meet.won1, open);
   if (open) {
     setText(el.swatches[0], NUM2[Math.min(99, oddsOf(meet.pick))]);
-    el.swatches[1].style.setProperty('--c', CONFIG.colors.debrisPay[stakeKind(meet.stake)]);
+    el.swatches[1].style.setProperty('--c', PAY[stakeKind(meet.stake)]);
     el.swatches[1].classList.remove('is-empty');
     setText(el.swatches[1], NUM2[Math.min(99, stakeAmount(meet.stake))]);
   }
@@ -478,10 +480,10 @@ function drawOfficePanel() {
   setText(el.head, t('office'));
   const fit = fitRacers();
   officeRow(0, fit > 0, CONFIG.colors.raceGate, fit, 'officeRace', false);
-  officeRow(1, meet.bet >= 0, CONFIG.colors.debrisPay[meet.betKind], meet.betAmount, 'officeBet', !CONFIG.meet.enabled);
+  officeRow(1, meet.bet >= 0, PAY[meet.betKind], meet.betAmount, 'officeBet', !CONFIG.meet.enabled);
   // Fuel and Horn-Shrapnel together show the larger sum; the clerk names both.
   const kind = office.shrap > office.fuel ? SHRAP : FUEL;
-  officeRow(2, owed(), CONFIG.colors.debrisPay[kind], kind === SHRAP ? office.shrap : office.fuel, 'officeCollect', !owed());
+  officeRow(2, owed(), PAY[kind], kind === SHRAP ? office.shrap : office.fuel, 'officeCollect', !owed());
   setText(el.fade, '');
 }
 
@@ -537,7 +539,7 @@ function drawShopPanel() {
     const sw = el.swatches[k];
     sw.classList.toggle('is-empty', m);
     sw.classList.remove('is-big');
-    sw.style.setProperty('--c', CONFIG.colors.debrisPay[priceKind(k)]);
+    sw.style.setProperty('--c', PAY[priceKind(k)]);
     setText(sw, m ? '' : String(price(k)));
     setText(el.harvest[k], t(m ? (k === 0 ? 'owned' : 'maxed') : k === 0 ? GEAR_KEYS[gearStage()] : ITEM_KEYS[k]));
     el.harvest[k].classList.toggle('is-off', m || !affordable(k));
@@ -555,7 +557,7 @@ function drawBoardPanel() {
     el.swatches[k].classList.toggle('is-ending', ending(k));
     const pay = el.pays[k];
     pay.classList.toggle('is-empty', c < 0);
-    if (c >= 0) pay.style.setProperty('--c', CONFIG.colors.debrisPay[bounty.kind[k]]);
+    if (c >= 0) pay.style.setProperty('--c', PAY[bounty.kind[k]]);
     setText(pay, c >= 0 ? String(bounty.pay[k]) : '');
     const can = canHandIn(k);
     setText(el.harvest[k], t(c < 0 ? 'soon' : can ? 'handIn' : 'noMatch'));
@@ -661,7 +663,7 @@ function drawStore(p) {
   const sw = el.swatches[2];
   sw.classList.toggle('is-empty', false);
   sw.classList.remove('is-big', 'is-ending', 'is-bred');
-  sw.style.setProperty('--c', CONFIG.colors.debrisPay[STORE_KIND[ranch.mode[p]]]);
+  sw.style.setProperty('--c', PAY[STORE_KIND[ranch.mode[p]]]);
   setText(sw, STORE_TEXT[n]);
   setText(el.harvest[2], t(trim ? (n > 0 ? 'trimTap' : 'growing') : n > 0 ? 'collect' : 'empty'));
   el.harvest[2].classList.toggle('is-off', n <= 0);

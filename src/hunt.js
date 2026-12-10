@@ -26,7 +26,7 @@ const CANISTER_MAX = 99;
 const G = CONFIG.gas;
 const TT = CONFIG.toot;
 export const hunt = {
-  nets: 0, cooldown: 0, tieTarget: -1, capacity: 0, cartCount: 0, cartVersion: 0, bigDelivered: 0, deliveredTotal: 0,
+  nets: 0, cooldown: 0, tieTarget: -1, netted: -1, capacity: 0, cartCount: 0, cartVersion: 0, bigDelivered: 0, deliveredTotal: 0,
   cartColor: new Int8Array(CART_MAX), cartBig: new Uint8Array(CART_MAX), cartGene: new Int32Array(CART_MAX), delivered: new Int32Array(CONFIG.rarity.colors.length),
   clamps: 0, bait: 0, pips: 0, smear: 0, reverse: 0, faintCard: 0, knocks: 0, faints: 0, dropped: 0,
   // 4b: corks in hand, fuel canisters riding in the cart (Rainbow Fuel they hold), corks used.
@@ -47,6 +47,7 @@ export function resetHunt(save) {
   setSpent(CONFIG.net.count - hunt.nets);
   hunt.cooldown = 0;
   hunt.tieTarget = -1;
+  hunt.netted = -1;
   hunt.cartCount = 0;
   const cart = Array.isArray(s.cart) ? s.cart : [];
   for (const c of cart) if (c && hunt.cartCount < hunt.capacity) pushCart(c.color | 0, !!c.big, cleanGene(c.gene));
@@ -106,6 +107,7 @@ export function stepHunt(dt, pl, actions, tools) {
   hunt.clamps += takeClampsPicked();
   const room = hunt.cartCount < hunt.capacity;
   hunt.tieTarget = room && pl.down <= 0 ? nearestTangled(pl.x, pl.z, CONFIG.tie.range) : -1;
+  hunt.netted = room && hunt.tieTarget < 0 ? nearestTangled(pl.x, pl.z, CONFIG.tie.near) : -1;
   if (pl.down > 0) return;
   // 5c.1: riding the Elder, nothing else is used; the action input clips the harness on when it can.
   // 6a.1: nor in a race.
@@ -143,6 +145,7 @@ function tie(taps) {
     markEvent('canister');
   }
   hunt.tieTarget = -1;
+  hunt.netted = -1;
 }
 
 // True when a Peppermint Leaf can be eaten now (4c.2): one held and a knockdown pip missing.
@@ -181,6 +184,7 @@ function useCork(pl) {
 function fire(pl) {
   if (hunt.cooldown > 0 || hunt.nets <= 0) return;
   const a = aimHelp(pl);
+  if (hunt.netted >= 0 && !aimed) return;
   if (!fireNet(pl.x, pl.z, -Math.sin(a), -Math.cos(a))) return;
   hunt.nets--;
   hunt.cooldown = CONFIG.net.cooldown;
@@ -188,8 +192,11 @@ function fire(pl) {
 
 // The way a net flies (owner 2026-12-10): the player's own aim, or, with a unicorn close to it, the
 // way to where she will be when the net gets there.
+// aimed: the last look found a unicorn to fire at.
+let aimed = false;
 // HOT
 function aimHelp(pl) {
+  aimed = false;
   let best = pl.facing;
   let bestOff = (CONFIG.net.aimHelpDeg * Math.PI) / 180;
   if (bestOff <= 0) return best;
@@ -205,6 +212,7 @@ function aimHelp(pl) {
     if (off >= bestOff) continue;
     bestOff = off;
     best = there;
+    aimed = true;
   }
   return best;
 }
@@ -251,6 +259,7 @@ function knockdown(pl, fromX, fromZ) {
   hunt.knocks++;
   markEvent('knock');
   hunt.tieTarget = -1;
+  hunt.netted = -1;
   const dx = pl.x - fromX;
   const dz = pl.z - fromZ;
   const d = Math.hypot(dx, dz) || 1;

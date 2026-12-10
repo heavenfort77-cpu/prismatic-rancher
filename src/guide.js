@@ -131,6 +131,8 @@ function stepRideLessons(pl) {
 // HOT
 function stepNetLines() {
   if (guide.missed && guide.emptied >= G.netSays) return;
+  // One is netted: how to tie her comes first.
+  if (hunt.tieTarget >= 0 || hunt.netted >= 0) return;
   const c = netCounts();
   const empty = hunt.nets === 0 && c.flying === 0;
   if (empty && !guide.empty && guide.emptied < G.netSays) {
@@ -211,6 +213,12 @@ function goTo(step) {
   guide.basePops = harv.pops;
   guide.waitT = 0;
   guide.showT = G.showTime;
+  // A line about nets gives way to the trip's next card.
+  guide.sayNext &= ~((1 << MISSED) | (1 << NO_NETS));
+  if (guide.say === MISSED || guide.say === NO_NETS) {
+    guide.say = -1;
+    guide.sayT = 0;
+  }
   guide.shows++;
   guide.dirty = true;
   guide.version++;
@@ -237,9 +245,9 @@ export function stepGuide(dt, pl, noticeUp) {
   if (!guide.on) return;
   const s = guide.step;
   if (s === LEAVE && Math.hypot(pl.x, pl.z) > G.leaveDist) goTo(NET);
-  else if (s === NET && (hunt.tieTarget >= 0 || hunt.cartCount > 0)) goTo(hunt.cartCount > 0 ? HOME : TIE);
+  else if (s === NET && (hunt.tieTarget >= 0 || hunt.netted >= 0 || hunt.cartCount > 0)) goTo(hunt.cartCount > 0 ? HOME : TIE);
   else if (s === TIE && hunt.cartCount > 0) goTo(HOME);
-  else if (s === TIE && hunt.tieTarget < 0) goTo(NET);
+  else if (s === TIE && hunt.tieTarget < 0 && hunt.netted < 0) goTo(NET);
   else if (s === HOME && hunt.deliveredTotal > guide.baseDelivered) goTo(SEND);
   else if (s === HOME && hunt.cartCount === 0) goTo(NET);
   else if (s === SEND && (harv.phase !== IDLE || harv.queued > 0)) goTo(POP);

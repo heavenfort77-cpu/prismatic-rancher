@@ -25,7 +25,7 @@ const pings = [];
 const el = {};
 // Debug flag ?noping: pings off, for the heap control ladder only.
 const pingsOff = new URLSearchParams(location.search).has('noping');
-const shown = { yard: null, tieColor: -1, baitColor: -2, leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
+const shown = { yard: null, tieColor: -1, tieFar: null, baitColor: -2, leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
 const knockPips = [];
 const clampPips = [];
 const corkPips = [];
@@ -37,7 +37,7 @@ export function makeHud(dom) {
     pips: dom.pips, clamps: dom.clamps, bait: dom.baitCount, smear: dom.smear, reverse: dom.revBadge, faint: dom.faint, btnClamp: dom.btnClamp, btnThrow: dom.btnThrow, btnDrop: dom.btnDrop,
     hud: dom.hud, netCount: dom.netCount, clampCount: dom.clampCount, throwCount: dom.throwCount, dropCount: dom.dropCount, corkCount: dom.corkCount,
     corks: dom.corks, btnCork: dom.btnCork, canisters: dom.canisters, btnLeaf: dom.btnLeaf, baitIcon: dom.baitIcon });
-  for (const k of ['tieMouse', 'tieTouch', 'popMouse', 'popTouch']) setText(dom[k], t(k));
+  for (const k of ['tieMouse', 'tieTouch', 'popMouse', 'popTouch', 'tieFar']) setText(dom[k], t(k));
   bindSwap(dom);
   for (let i = 0; i < CONFIG.net.count; i++) netPips.push(addChild(el.nets, 'hud__net'));
   for (let i = 0; i < CONFIG.pips.count; i++) knockPips.push(addChild(el.pips, 'hud__pip'));
@@ -184,12 +184,17 @@ function drawCartSlots() {
 
 // HOT
 function drawTie() {
-  const t = hunt.tieTarget;
+  const far = hunt.tieTarget < 0;
+  const t = far ? hunt.netted : hunt.tieTarget;
   const on = t >= 0;
   if (on !== shown.tie) {
     shown.tie = on;
     show(el.tie, on);
-    el.act.classList.toggle('is-tie', on);
+  }
+  if (far !== shown.tieFar) {
+    shown.tieFar = far;
+    el.tie.classList.toggle('is-far', far);
+    el.act.classList.toggle('is-tie', !far);
   }
   if (!on) return;
   const u = pool[t];
