@@ -465,8 +465,8 @@
  {
   "name": "pump-level-ignored",
   "file": "machine.js",
-  "from": "M.pumpFee[machine.level[PUMP] - 1]",
-  "to": "M.pumpFee[0]",
+  "from": "M.pumpPull[machine.level[PUMP] - 1]",
+  "to": "M.pumpPull[0]",
   "check": "check-machine.cjs",
   "args": [
    "testLevels"

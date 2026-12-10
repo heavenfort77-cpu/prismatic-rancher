@@ -34,9 +34,17 @@ const GENRE = {
   collector: { buy: ['gear', 'pen', 'belt', 'plot'], keep: 2, farm: true, rare: true },
   explorer: { buy: ['gear', 'belt'], deep: true, explore: true },
   racer: { buy: ['gear', 'course', 'belt', 'pen'], race: true, bet: true, tryRace: true },
+  // Buys every tier of every helper (tuning, 2026-12-11).
+  keeper: { buy: ['gear', 'goblin', 'pump', 'troll', 'belt', 'orc', 'pen', 'plot'], keep: 3, farm: true, hire: 4, tiers: true },
+  // The same, with no helpers; and one that only hunts and harvests (what the helpers are worth).
+  handkeeper: { buy: ['gear', 'belt', 'pen', 'plot'], keep: 3, farm: true, noElder: true },
+  hunter: { buy: ['gear', 'belt'], noElder: true },
+  staffed: { buy: ['gear', 'goblin', 'pump', 'troll', 'belt', 'orc', 'pen', 'plot'], keep: 3, farm: true, hire: 4, tiers: true, noElder: true },
   idler: { buy: ['gear', 'belt', 'goblin'], afk: true },
 };
 const K = {
+  // As the build being played has them (its test hook), filled in below.
+  tiers: null,
   aptitude: APT, genre: GENRE, see: 45, pens: C.pens, barn: C.barn, harv: C.harvester, shop: { x: C.shop.x, z: 6.9 }, worker: C.worker, machine: C.machine, troll: C.troll, orc: C.orc,
   // Read from the build being played, so a trial with other prices is played at those prices.
   gear: ['waders', 'earmuffs', 'suit', 'harness'].map((n) => +(fs.readFileSync(file, 'utf8').match(new RegExp(n + 'Price:([0-9]+)')) || [0, C.shop[n + 'Price']])[1]), goblin: C.worker.prices, penZ: C.pens.z + C.pens.depth / 2 + C.pens.gateOut,
@@ -55,6 +63,8 @@ async function one(browser, name) {
   const [genre, apt] = name.split(':');
   await page.evaluate(({ src, who, K }) => {
     (0, eval)(src);
+    K.tiers = JSON.parse(JSON.stringify(window.__game.tiers()));
+    K.goblin = K.tiers.worker.prices;
     K.penX = (p) => K.pens.firstX + p * K.pens.spacing;
     localStorage.clear();
     window.__game.newRun();
@@ -86,6 +96,7 @@ async function one(browser, name) {
     console.log(`BOT ${name}: ${Math.round(l.t / 60)} min played in ${l.real} s; ${Object.entries(l.marks).map(([k, s]) => k + ' ' + mmss(s)).join(', ')}`);
     console.log(`    end ${JSON.stringify(l.state)}`);
     console.log(`    time ${JSON.stringify(Object.fromEntries(Object.entries(l.time).map(([k, s]) => [k, Math.round((s / l.t) * 100) + '%'])))} counts ${JSON.stringify(l.counts)}`);
+    if (l.earn) console.log(`    MONEY earned ${l.earn.join('/')} spent ${l.spend.join('/')} in ${Math.round(l.t / 60)} min, ${l.state.harvests} harvests; every 10 min ${l.hist.map((h) => h[0].join('/')).join(' ')}`);
     for (const j of l.jams) console.log(`    JAM ${j.kind} x${j.n} at ${mmss(j.t)} (${j.x}, ${j.z}) while: ${j.goal} ${j.detail}`);
     if (l.stalls.length) console.log(`    STALLS ${l.stalls.slice(0, 8).map((s) => `${Math.round(s.secs / 60)} min from ${mmss(s.from)} (${s.goal})`).join('; ')}`);
     if (l.error || l.violations.length || l.pageErrors.length) console.log(`    ERRORS ${l.errors || 0} ${l.error || ''} ${l.violations.join(' | ')} ${l.pageErrors.join(' | ')}`);

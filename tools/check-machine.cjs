@@ -123,8 +123,15 @@ async function testLevels() {
   check('the levels saved', (await savedNow()).machine.level.join() === '3,2');
   const cfg = await ev(() => window.__game.tiers().machine);
   const down = (a) => a.every((v, i) => i === 0 || v <= a[i - 1]);
-  check('every level keeps less Fuel or works faster', down(cfg.pumpFee) && down(cfg.stirEvery) && down(cfg.stirFee) && cfg.pumpFee[2] < cfg.pumpFee[0] && cfg.stirEvery[2] < cfg.stirEvery[1], JSON.stringify(cfg));
-  for (const [level, want] of [[2, 10], [3, 12]]) {
+  const up = (a) => a.every((v, i) => i === 0 || v > a[i - 1]);
+  check('every level fills the tanks faster, stirs faster, and makes more of a sweet', up(cfg.pumpPull) && down(cfg.pumpFee) && up(cfg.stirEvery.map((v) => -v)) && up(cfg.stirYield) && down(cfg.stirFee), JSON.stringify(cfg));
+  for (const [level, want, secs] of [[2, 10, 118 / 1.5], [3, 10, 59]]) {
+    await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [0], clock: [0] }, machine: { owned: [1, 0], level: [level, 0], on: [1, 0] } }));
+    await fast(4);
+    await waitGame(secs - 3);
+    const before = (await kept()).store[0];
+    await waitGame(6);
+    check('pump level ' + level + ': a drip in ' + secs.toFixed(0) + ' s, not 120', before === 0 && (await kept()).store[0] === 1, JSON.stringify([before, (await kept()).store[0]]));
     await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [9], clock: [118] }, machine: { owned: [1, 0], level: [level, 0], on: [1, 0] } }));
     await waitGame(3);
     check('a full tank at pump level ' + level + ': ' + want + ' Fuel', (await ranch()).res[0] === want && (await machine()).pumps === 1, (await ranch()).res[0]);
@@ -133,7 +140,7 @@ async function testLevels() {
   await waitGame(11);
   const early = (await machine()).stirs;
   await waitGame(2);
-  check('stirrer level 3: a batch in 12 s for no Fuel', early === 0 && (await machine()).stirs === 1 && (await ranch()).res[0] === 5, JSON.stringify([early, (await machine()).stirs]));
+  check('stirrer level 3: 4 portions in 12 s for no Fuel', early === 0 && (await machine()).stirs === 1 && (await ranch()).res[0] === 5 && (await kettle()).bait === 4, JSON.stringify([early, (await machine()).stirs]));
   await start(FAR, { machine: { owned: [0, 1], level: [3, 7], on: [0, 1] } });
   check('bad levels in a save: none for a part not owned, the rest clamped', (await machine()).level.join() === '0,3');
 }

@@ -160,14 +160,18 @@ window.__jamBrain = function (who, K) {
     for (const m of g.mudPools()) if (Math.hypot(m.x - S.x, m.z - S.z) < m.r) out.push('mud');
     for (const q of g.postSpots()) if (Math.hypot(q.x - S.x, q.z - S.z) < 2) out.push('post');
     if (SH.course && Math.hypot(S.x + 40, S.z - 39.4) < 5) out.push('race office');
-    return out.slice(0, 4).join(', ') || 'nothing seen near';
+    const E = g.elder();
+    if (E.on && Math.hypot(E.x - S.x, E.z - S.z) < 8) out.push('the Elder ' + Math.hypot(E.x - S.x, E.z - S.z).toFixed(1) + ' phase ' + E.phase);
+    for (const q of E.craters || []) { const d = Math.hypot(q.x - S.x, q.z - S.z); if (d < q.r + 3) out.push('crater ' + d.toFixed(1) + ' of ' + q.r + ' at ' + Math.round((Math.atan2(q.z - S.z, q.x - S.x) * 180) / Math.PI)); }
+    return out.slice(0, 9).join(', ') || 'nothing seen near';
   }
   // Pushing and not moving: side-step; not free after 8 s is a jam.
   function watchMove() {
     if (S.t - last.t < 1) return;
     const moved = Math.hypot(S.x - last.x, S.z - last.z);
     const stuck = want && moved < 0.5 && H.down <= 0 && !racing && H.tieTarget < 0;
-    if (stuck && stuckFor >= 2) planT = S.t + 8;
+    // A plan knows the walls, not the Elder on its lead: past ten seconds, side-step.
+    if (stuck && stuckFor >= 2 && stuckFor < 10) planT = S.t + 8;
     if (stuck && S.t > planT) {
       dodgeT = S.t + Math.min(2.4, 0.5 + 0.3 * dodgeN);
       dodgeSide = -dodgeSide;
@@ -353,9 +357,9 @@ window.__jamBrain = function (who, K) {
       plot: C.owned < 8 ? { k: 4, at: K.shop, kind: 1, price: 120 + 40 * (C.owned - 4), n: 'plot' } : null,
       course: SH.waders && !SH.course ? { k: 5, at: K.shop, kind: 1, price: 400, n: 'racecourse' } : null,
       goblin: W.tier < (P.hire || 1) ? { k: 1, at: { x: K.worker.x, z: 7.2 }, kind: 1, price: K.goblin[W.tier], n: 'goblin ' + (W.tier + 1) } : null,
-      pump: SH.waders && !M.owned[0] ? { k: 1, at: { x: K.machine.x, z: 7.2 }, kind: 0, price: 120, n: 'pump' } : null,
-      troll: SH.waders && !T.hired ? { k: 1, at: { x: K.troll.x, z: 7.4 }, kind: 1, price: 300, n: 'troll' } : null,
-      orc: SH.waders && !O.hired ? { k: 1, at: { x: K.orc.x, z: 7.4 }, kind: 2, price: 200, n: 'orc' } : null,
+      pump: SH.waders && M.level[0] < (P.tiers ? 3 : 1) ? { k: M.owned[0] ? 3 : 1, at: { x: K.machine.x, z: 7.2 }, kind: 0, price: K.tiers.machine.prices[0][M.level[0]], n: 'pump ' + (M.level[0] + 1) } : null,
+      troll: SH.waders && T.tier < (P.tiers ? 4 : 1) ? { k: 1, at: { x: K.troll.x, z: 7.4 }, kind: 1, price: K.tiers.troll.prices[T.tier], n: 'troll ' + (T.tier + 1) } : null,
+      orc: SH.waders && O.tier < (P.tiers ? 4 : 1) && (!P.tiers || SH.harness) ? { k: 1, at: { x: K.orc.x, z: 7.4 }, kind: 2, price: K.tiers.orc.prices[O.tier], n: 'orc ' + (O.tier + 1) } : null,
     };
     const saved = {};
     for (const n of P.buy) {
@@ -587,6 +591,8 @@ window.__jamBrain = function (who, K) {
     mark('first pay', R.res[0] + R.res[1] + R.res[2] > 0);
     mark('waders', sh.waders); mark('earmuffs', sh.earmuffs); mark('suit', sh.suit); mark('harness', sh.harness);
     mark('racecourse', sh.course); mark('first race', g.race().races > 0); mark('first bet', M.bets > 0);
+    // Money in and out, and when each helper's tier was bought (tuning, 2026-12-11).
+    for (let k = 1; k <= 4; k++) { mark('goblin T' + k, g.worker().tier >= k); mark('troll T' + k, g.troll().tier >= k); mark('orc T' + k, g.orc().tier >= k); mark('pump L' + k, g.machine().level[0] >= k); }
     mark('6 pens', R.pens >= 6); mark('goblin hired', g.worker().tier > 0); mark('first foal', g.breed().births > 0);
     mark('first bounty', g.bounty().filled > 0); mark('rode the Elder', E.rodeo.clips > 0); mark('tamed the Elder', E.rodeo.tames > 0);
     mark('Elder at the spot', E.rodeo.delivered > 0); mark('ending', g.harv().elderPops > 0); mark('book half', B.count >= 10); mark('book full', B.count >= 20);
@@ -629,6 +635,9 @@ window.__jamBrain = function (who, K) {
     if (sc !== 'play') { if (sc === 'pause' || sc === 'title') count('left play: ' + sc); return; }
     S = g.state(); H = g.hunt(); R = g.ranch(); SH = g.shop();
     log.t = S.t;
+    if (!log.earn) { log.earn = [0, 0, 0]; log.spend = [0, 0, 0]; log.was = R.res.slice(); log.hist = []; }
+    for (let k = 0; k < 3; k++) { const d = R.res[k] - log.was[k]; if (d > 0) log.earn[k] += d; else log.spend[k] -= d; log.was[k] = R.res[k]; }
+    if (S.t > log.hist.length * 600 + 600) log.hist.push([R.res.slice(), log.earn.slice(), R.harvests, g.troll().fetched, g.worker().chores || 0]);
     if (P.afk) {
       // Plays three minutes, puts the phone down for five with the game still open.
       const c = S.t % 480;
