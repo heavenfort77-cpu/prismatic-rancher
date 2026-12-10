@@ -1,10 +1,10 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-10 (batches 6a.1 and 6a.2 built and live: the racecourse's ride race, bucks and the fart boost, GDD 14 items 301 to 331; next: 6b, race meets and betting; the play report's fixes first if it arrives). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step. Batch details up to 5e.2: `docs/tracking/archive/HANDOFF-2026-12-10.md` (do not read unless a batch needs one).
+Updated 2026-12-10 (6a.2 live; 6b race meets and betting built on main, not published: its Mac fps job fails the worst-frame limit; art pass started: samples of the troll, orc, Elder, racecourse, riders, 28 crops and the grim player and goblins sent, waiting for approval). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step. Batch details up to 5e.2: `docs/tracking/archive/HANDOFF-2026-12-10.md` (do not read unless a batch needs one).
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
-2. Repo: `heavenfort77-cpu/prismatic-rancher`, branch main (private). Attach it with push access at once on the owner's "go", without asking (standing permission 2026-12-07, restated angrily 2026-12-09 08:22, 10:01 and 16:17). The session's permission check reads only the owner's current message: a "go" alone was refused (10:00), and so was "allow access" alone (16:14). What went through (2026-12-09 16:17, and 2026-12-10 04:30 as `"go" and include: ...`): the owner's message saying exactly `attach heavenfort77-cpu/prismatic-rancher with push access`. On a refusal, ask once, in one line, for that exact sentence (do not retry or work around it). The owner does not want to grant it every session; this session cannot change that check. Clone with depth 1, then `npm ci`, then `npm run build` (writes `dist/index.html`, one file).
+2. Repo: `heavenfort77-cpu/prismatic-rancher`, branch main (public since 2026-12-10: nothing private or any backup goes in it). Attach it with push access at once on the owner's "go", without asking (standing permission 2026-12-07, restated angrily 2026-12-09 08:22, 10:01 and 16:17). The session's permission check reads only the owner's current message: a "go" alone was refused (10:00), and so was "allow access" alone (16:14). What went through (2026-12-09 16:17, and 2026-12-10 04:30 as `"go" and include: ...`): the owner's message saying exactly `attach heavenfort77-cpu/prismatic-rancher with push access`. On a refusal, ask once, in one line, for that exact sentence (do not retry or work around it). The owner does not want to grant it every session; this session cannot change that check. Clone with depth 1, then `npm ci`, then `npm run build` (writes `dist/index.html`, one file).
 3. Gates (Chrome at `/usr/bin/google-chrome`, run one at a time on the small machine; each prints a RESULT line):
    - `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`
    - `node tools/check-runtime.cjs dist/index.html out/runtime` (4 screen sizes)
@@ -21,13 +21,19 @@ Updated 2026-12-10 (batches 6a.1 and 6a.2 built and live: the racecourse's ride 
 5. Commits: identity `heavenfort77-cpu <344901505+heavenfort77-cpu@users.noreply.github.com>`, game and checks in separate commits, scan the diff for secrets before every push. Git tags do not push through the session proxy.
 6. Copy HANDOFF.md and docs/GDD.md to the claude.ai Project folder `prismatic-poacher/` after each batch.
 
+## Checks rule (owner 2026-12-10)
+During a batch, run only the affected and the failed checks (fast mode: `node -r ./tools/fast.cjs tools/check-x.cjs dist/index.html`). One full run at the end, on GitHub: `git push -f origin HEAD:refs/heads/ci/run` (6 Linux jobs and a Mac fps job; parts in `tools/ci-parts.txt`, results as job annotations). Read every annotation; a green Mac tick alone is not a pass.
+
+## Art rule (owner 2026-12-10)
+GDD 14 items 345 and 346. Unicorns bright, everyone who works there grim; `art/style.py` checks it. New sources: `art/elder`, `art/crops`, `art/racecourse`, `art/grim`, `art/chibi-folk/chibi_workers.py`; `python3 -I art/sheet.py` builds the approval sheets. After approval: 8-direction atlases (`--8dir`), then into the game.
+
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07); the racecourse is GDD 13 and 14 items 301 to 331.
 - Code: 6a.1 and 6a.2 on main (6a.1 game b9c71e7, checks 50892a0; 6a.2 game 25d2f09, checks 7df40f0; docs in the commit after; backup point df10513 before them). Older commits and backup points: the archive above.
 - Playable build: claude.ai artifact "Prismatic Rancher: Guts & Glitter" (slug d808128b-4444-4ecb-b35a-e4aa8cab8670), version 1796859147-c376 = 6a.2, bundle md5 0efb70101bfd64ed1ad7928105258073.
 - Built so far: 1 foundation, 2a hunt, 2b tools and gas, 3a pens and harvester, 3b feeding, counter, bounties, 3c breeding, 4a to 4g tap and trim, Toot Tap, crops, kettle, four workers, away progress, 5a to 5e caverns, volcano, Elder, ending, trait book, guided first trip, 6a racecourse ride race.
 - Art: every sample approved 2026-12-07 (zip sent in chat, rebuildable from `art/`); the game still runs on boxes until the owner says the loop works (rule 1).
-- The phone `?perf=1` meter is not asked for again (owner 2026-12-08). Real fps waits for the art pass (owner). Gates stay on the session machine, not CI (owner).
+- The phone `?perf=1` meter is not asked for again (owner 2026-12-08). Real fps waits for the art pass (owner). Full runs go to GitHub (owner 2026-12-10).
 - Panel mode (owner 2026-12-09 20:47): the studio panel settles open questions and records them in GDD 14; batches go on without waiting.
 
 ## Batches 6a.1 and 6a.2 (the racecourse's ride race), 2026-12-10
