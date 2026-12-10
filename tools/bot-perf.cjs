@@ -290,6 +290,16 @@ function printDiff(a, b) {
   console.log(line('hub', hub, ''));
   await gateCounts(page, 'hub', hub, P);
 
+  // --slot=yard|empty: what runs in the first yard visits' place, four turns of one kind, then stop.
+  const slot = (process.argv.find((x) => x.startsWith('--slot=')) || '=').split('=')[1];
+  if (slot) {
+    for (let v = 1; v <= 4; v++) {
+      if (slot === 'empty') await emptyTurn(page);
+      else { await startAt(page, 8, 6); await runPhase(page, 'yard'); console.log(line('yard' + v, await snapshot(page), '')); await visitLongs(page, 'yard' + v); }
+    }
+    console.log(`RESULT slot ${slot} DONE`);
+    process.exit(0);
+  }
   const yards = [];
   for (let v = 0; v < 3; v++) {
     await startAt(page, 8, 6);
