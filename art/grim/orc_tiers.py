@@ -28,7 +28,7 @@ def orc(i):
     R["skin"], R["vest"] = list(SKIN[i]), list(VEST[i])
     # the shoes' white soles and stripes give way to one dull tone; bone and iron take their place
     P = [p[:-1] + ("shoe",) if p[-1] == "sole" else p for p in pu.PARTS]
-    R.pop("sole"); R["shoe"] = ["#5A4A3A", "#443629", "#30261C", "#181210"]
+    R.pop("sole"); R["shoe"] = ["#6A5642", "#544331", "#3A2E22", "#1C1610"]
     R["horn"] = ["#E6DCC4", "#BFB296", "#8C8066", "#453C30"]
     if i >= 2: R["rope"] = list(IRON)
     up = 0.6 * i
@@ -73,8 +73,9 @@ def orc(i):
                 P.append(C((a[0], a[1], z * 1.12), (b[0], b[1], z * 1.12), 1.35, 1.35 if k < len(full) - 2 else 0.6, "horn" if k // 2 % 2 else "band"))
         P += [E((0.4, 16.4, 0), (5.6, 1.2, 6.6), "rope")]
         for z in (-4.2, 0.0, 4.2): P.append(C((5.4, 15.8, z), (6.6, 10.6, z * 1.15), 1.2, 0.4, "horn"))
-        # a torn cape
-        P += [C((-2.5, 31.0, 0), (-6.5, 12.0, 0), 4.6, 6.4, "shorts")]
+        # the sack on his back, tied at the neck, its corners poking out
+        P += [E((-6.6, 19.6, 0), (5.2, 7.6, 6.4), "shoe"), C((-5.4, 25.5, 0), (-3.6, 30.0, 0), 4.0, 1.8, "shoe"), E((-3.4, 30.4, 0), (2.2, 1.1, 2.4), "rope"), E((-3.0, 32.2, 0), (2.0, 1.6, 2.6), "shoe"),
+              C((-9.0, 21.0, 2.6), (-13.4, 24.4, 3.4), 1.6, 0.5, "horn"), E((-9.6, 15.6, -2.8), (2.2, 2.2, 2.2), "shoe")]
     for k in R: R[k] = list(R[k][:3]) + [R["vest"][3]]
     R["hair"][0] = R["hair"][1]; R["shoe"][0] = R["shoe"][1]
     pu.PARTS, pu.MATS, pu.MODEL_SCALE = P, list(R), SCALE[i]

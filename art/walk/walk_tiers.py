@@ -22,6 +22,22 @@ def kind(p):
     return KIND(p)
 wc.kind = kind
 
+ORC = wc.orc_pose
+def orc_pose(parts, f, swing, dip):
+    """The orc's walk, with what it holds (hooks, the snare) and its cuffs swung with the hand, and no separate soles."""
+    def held(p):
+        z = abs(p[1][2]); y = p[1][1]
+        return (z >= 12 and y < 31 and p[-1] in ("horn", "band", "rope")) or (p[-1] == "rope" and 9 < z < 11.6 and 15 < y < 19)
+    out = ORC([p for p in parts if not held(p)], f, swing, dip)
+    out = [p[:-1] + ("shoe",) if p[-1] == "sole" else p for p in out]
+    for p in parts:
+        if not held(p): continue
+        s = 0 if p[1][2] > 0 else 1
+        dx = (-swing if f[s][0] > 0 else swing) if abs(f[s][0]) > 1.5 else 0
+        out.append(wc.moved(p, (dx, 0), (dx, 0)))
+    return out
+wc.orc_pose = orc_pose
+
 def make(name):
     who, tier = name[:-1], int(name[-1]) - 1
     tiers = mod("tiers", f"../grim/{who}_tiers.py")

@@ -592,11 +592,14 @@ export const CONFIG = Object.freeze({
     size: Object.freeze([1.8, 1.4, 1.2]),
     // Prices in Rainbow Fuel, per part (tap pump, kettle stirrer) and level; untuned. Three levels each (owner 2026-12-11).
     prices: Object.freeze([Object.freeze([120, 150, 250]), Object.freeze([150, 180, 300])]),
-    // Per level: Fuel the tap pump keeps to run, per full tank it empties (below nothing: it wrings out that much more).
-    pumpFee: Object.freeze([1, 0, -2]),
+    // Per level: Fuel the tap pump keeps to run, per full tank it empties; and how many times as fast tap pens fill while it is on.
+    pumpFee: Object.freeze([1, 0, 0]),
+    pumpPull: Object.freeze([1, 1.5, 2]),
     // Per level: play seconds between the stirrer's batches, and the Fuel each batch costs.
     stirEvery: Object.freeze([30, 20, 12]),
     stirFee: Object.freeze([1, 1, 0]),
+    // Per level: portions a batch makes from one sweet.
+    stirYield: Object.freeze([2, 3, 4]),
     // Seconds the Company notice card stays up after a purchase.
     noticeTime: 4,
   }),

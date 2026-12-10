@@ -144,9 +144,9 @@ function mix() {
 
 // 4g.1: the machine's kettle stirrer mixes one average batch of the chosen recipe, only into an
 // empty bag or a bag of the same recipe (it never tips the player's bait). False when it cannot.
-export function stirMix() {
+export function stirMix(portions) {
   if (!canMix() || (hunt.bait > 0 && !sameRecipe())) return false;
-  applyMix(1);
+  applyMix(1, portions);
   kettle.stirs++;
   kettle.version++;
   return true;
@@ -154,13 +154,13 @@ export function stirMix() {
 
 // One mix of the chosen recipe at grade (2 strong, 1 average): the sweet and spice used, the
 // portions added (the weaker grade on the same recipe, else the bag tipped first).
-function applyMix(grade) {
+function applyMix(grade, portions = K.mixYield) {
   const same = sameRecipe() && hunt.bait > 0;
   if (!same && hunt.bait > 0) kettle.swaps++;
   hunt.baitGrade = same ? Math.min(hunt.baitGrade, grade) : grade;
   hunt.baitColor = sweetColor(kettle.sweet);
   hunt.baitTrait = spiceTrait(kettle.spice);
-  hunt.bait = Math.min(B.stack, (same ? hunt.bait : 0) + K.mixYield);
+  hunt.bait = Math.min(B.stack, (same ? hunt.bait : 0) + portions);
   crops.store[kettle.sweet]--;
   if (kettle.spice >= 0) crops.store[kettle.spice]--;
   crops.version++;

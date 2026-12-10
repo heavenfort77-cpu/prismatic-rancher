@@ -16,7 +16,7 @@ const FRAMES = Object.freeze({ ...STANDING, ...WALK_FRAMES, ...TIER_FRAMES });
 const SHEETS = [ATLAS_PNG, ATLAS2_PNG, ...WALK_SHEETS, ...TIER_SHEETS];
 const TRAITS = 7;
 // The sprites with drawn steps, in the order the shader numbers them.
-const WALKS = ['unicorn', 'big', 'rancher', 'goblin1', 'goblin2', 'goblin3', 'goblin4', 'troll', 'orc', 'troll2', 'troll3', 'troll4'];
+const WALKS = ['unicorn', 'big', 'rancher', 'goblin1', 'goblin2', 'goblin3', 'goblin4', 'troll', 'orc', 'troll2', 'troll3', 'troll4', 'orc2', 'orc3', 'orc4'];
 // Card kinds: 0 the unicorn's felt takes the instance colour, 1 the whole sprite is tinted by it,
 // 2 the instance colour's red is the row of eight directions, 3 the grown horn, 4 drawn as it is,
 // 5 the instance colour's red is the cell, 6 a candy-rope ring on the ground, 7 the felt rule lying
@@ -40,6 +40,7 @@ const uniforms = {
   map3: { value: null },
   map4: { value: null },
   map5: { value: null },
+  map6: { value: null },
   // Half the drawing buffer, in pixels: corners land on whole pixels.
   halfView: { value: new THREE.Vector2(1, 1) },
 };
@@ -59,6 +60,7 @@ export function loadSprites() {
   uniforms.map3.value = tex[2];
   uniforms.map4.value = tex[3];
   uniforms.map5.value = tex[4];
+  uniforms.map6.value = tex[5];
 }
 
 function loadSheet(png) {
@@ -130,7 +132,7 @@ export function spriteGeometry(name, kind, { big = '', unit = 1, shadow = [0.6, 
   return g;
 }
 
-const ORC_LOOKS = ['orc', 'orc', 'orc', 'orc'];
+const ORC_LOOKS = ['orc', 'orc2', 'orc3', 'orc4'];
 
 // Every sprite card, built once at load.
 export function makeSpriteGeometries() {
@@ -143,7 +145,7 @@ export function makeSpriteGeometries() {
     elder: spriteGeometry('elder', TINT, { unit: CONFIG.elder.scale, shadow: [2.6, 0.6] }),
     rider: spriteGeometry('rider', ROWS, { shadow: [0, 0], lift: 0.005 }),
     goblin,
-    // Four tiers each (owner 2026-12-11). The orc's later looks wait for the owner's yes: its first until then.
+    // Four tiers each (owner 2026-12-11).
     troll: ['troll', 'troll2', 'troll3', 'troll4'].map((n) => spriteGeometry(n, PLAIN, { walk: true, shadow: [1.0, 0.28] })),
     orc: ORC_LOOKS.map((n) => spriteGeometry(n, PLAIN, { walk: true, shadow: [0.5, 0.18] })),
     lollipop: spriteGeometry('lollipop', FELT, { shadow: [0.55, 0.18] }),
@@ -368,6 +370,7 @@ uniform sampler2D map2;
 uniform sampler2D map3;
 uniform sampler2D map4;
 uniform sampler2D map5;
+uniform sampler2D map6;
 varying vec2 vAt;
 varying float vShade;
 varying float vKind;
@@ -398,7 +401,7 @@ void main() {
     gl_FragColor = vec4(${new THREE.Color(S.shadowColor).convertLinearToSRGB().toArray().map(num).join(', ')}, ${num(S.shadowStrength)});
     return;
   }
-  vec4 t = vAt.x < 1.0 ? texture2D(map, vAt) : vAt.x < 2.0 ? texture2D(map2, vAt - vec2(1.0, 0.0)) : vAt.x < 3.0 ? texture2D(map3, vAt - vec2(2.0, 0.0)) : vAt.x < 4.0 ? texture2D(map4, vAt - vec2(3.0, 0.0)) : texture2D(map5, vAt - vec2(4.0, 0.0));
+  vec4 t = vAt.x < 1.0 ? texture2D(map, vAt) : vAt.x < 2.0 ? texture2D(map2, vAt - vec2(1.0, 0.0)) : vAt.x < 3.0 ? texture2D(map3, vAt - vec2(2.0, 0.0)) : vAt.x < 4.0 ? texture2D(map4, vAt - vec2(3.0, 0.0)) : vAt.x < 5.0 ? texture2D(map5, vAt - vec2(4.0, 0.0)) : texture2D(map6, vAt - vec2(5.0, 0.0));
   if (t.a < 0.5) discard;
   if ((vKind < 0.5 || vKind > 6.5) && t.r > 0.99 && t.g < 0.01) t.rgb = t.b < 0.16 ? vHi : t.b < 0.47 ? vBase : t.b < 0.78 ? vLow : vBase * 0.45;
   else if (vKind > 0.5 && vKind < 1.5) t.rgb *= vBase;

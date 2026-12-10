@@ -140,6 +140,9 @@ export function sustainSave() {
   return { clock: Array.from(sustain.clock, (v) => Math.round(v * 10) / 10), store: Array.from(sustain.store), horn: Array.from(sustain.horn) };
 }
 
+// How many times as fast tap pens fill: the tap pump's level (machine.js); 1 while the game is closed.
+export const pull = { tap: 1 };
+
 // The most a pen's store holds in mode m (only a tap pen has a store).
 // HOT
 export function capOf(m) {
@@ -224,7 +227,7 @@ export function stepSustain(dt) {
       }
       if (!on || !grows(i, m)) continue;
       // A Rock-Candy Carrot charge (4c.2) grows this horn faster.
-      sustain.clock[i] = Math.min(timeOf(m), sustain.clock[i] + (m === TRIM && treats.carrot[p] > 0 ? dt * CONFIG.treats.carrotSpeed : dt));
+      sustain.clock[i] = Math.min(timeOf(m), sustain.clock[i] + (m === TAP ? dt * pull.tap : treats.carrot[p] > 0 ? dt * CONFIG.treats.carrotSpeed : dt));
       if (sustain.clock[i] < timeOf(m)) continue;
       sustain.clock[i] = 0;
       if (m === TAP) {

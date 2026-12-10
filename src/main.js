@@ -1025,7 +1025,7 @@ function bookHooks() {
     skipGuide: () => { skipGuide(); drawGuideHud(); },
     lessons: lessonLines,
     // Per tier and level, what the hired hands and the machine do (check-troll, check-orc, check-machine).
-    tiers: () => ({ troll: CONFIG.troll, orc: CONFIG.orc, machine: CONFIG.machine }),
+    tiers: () => ({ worker: CONFIG.worker, troll: CONFIG.troll, orc: CONFIG.orc, machine: CONFIG.machine }),
     breakGuide: breakGuideForTest,
     race: raceInfo,
     breakRace: breakRaceForTest,

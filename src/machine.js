@@ -8,7 +8,7 @@
 import { CONFIG } from './config.js';
 import { ranch, spendResource, FUEL } from './ranch.js';
 import { shop } from './shop.js';
-import { pumpFullTanks } from './sustain.js';
+import { pumpFullTanks, pull } from './sustain.js';
 import { stirMix } from './kettle.js';
 import { markEvent } from './perf.js';
 
@@ -30,7 +30,7 @@ export const machine = {
 export function makeMachine(scene, mats) {
   if (!M.enabled) return;
   if (M.prices.length !== PARTS || M.prices.some((p) => p.length !== LEVELS)) throw new Error('machine needs one price per part and level');
-  for (const list of [M.pumpFee, M.stirEvery, M.stirFee]) if (list.length !== LEVELS) throw new Error('machine levels need one value each');
+  for (const list of [M.pumpFee, M.pumpPull, M.stirEvery, M.stirFee, M.stirYield]) if (list.length !== LEVELS) throw new Error('machine levels need one value each');
 }
 
 // Fresh (nothing bought), or the saved parts; a part not bought is never on.
@@ -52,6 +52,7 @@ export function resetMachine(save) {
   machine.fuelUsed = machine.stirs = machine.pumps = 0;
   machine.dirty = false;
   machine.version++;
+  pull.tap = 1;
 }
 
 export function machineSave() {
@@ -114,6 +115,7 @@ export function stepMachine(dt, kettleOpen) {
       machine.version++;
     }
   }
+  pull.tap = machine.on[PUMP] ? M.pumpPull[machine.level[PUMP] - 1] : 1;
   if (machine.on[PUMP]) {
     const fee = M.pumpFee[machine.level[PUMP] - 1];
     const tanks = pumpFullTanks(fee);
@@ -129,7 +131,7 @@ export function stepMachine(dt, kettleOpen) {
   const fee = M.stirFee[machine.level[STIRRER] - 1];
   machine.stirT = Math.min(every, machine.stirT + dt);
   if (machine.stirT < every || ranch.res[FUEL] < fee) return;
-  if (!stirMix()) return;
+  if (!stirMix(M.stirYield[machine.level[STIRRER] - 1])) return;
   machine.stirT = 0;
   if (fee > 0) spendResource(FUEL, fee);
   machine.fuelUsed += fee;
