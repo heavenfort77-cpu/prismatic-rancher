@@ -44,6 +44,9 @@ export function makeYard(scene, mats, geos) {
     fences.setColorAt(i, white);
   }
   fences.matrixAutoUpdate = false;
+  // Set by hand: worked out with no pen owned yet it would be empty, and the fences gone whenever
+  // the barn's centre is off the screen.
+  fences.boundingSphere = new THREE.Sphere(new THREE.Vector3(penX((P.max - 1) / 2), 0, P.z), (P.max / 2) * P.spacing + P.depth);
   fences.count = 0;
   scene.add(fences);
 }

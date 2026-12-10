@@ -1031,9 +1031,31 @@ function bookHooks() {
   };
 }
 
+// Instanced meshes the camera could wrongly skip: one whose culling sphere misses something it draws.
+function badCulling() {
+  const bad = [];
+  const m = new THREE.Matrix4();
+  const at = new THREE.Vector3();
+  world3.traverse((o) => {
+    if (!o.isInstancedMesh || !o.visible || o.count === 0 || !o.boundingSphere) return;
+    const s = o.boundingSphere;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, m);
+      const e = m.elements;
+      if (e[0] === 0 && e[2] === 0 && e[8] === 0 && e[10] === 0) continue;
+      at.setFromMatrixPosition(m);
+      if (at.x * at.x + at.z * at.z < 1e8 && !s.containsPoint(at)) {
+        bad.push({ x: at.x, z: at.z, count: o.count, r: s.radius, of: i });
+        return;
+      }
+    }
+  });
+  return bad;
+}
+
 // The music (M1), the walk and the trait marks (W1, W2).
 function soundHooks() {
-  return { music: musicInfo, seekMusic: seekForTest, cards: cardsForTest, playerStep: () => player.mesh.matrixWorld.elements[3] };
+  return { badCulling, music: musicInfo, seekMusic: seekForTest, cards: cardsForTest, playerStep: () => player.mesh.matrixWorld.elements[3] };
 }
 
 // Batch 3a test hooks: read-only snapshots, plus send (as the pen panel does) and a planted fault.

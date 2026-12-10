@@ -160,7 +160,7 @@ export function makeCrops(scene, mats, geos) {
     mounds.setColorAt(i, cropColors[SPROUT]);
   }
   // Patches spread over both rings: a sphere over them all (rule 35: culling stays on).
-  mounds.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), C.bogTo + 10);
+  mounds.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CONFIG.world.volcanoRadius + 20);
   scene.add(mounds);
 }
 
