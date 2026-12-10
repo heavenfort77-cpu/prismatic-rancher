@@ -82,6 +82,8 @@ async function testRing() {
 
 async function testHeat() {
   await start(HOT, gear(false));
+  // The Elder on the far side: now and then its blast knocked the player down first.
+  await ev(() => window.__game.placeElder(-560, 0));
   const a = await ev(() => ({ h: window.__game.heat().value, t: window.__game.state().t }));
   await waitGame(4);
   const b = await ev(() => ({ h: window.__game.heat().value, t: window.__game.state().t }));

@@ -4,7 +4,8 @@
 //   barn   the game at the barn, one page the whole time
 //   new    the same, the browser opened anew for each window
 //   empty  a page with 30 plain draws a frame, one page the whole time
-// then 4 windows of each of barn and empty at the screen's own rate, as a player has it.
+//   noperf, noquery, nomap, nodraw   the barn with the meter, its graphics timer, the minimap or every draw off
+// With --vsync, then 4 windows of each of barn and empty at the screen's own rate, as a player has it.
 // Prints a line a window, long frames split by part. A measurement, not a gate.
 // Usage: node tools/perf-ladder.cjs dist/index.html barn|new|empty
 const path = require('path');
@@ -50,7 +51,11 @@ async function open(browser, kind) {
     });
     return p;
   }
-  await p.goto('file://' + file + '?test&perf=1&tier=medium');
+  // One thing off at a time, to name what slows with age.
+  if (kind === 'noquery') await p.addInitScript(() => { const C = WebGL2RenderingContext.prototype; C.beginQuery = C.endQuery = () => {}; });
+  if (kind === 'nomap') await p.addInitScript(() => { const C = CanvasRenderingContext2D.prototype; for (const k of ['fill', 'stroke', 'fillRect', 'clearRect', 'drawImage', 'arc', 'fillText', 'beginPath', 'rect']) C[k] = () => {}; });
+  if (kind === 'nodraw') await p.addInitScript(() => { const C = WebGL2RenderingContext.prototype; C.drawElements = C.drawElementsInstanced = C.drawArrays = C.drawArraysInstanced = () => {}; });
+  await p.goto('file://' + file + '?test&tier=medium' + (kind === 'noperf' ? '' : '&perf=1'));
   await p.waitForFunction(() => window.__game && window.__game.scene() === 'title', null, { timeout: 60000 });
   await p.evaluate(() => { localStorage.clear(); window.__game.newRun(); window.__game.skipGuide(); });
   return p;
@@ -70,12 +75,14 @@ async function window_(p, name) {
     await window_(p, `${mode} ${k}`);
   }
   await b.close();
-  b = await start(true);
-  for (const kind of ['barn', 'empty']) {
-    p = await open(b, kind);
-    for (let k = 1; k <= 4; k++) await window_(p, `vsync ${kind} ${k}`);
-    await p.close();
+  if (process.argv.includes('--vsync')) {
+    b = await start(true);
+    for (const kind of ['barn', 'empty']) {
+      p = await open(b, kind);
+      for (let k = 1; k <= 4; k++) await window_(p, `vsync ${kind} ${k}`);
+      await p.close();
+    }
+    await b.close();
   }
-  await b.close();
   console.log('RESULT ladder DONE');
 })().catch((e) => { console.error('runner error: ' + e.message); process.exit(2); });

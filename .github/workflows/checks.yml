@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [barn, new, empty]
+        mode: [barn, noperf, noquery, nomap, nodraw]
         copy: [1]
     steps:
       - uses: actions/checkout@v4

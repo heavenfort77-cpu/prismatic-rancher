@@ -237,6 +237,8 @@ async function testHarvestPath() {
 }
 
 async function cleanDebris() {
+  // Round the harvester first: a piece straight behind it left the walk pressed against its side.
+  await walkTo(21, 8);
   for (let k = 0; k < 60; k++) {
     if ((await ev(() => window.__game.harv().debris)) === 0) break;
     const spots = await ev(() => window.__game.debris());
