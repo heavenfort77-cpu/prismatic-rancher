@@ -1729,7 +1729,7 @@ export const CONFIG = Object.freeze({
 
   text: Object.freeze({
     // Title screen heading.
-    title: 'Prismatic Rancher',
+    title: 'Rainbow Rancher',
     // Title screen subtitle.
     subtitle: 'Guts & Glitter',
     // Continue (or start) button.
@@ -2028,7 +2028,7 @@ export const CONFIG = Object.freeze({
     // Close button on the credits panel.
     close: 'Close',
     // Credits lines (standing rule 1); the CREDITS.md file holds the same entries.
-    creditsBody: 'Game and music: heavenfort77. Built with three.js r170 (MIT licence, Copyright 2010-2024 three.js authors, threejs.org).',
+    creditsBody: 'Game: heavenfort77. Music: made with Google Gemini (AI). Built with three.js r170 (MIT licence, Copyright 2010-2024 three.js authors, threejs.org).',
   }),
 });
 
