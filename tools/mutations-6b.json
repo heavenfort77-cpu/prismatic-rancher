@@ -232,7 +232,7 @@
  {
   "name": "v26-dropped",
   "file": "save.js",
-  "from": "s.v <= 26",
+  "from": "s.v <= 27",
   "to": "s.v <= 25",
   "check": "check-meet.cjs",
   "args": [
