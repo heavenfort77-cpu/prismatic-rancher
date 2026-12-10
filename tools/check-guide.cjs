@@ -51,12 +51,15 @@ const line = (k) => ev((k) => window.__lines[k], k);
 const savedGuide = () => ev(() => { try { return JSON.parse(localStorage.getItem('prismatic-rancher.save')).guide || null; } catch (e) { return null; } });
 async function start(at, extra, version) {
   await collectViolations();
-  await ev(([x, z, extra, v]) => {
+  await ev(([x, z, extra, v, now]) => {
     window.__game.botOff();
-    localStorage.setItem('prismatic-rancher.save', JSON.stringify(Object.assign({ v, x, z }, extra || {})));
+    const save = Object.assign({ v, x, z }, extra || {});
+    // The one-time lessons of tips.js (check-teach) are already said: only the trip's and the gear's lines here.
+    if (now) save.guide = Object.assign({ on: 0, step: 8, missed: 1, emptied: 3 }, save.guide, { tips: (1 << 28) - 1 });
+    localStorage.setItem('prismatic-rancher.save', JSON.stringify(save));
     window.__game.continueRun();
     window.__game.fast(1);
-  }, [at.x, at.z, extra || {}, version || SAVE_V]);
+  }, [at.x, at.z, extra || {}, version || SAVE_V, !version]);
   await waitGame(0.2);
 }
 async function fresh() {
@@ -317,7 +320,7 @@ async function testWords() {
   check('the monitor fires on a planted card with the guide off', await until(() => window.__game.violations().some((x) => x.includes('guide card while the guide is off')), null, 3000));
   await start({ x: 200, z: 0 }, {});
   await ev(() => window.__game.breakGuide('say'));
-  check('the monitor fires on a planted unlock line out of range', await until(() => window.__game.violations().some((x) => x.includes('unlock line 9')), null, 3000));
+  check('the monitor fires on a planted unlock line out of range', await until(() => window.__game.violations().some((x) => x.includes('unlock line 99')), null, 3000));
   check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
   await browser.close();
   const fails = results.filter((r) => !r.ok).length;

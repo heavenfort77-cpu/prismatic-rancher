@@ -1,5 +1,5 @@
 static hunt breed race office mut:0:6
-barn toot caverns lead meet controls mut:1:6
+barn toot caverns lead meet controls teach mut:1:6
 feed trim volcano shop layout mut:2:6
 sustain elder book troll runtime music mut:3:6
 crops rodeo guide orc minimap walk title cull mut:4:6
