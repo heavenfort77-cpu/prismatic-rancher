@@ -62,7 +62,7 @@ async function checkSize(browser, size) {
   loaded = true;
   const { width: w, height: h } = size.viewport;
   if (!(await waitFor(page, "window.__game && window.__game.scene() === 'title'", 30000, 'title', fails))) return finish(ctx, size, fails, notes);
-  await page.click('#btnNew');
+  await page.click('#btnPlay');
   await waitFor(page, "window.__game.scene() === 'play'", 5000, 'play', fails);
   const s0 = await page.evaluate(() => window.__game.state());
   if (size.hasTouch) {

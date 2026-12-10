@@ -89,6 +89,13 @@ async function menus() {
   }
   await button('btnCredits', 'Title: Credits', () => !document.getElementById('credits').classList.contains('is-hidden'));
   await button('btnClose', 'Credits: Close', () => document.getElementById('credits').classList.contains('is-hidden'));
+  await ev(() => localStorage.removeItem('prismatic-rancher.save'));
+  await page.evaluate(() => { const g = window.__game; g.continueRun(); });
+  await press('btnPause');
+  await until(() => window.__game.scene() === 'pause');
+  await press('btnQuit');
+  await until(() => window.__game.scene() === 'title');
+  await press('btnNew');
   await button('btnNew', 'Title: New game', () => window.__game.scene() === 'play');
   await game(0.3);
   check('a new game starts at the barn with the guide', Math.abs((await G('state')).x) < 1 && (await G('guide')).on);
