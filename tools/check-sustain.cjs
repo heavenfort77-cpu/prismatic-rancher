@@ -7,7 +7,7 @@
 // Every step runs under the invariant monitor, and a planted break proves the monitor fires.
 // Usage: node tools/check-sustain.cjs dist/index.html [testA,testB]
 // Expected values come from the stated 4a assumptions (GDD 14 items 46 to 52), not from CONFIG:
-// a drip of Fuel per 120 s and a horn per 180 s of play per fed unicorn; tank 10; per drip or
+// a drip of Fuel per 60 s and a horn per 90 s of play per fed unicorn (balance, item 379); tank 20; per drip or
 // horn 1, 2 from blue to pink, 3 for black, bone-white, silver and gold; Fizz +1 Fuel per drip;
 // a big type x2. A trim pen holds grown horns, banked plain on a mode switch (4b.1).
 // Gene: trait bits 0 to 6 (Fizz, Heat, Spike, Swirl, Puff, Hush, Glow), generation << 7, bred 4096.
@@ -23,9 +23,9 @@ const GATE = { x: 9.5, z: 1.9 };
 const FAR = { x: 0, z: -30 };
 const POST = { x: 0, z: -100 };
 const INTAKE_AT = { x: 4.6, z: 12 };
-const TAP = 120;
-const TRIM = 180;
-const TANK = 10;
+const TAP = 60;
+const TRIM = 90;
+const TANK = 20;
 
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
@@ -80,7 +80,7 @@ async function testTap() {
   await waitGame(3);
   const k = await kept();
   const r = await ranch();
-  check('a fed tap pen: one Fuel per unicorn per 120 s into the tank, not into the resources', k.store[0] === 2 && k.clock[0] < 2 && r.res[0] === 5, JSON.stringify({ store: k.store[0], clock: k.clock.slice(0, 2), res: r.res }));
+  check('a fed tap pen: one Fuel per unicorn per 60 s into the tank, not into the resources', k.store[0] === 2 && k.clock[0] < 2 && r.res[0] === 5, JSON.stringify({ store: k.store[0], clock: k.clock.slice(0, 2), res: r.res }));
   await startAt(FAR, { ranch: { slots: slots([0, -1]), modes: modes([1]) }, sustain: { clock: [TAP - 1] } });
   await waitGame(2);
   const one = await kept();
@@ -103,27 +103,27 @@ async function testAmounts() {
 }
 
 async function testCap() {
-  // A big red drips 2 into a tank holding 9: only 1 fits.
+  // A big red drips 2 into a tank holding 19: only 1 fits.
   await startAt(FAR, { ranch: { slots: slots([0, 0]), big: fill(12, [1, 0]), modes: modes([1]) }, sustain: { clock: [TAP - 1, 30], store: [TANK - 1] } });
   await waitGame(2);
   const a = await kept();
   await waitGame(2);
   const b = await kept();
-  check('a full tank (10) stops the pen: a drip that does not fit is cut, clocks frozen', a.store[0] === TANK && b.store[0] === TANK && b.clock[1] === a.clock[1] && near(a.clock[1], 31, 0.6), JSON.stringify({ a: a.clock.slice(0, 2), b: b.clock.slice(0, 2) }));
+  check('a full tank (20) stops the pen: a drip that does not fit is cut, clocks frozen', a.store[0] === TANK && b.store[0] === TANK && b.clock[1] === a.clock[1] && near(a.clock[1], 31, 0.6), JSON.stringify({ a: a.clock.slice(0, 2), b: b.clock.slice(0, 2) }));
 }
 
 async function testHunger() {
-  await startAt(FAR, { ranch: { slots: slots([0, 0]), modes: modes([1]) }, sustain: { clock: [60, 60] } });
+  await startAt(FAR, { ranch: { slots: slots([0, 0]), modes: modes([1]) }, sustain: { clock: [30, 30] } });
   await setHunger(0, 0, 0);
   await waitGame(0.2);
   const a0 = (await kept()).clock[0];
   await waitGame(3);
   const a = (await kept()).clock[0];
-  check('a hungry tap pen pauses its clocks without a reset', a === a0 && a >= 60, JSON.stringify([a0, a]));
+  check('a hungry tap pen pauses its clocks without a reset', a === a0 && a >= 30, JSON.stringify([a0, a]));
   await setHunger(0, 240, 0);
   await waitGame(2);
   const b = (await kept()).clock[0];
-  check('fed again, the clocks run on from where they stopped', b > 61 && b < 63, String(b));
+  check('fed again, the clocks run on from where they stopped', b > 31 && b < 33, String(b));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(150);
   const c = (await kept()).clock[0];
@@ -135,10 +135,10 @@ async function testHunger() {
 }
 
 async function testPanel() {
-  await startAt(GATE, { ranch: { slots: slots([0, 3]), modes: modes([1]), res: [2, 0, 0] }, sustain: { clock: [60, 30], store: [7] } });
+  await startAt(GATE, { ranch: { slots: slots([0, 3]), modes: modes([1]), res: [2, 0, 0] }, sustain: { clock: [30, 15], store: [7] } });
   await waitGame(0.2);
   check('tap pen panel: third row shows the tank (7) and Collect; Tap and Trim open', !(await hidden('penRow2')) && (await text('penSwatch2')) === '7' && (await text('btnHarv2')) === 'Collect' && !(await has('btnModeTap', 'is-locked')) && !(await has('btnModeTrim', 'is-locked')) && (await has('btnModeTap', 'is-active')));
-  check('tap pen bar: the slot nearest its drip (60 of 120 s), no fade odds', near(Number(await barM()), 0.5, 0.02) && !(await has('penBar', 'is-off')) && (await text('penFade')) === '' && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Fuel tank', await barM());
+  check('tap pen bar: the slot nearest its drip (30 of 60 s), no fade odds', near(Number(await barM()), 0.5, 0.02) && !(await has('penBar', 'is-off')) && (await text('penFade')) === '' && (await ev(() => document.getElementById('penBar').getAttribute('aria-label'))) === 'Fuel tank', await barM());
   await key(3);
   const r = await ranch();
   const k = await kept();
@@ -157,7 +157,7 @@ async function testPanel() {
 }
 
 async function testMode() {
-  await startAt(GATE, { ranch: { slots: slots([0, 3]), modes: modes([1]), res: [0, 0, 0] }, sustain: { clock: [100, 50], store: [4] } });
+  await startAt(GATE, { ranch: { slots: slots([0, 3]), modes: modes([1]), res: [0, 0, 0] }, sustain: { clock: [40, 20], store: [4] } });
   await waitGame(0.2);
   await tapBtn('btnModeTrim');
   const r = await ranch();
@@ -186,11 +186,11 @@ async function testElsewhere() {
 }
 
 async function testSend() {
-  await startAt(FAR, { ranch: { slots: slots([0, 3]), modes: modes([1]), harvests: 1 }, sustain: { clock: [100, 100], store: [3] } });
+  await startAt(FAR, { ranch: { slots: slots([0, 3]), modes: modes([1]), harvests: 1 }, sustain: { clock: [40, 40], store: [3] } });
   await ev(() => window.__game.send(0));
   await waitGame(0.3);
   const k = await kept();
-  check('a tap unicorn sent to the harvester: its clock is 0, the tank and the other clock are kept', k.clock[0] === 0 && k.store[0] === 3 && k.clock[1] > 100, JSON.stringify(k.clock.slice(0, 2)));
+  check('a tap unicorn sent to the harvester: its clock is 0, the tank and the other clock are kept', k.clock[0] === 0 && k.store[0] === 3 && k.clock[1] > 40, JSON.stringify(k.clock.slice(0, 2)));
 }
 
 async function testSave() {
@@ -201,8 +201,8 @@ async function testSave() {
   check('a save keeps clocks and stores', !!s && s.v === SAVE_V && !!s.sustain && s.sustain.store[0] === 6 && near(s.sustain.clock[2], 70, 0.5));
   await startAt(FAR, { ranch: { slots: slots([0, 3, 5, -1, 1]), modes: modes([1, 2, 0]) }, sustain: { clock: [-5, 999, 999, 40, 'x'], store: [50, -3, 4, 1] } });
   const b = await kept();
-  // Pen 0 (tap): -5 reads 0; 999 reads 120, held there by the full tank (50 reads 10). Pen 1 (trim):
-  // 999 reads 180, so that horn grows on the first step and is held (clock 0); -3 banks nothing.
+  // Pen 0 (tap): -5 reads 0; 999 reads 60, held there by the full tank (50 reads 20). Pen 1 (trim):
+  // 999 reads 90, so that horn grows on the first step and is held (clock 0); -3 banks nothing.
   check('bad saved data: clocks and stores clamped, a breed pen holds no store, empty slots at 0', b.clock[0] === 0 && b.clock[1] === TAP && b.clock[2] === 0 && b.horn[2] === 1 && b.clock[3] === 0 && b.clock[4] === 0 && b.store[0] === TANK && b.store[1] === 0 && b.store[2] === 0 && b.store[3] === 0, JSON.stringify(b));
   await startAt(FAR, { ranch: { slots: slots([2, 5]), modes: [0, 0, 0, 0, 0, 0], res: [1, 2, 3] }, breed: { clock: [100] } }, 9);
   const m = await kept();

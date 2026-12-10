@@ -3,7 +3,7 @@
 // v7 migration and a new run. Every step runs under the invariant monitor.
 // Usage: node tools/check-bounty.cjs dist/index.html [testA,testB]
 // Expected values come from the stated 3b.3 assumptions (HANDOFF, GDD 14), not from CONFIG:
-// 3 rows; Fuel pays 4 + 2 per rarity step, Shrapnel 2 + 1 per step, big x2, never steaks;
+// 3 rows; Fuel pays 6 + 5 per rarity step, Shrapnel 3 + 2 per step, big x2, never steaks;
 // open 480 s, blinking the last 60 s, an empty row refills after 90 s.
 const path = require('path');
 const { SAVE_V } = require('./expect.cjs');
@@ -16,8 +16,8 @@ const BOARD = { x: -7.5, z: 6.6 };
 // 5a.1 and 5b.1: the cavern and volcano posts moved the board's panel code from 11 to 13.
 const OPEN_BOARD = 13;
 const STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11];
-const fuelPay = (c) => 4 + 2 * STEPS[c];
-const shrapPay = (c) => 2 + STEPS[c];
+const fuelPay = (c) => 6 + 5 * STEPS[c];
+const shrapPay = (c) => 3 + 2 * STEPS[c];
 
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
@@ -69,7 +69,7 @@ async function testPanel() {
   const open = b.color.filter((c) => c >= 0);
   check('a fresh board has 3 open bounties in 3 different colours', open.length === 3 && new Set(open).size === 3, JSON.stringify(b.color));
   const pays = b.color.every((c, k) => (b.kind[k] === 0 ? b.pay[k] === fuelPay(c) : b.kind[k] === 2 && b.pay[k] === shrapPay(c)));
-  check('each pays Fuel 4+2/step or Shrapnel 2+1/step, never steaks', pays, JSON.stringify({ kind: b.kind, pay: b.pay }));
+  check('each pays Fuel 6+5/step or Shrapnel 3+2/step, never steaks', pays, JSON.stringify({ kind: b.kind, pay: b.pay }));
   check('rows show the pay and None here with nothing to hand in', (await text('penPay0')) === String(b.pay[0]) && (await text('btnHarv0')) === 'None here' && (await has('btnHarv0', 'is-off')));
   await startAt(9.5, 2.5, { ranch: { slots: [3, -1] } });
   check('pay swatches hide at a pen panel', (await hidden('#penPay0')) && (await hidden('#penRow2')));
@@ -82,10 +82,10 @@ async function testPen() {
   await key(1);
   const r = await ranch();
   const b = await board();
-  check('hand-in from a pen: one green taken, Fuel +12', r.slots.slice(0, 4).join() === '1,-1,3,-1' && r.res.join() === '13,1,1' && b.paid.join() === '12,0,0', JSON.stringify({ slots: r.slots.slice(0, 4), res: r.res }));
+  check('hand-in from a pen: one green taken, Fuel +26', r.slots.slice(0, 4).join() === '1,-1,3,-1' && r.res.join() === '27,1,1' && b.paid.join() === '26,0,0', JSON.stringify({ slots: r.slots.slice(0, 4), res: r.res }));
   check('the row empties (Soon) and its Company notice card shows', b.color[0] === -1 && (await text('btnHarv0')) === 'Soon' && !(await hidden('#notice')) && (await text('notice')).startsWith('Bounty filled'));
   const s = await savedNow();
-  check('a hand-in saves the board and the pen', !!s && s.v === SAVE_V && !!s.bounty && s.bounty.rows[0][0] === -1 && s.ranch.slots[1] === -1 && s.ranch.res[0] === 13);
+  check('a hand-in saves the board and the pen', !!s && s.v === SAVE_V && !!s.bounty && s.bounty.rows[0][0] === -1 && s.ranch.slots[1] === -1 && s.ranch.res[0] === 27);
   await waitGame(3.2);
   check('the notice card goes after 3 s', await hidden('#notice'));
 }
@@ -95,7 +95,7 @@ async function testIntakeBig() {
   await setRow(1, 5, 2, 400);
   await key(2);
   const r = await ranch();
-  check('the intake goes first; a big one pays double Shrapnel (16)', r.slots[12] === -1 && r.slots[0] === 5 && r.res.join() === '0,0,16', JSON.stringify({ intake: r.slots.slice(12), res: r.res }));
+  check('the intake goes first; a big one pays double Shrapnel (30)', r.slots[12] === -1 && r.slots[0] === 5 && r.res.join() === '0,0,30', JSON.stringify({ intake: r.slots.slice(12), res: r.res }));
 }
 
 async function testCart() {
@@ -106,10 +106,10 @@ async function testCart() {
   await key(3);
   const h = await hunt();
   const r = await ranch();
-  check('hand-in from the cart: the big violet, Fuel +36, the other stays', h.cart === 1 && r.res.join() === '36,0,0' && (await savedNow()).cart.map((c) => c.color).join() === '4', JSON.stringify({ cart: h.cart, res: r.res }));
+  check('hand-in from the cart: the big violet, Fuel +82, the other stays', h.cart === 1 && r.res.join() === '82,0,0' && (await savedNow()).cart.map((c) => c.color).join() === '4', JSON.stringify({ cart: h.cart, res: r.res }));
   await setRow(0, 9, 2, 400);
   await key(1);
-  check('no match: nothing taken, nothing paid', (await hunt()).cart === 1 && (await ranch()).res.join() === '36,0,0' && (await board()).color[0] === 9);
+  check('no match: nothing taken, nothing paid', (await hunt()).cart === 1 && (await ranch()).res.join() === '82,0,0' && (await board()).color[0] === 9);
 }
 
 async function testClock() {
@@ -140,13 +140,13 @@ async function testClock() {
 }
 
 async function testSave() {
-  await startAt(0, 20, { ranch: { res: [1, 2, 3] }, bounty: { rows: [[4, 2, 7, 200, 0], [-1, 0, 0, 0, 30], [10, 0, 24, 50, 0]] } });
+  await startAt(0, 20, { ranch: { res: [1, 2, 3] }, bounty: { rows: [[4, 2, 13, 200, 0], [-1, 0, 0, 0, 30], [10, 0, 56, 50, 0]] } });
   const b = await board();
-  check('version 8 save restores every row and clock', b.color.join() === '4,-1,10' && b.kind.join() === '2,0,0' && b.pay[0] === 7 && b.pay[2] === 24 && Math.abs(b.left[0] - 200) < 0.5 && Math.abs(b.wait[1] - 30) < 0.5 && Math.abs(b.left[2] - 50) < 0.5, JSON.stringify(b));
+  check('version 8 save restores every row and clock', b.color.join() === '4,-1,10' && b.kind.join() === '2,0,0' && b.pay[0] === 13 && b.pay[2] === 56 && Math.abs(b.left[0] - 200) < 0.5 && Math.abs(b.wait[1] - 30) < 0.5 && Math.abs(b.left[2] - 50) < 0.5, JSON.stringify(b));
   await startAt(0, 20, { ranch: { res: [1, 2, 3] }, bounty: { rows: [[4, 1, 6, 200, 0], [3, 0, 999, 200, 0], [3, 0, 12, 200, 0]] } });
   const bad = await board();
   check('a saved row paying steaks or a wrong amount is replaced', bad.kind[0] !== 1 && bad.color.every((c) => c >= 0) && bad.paid.join() === '0,0,0', JSON.stringify(bad));
-  await startAt(0, 20, { bounty: { rows: [[5, 0, 16, 200, 0], [5, 0, 16, 200, 0], [-1, 0, 0, 0, 30]] } });
+  await startAt(0, 20, { bounty: { rows: [[5, 0, 36, 200, 0], [5, 0, 36, 200, 0], [-1, 0, 0, 0, 30]] } });
   const d = await board();
   check('a saved colour asked twice: the second row opens fresh with another colour', d.color[0] === 5 && d.color[1] >= 0 && d.color[1] !== 5 && d.color[2] === -1, JSON.stringify(d.color));
   await startAt(0, 20, { ranch: { res: [1, 2, 3] }, shop: { waders: 1 } }, 7);

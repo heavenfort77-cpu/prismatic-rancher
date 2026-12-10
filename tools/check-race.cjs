@@ -1,4 +1,4 @@
-// Racecourse check (Batch 6a.1): the counter's fifth row (400 Sparkle-Steaks once the bog is open,
+// Racecourse check (Batch 6a.1): the counter's fifth row (300 Sparkle-Steaks once the bog is open,
 // key 5, notice, saved, then gone); the course shown and on the minimap once bought, no props on
 // it; the gate panel (Next, races left, Race); the countdown (3 s, three lamps, nobody moves);
 // the ride: 9 m/s, Heat 6% faster, rails, laps, bumps and Puff; places; the pay (first: a third
@@ -97,14 +97,14 @@ async function testCounter() {
   check('before the bog opens the counter has no Racecourse row', !(await shownEl('penRow4')) && (await shownEl('penRow3')));
   await key(5);
   check('key 5 then buys nothing', (await shop()).course === 0 && (await ranch()).res[1] === 900);
-  await start(COUNTER, { shop: { waders: 1 }, ranch: { res: [0, 399, 0] } });
-  check('with waders the fifth row offers the Racecourse for 400, greyed at 399', (await shownEl('penRow4')) && (await text('btnHarv4')) === 'Racecourse' && (await text('penSwatch4')) === '400' && (await has('btnHarv4', 'is-off')), await text('penSwatch4'));
+  await start(COUNTER, { shop: { waders: 1 }, ranch: { res: [0, 299, 0] } });
+  check('with waders the fifth row offers the Racecourse for 300, greyed at 299', (await shownEl('penRow4')) && (await text('btnHarv4')) === 'Racecourse' && (await text('penSwatch4')) === '300' && (await has('btnHarv4', 'is-off')), await text('penSwatch4'));
   await key(5);
-  check('key 5 at 399 buys nothing', (await shop()).course === 0);
-  await start(COUNTER, { shop: { waders: 1 }, ranch: { res: [0, 410, 0] } });
+  check('key 5 at 299 buys nothing', (await shop()).course === 0);
+  await start(COUNTER, { shop: { waders: 1 }, ranch: { res: [0, 310, 0] } });
   await key(5);
   const s = await saved();
-  check('bought: 400 Sparkle-Steaks spent, saved', (await shop()).course === 1 && (await ranch()).res[1] === 10 && s.shop.course === 1 && s.v === SAVE_V, JSON.stringify(s.shop));
+  check('bought: 300 Sparkle-Steaks spent, saved', (await shop()).course === 1 && (await ranch()).res[1] === 10 && s.shop.course === 1 && s.v === SAVE_V, JSON.stringify(s.shop));
   check('its Company notice shows and the row goes', /races/.test(await text('notice')) && (await shownEl('notice')) && !(await shownEl('penRow4')), await text('notice'));
   await key(5);
   check('key 5 again spends nothing', (await ranch()).res[1] === 10);
@@ -313,25 +313,29 @@ async function finish(p, genes, slots, big) {
 }
 
 async function testFinish() {
-  // Red (rarity step 1): a harvest gives 3 Fuel, 6 Steaks, 2 Shrapnel; a third rounded up is 1 and 1.
+  // Red (rarity step 1): a harvest gives 3 Fuel, 6 Steaks, 2 Shrapnel; first takes all of it.
   const a = await finish(1, [0], [0]);
-  check('first: a third of the Fuel and Shrapnel a harvest gives, no steaks (red: 1 and 1)', a.r.place === 1 && a.after[0] - a.before[0] === 1 && a.after[2] - a.before[2] === 1 && a.after[1] === a.before[1] && a.r.wins === 1, JSON.stringify([a.r.place, a.before, a.after]));
+  check('first: the Fuel and Shrapnel a harvest gives, no steaks (red: 3 and 2)', a.r.place === 1 && a.after[0] - a.before[0] === 3 && a.after[2] - a.before[2] === 2 && a.after[1] === a.before[1] && a.r.wins === 1, JSON.stringify([a.r.place, a.before, a.after]));
   await until(() => document.getElementById('racePay').getClientRects().length > 0, null, 3000);
-  check('the board shows the place and the pay', (await text('racePlace')) === '1/5' && (await has('racePlace', 'is-first')) && (await text('raceFuel')) === '1' && (await text('raceShrap')) === '1');
+  check('the board shows the place and the pay', (await text('racePlace')) === '1/5' && (await has('racePlace', 'is-first')) && (await text('raceFuel')) === '3' && (await text('raceShrap')) === '2');
   const t0 = await now();
   await until(() => window.__game.race().phase === 0, null, 15000);
   const st = await state();
   check('after 4 s the player stands at the gate on foot, the race over', Math.abs(st.t - t0 - 4) < 0.6 && Math.abs(st.x - GATE.x) < 0.01 && Math.abs(st.z - GATE.z) < 0.01 && (await race()).slot === -1 && !(await race()).fieldShown, (st.t - t0).toFixed(2));
   await waitGame(1.2);
   check('and the panel and the camera are back', (await ranch()).open >= 0 && (await text('penHead')) === 'Race office' && (await ev(() => window.__game.view())).scale === 1 && !(await shownEl('raceBoard')));
-  // Gold (step 11) and big: a harvest gives 26 Fuel and 14 Shrapnel; a third rounded up 9 and 5.
+  // Gold (step 11) and big: a harvest gives 58 Fuel and 30 Shrapnel (a plain one 29 and 15).
   const g = await finish(1, [0], [11], true);
-  check('first on a big gold one: 9 Fuel and 5 Shrapnel', g.after[0] - g.before[0] === 9 && g.after[2] - g.before[2] === 5, JSON.stringify([g.before, g.after]));
+  check('first on a big gold one: 58 Fuel and 30 Shrapnel', g.after[0] - g.before[0] === 58 && g.after[2] - g.before[2] === 30, JSON.stringify([g.before, g.after]));
   const c = await finish(3, [0], [11]);
-  check('third: 1 Fuel and nothing else, whatever the colour', c.r.place === 3 && c.after[0] - c.before[0] === 1 && c.after[1] === c.before[1] && c.after[2] === c.before[2] && c.r.wins === 0, JSON.stringify([c.r.place, c.before, c.after]));
+  check('third: a quarter of it, rounded up (gold: 8 and 4), no steaks', c.r.place === 3 && c.after[0] - c.before[0] === 8 && c.after[1] === c.before[1] && c.after[2] - c.before[2] === 4 && c.r.wins === 0, JSON.stringify([c.r.place, c.before, c.after]));
   await waitGame(0.2);
   const s = await saved();
-  check('the pay is saved', s.ranch.res[0] + s.office.fuel === c.after[0] && s.office.fuel === 1, JSON.stringify([s.ranch.res, s.office]));
+  const e = await finish(2, [0], [11]);
+  check('second: half of it, rounded up (gold: 15 and 8)', e.r.place === 2 && e.after[0] - e.before[0] === 15 && e.after[2] - e.before[2] === 8, JSON.stringify([e.r.place, e.before, e.after]));
+  const f = await finish(4, [0], [11]);
+  check('fourth: 1 Fuel and nothing else', f.r.place === 4 && f.after[0] - f.before[0] === 1 && f.after[2] === f.before[2], JSON.stringify([f.r.place, f.before, f.after]));
+  check('the pay is saved', s.ranch.res[0] + s.office.fuel === c.after[0] && s.office.fuel === 8, JSON.stringify([s.ranch.res, s.office]));
 }
 
 async function testLate() {

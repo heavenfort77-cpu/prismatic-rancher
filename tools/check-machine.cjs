@@ -6,7 +6,7 @@
 // Usage: node tools/check-machine.cjs dist/index.html [testA,testB]
 // Expected values come from the stated assumptions (GDD 14 items 119 to 126), not from CONFIG:
 // workshop at x 17.5, z 6 (stand 17.5, 7.4); prices 120 and 150 Fuel; pump keeps 1 per tank;
-// stirrer every 30 s, 1 Fuel, 2 average portions; bag 4; tank 10; red drip 1 per 120 s.
+// stirrer every 30 s, 1 Fuel, 2 average portions; bag 4; tank 20; red drip 1 per 60 s.
 const path = require('path');
 const { SAVE_V } = require('./expect.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright-core'));
@@ -125,14 +125,14 @@ async function testLevels() {
   const down = (a) => a.every((v, i) => i === 0 || v <= a[i - 1]);
   const up = (a) => a.every((v, i) => i === 0 || v > a[i - 1]);
   check('every level fills the tanks faster, stirs faster, and makes more of a sweet', up(cfg.pumpPull) && down(cfg.pumpFee) && up(cfg.stirEvery.map((v) => -v)) && up(cfg.stirYield) && down(cfg.stirFee), JSON.stringify(cfg));
-  for (const [level, want, secs] of [[2, 10, 118 / 1.5], [3, 10, 59]]) {
+  for (const [level, want, secs] of [[2, 20, 58 / 1.5], [3, 20, 29]]) {
     await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [0], clock: [0] }, machine: { owned: [1, 0], level: [level, 0], on: [1, 0] } }));
     await fast(4);
     await waitGame(secs - 3);
     const before = (await kept()).store[0];
     await waitGame(6);
-    check('pump level ' + level + ': a drip in ' + secs.toFixed(0) + ' s, not 120', before === 0 && (await kept()).store[0] === 1, JSON.stringify([before, (await kept()).store[0]]));
-    await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [9], clock: [118] }, machine: { owned: [1, 0], level: [level, 0], on: [1, 0] } }));
+    check('pump level ' + level + ': a drip in ' + secs.toFixed(0) + ' s, not 60', before === 0 && (await kept()).store[0] === 1, JSON.stringify([before, (await kept()).store[0]]));
+    await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [19], clock: [58] }, machine: { owned: [1, 0], level: [level, 0], on: [1, 0] } }));
     await waitGame(3);
     check('a full tank at pump level ' + level + ': ' + want + ' Fuel', (await ranch()).res[0] === want && (await machine()).pumps === 1, (await ranch()).res[0]);
   }
@@ -146,14 +146,14 @@ async function testLevels() {
 }
 
 async function testPump() {
-  await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [9], clock: [118] }, machine: { owned: [1, 0], on: [1, 0] } }));
+  await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [19], clock: [58] }, machine: { owned: [1, 0], on: [1, 0] } }));
   await waitGame(3);
   const k = await kept();
   const r = await ranch();
-  check('a tank reaching 10: the pump empties it, 9 Fuel banked, 1 kept to run', k.store[0] === 0 && r.res[0] === 9 && (await machine()).fuelUsed === 1 && k.pumped === 1, JSON.stringify({ store: k.store[0], fuel: r.res[0] }));
-  await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [9], clock: [118] }, machine: { owned: [1, 0], on: [0, 0] } }));
+  check('a tank reaching 20: the pump empties it, 19 Fuel banked, 1 kept to run', k.store[0] === 0 && r.res[0] === 19 && (await machine()).fuelUsed === 1 && k.pumped === 1, JSON.stringify({ store: k.store[0], fuel: r.res[0] }));
+  await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [19], clock: [58] }, machine: { owned: [1, 0], on: [0, 0] } }));
   await waitGame(3);
-  check('pump off: the full tank stays for the player', (await kept()).store[0] === 10 && (await ranch()).res[0] === 0);
+  check('pump off: the full tank stays for the player', (await kept()).store[0] === 20 && (await ranch()).res[0] === 0);
   await start(FAR, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, sustain: { store: [7] }, machine: { owned: [1, 0], on: [1, 0] } }));
   await waitGame(1);
   check('a tank not yet full is left alone', (await kept()).store[0] === 7);
@@ -187,7 +187,7 @@ async function testStirrer() {
 async function testAway() {
   await loadAway(3600, bog(0, { ranch: { slots: slots([0]), modes: modes([1]), res: [0, 0, 0] }, machine: { owned: [1, 0], on: [1, 0] } }));
   await waitGame(0.5);
-  check('frozen away: after an hour the tank filled once and the pump empties it once on return (9 Fuel, not 27)', (await ranch()).res[0] === 9 && (await kept()).store[0] === 0 && (await machine()).fuelUsed === 1, JSON.stringify({ fuel: (await ranch()).res[0] }));
+  check('frozen away: after an hour the tank filled once and the pump empties it once on return (19 Fuel, not 57)', (await ranch()).res[0] === 19 && (await kept()).store[0] === 0 && (await machine()).fuelUsed === 1, JSON.stringify({ fuel: (await ranch()).res[0] }));
 }
 
 async function testSave() {

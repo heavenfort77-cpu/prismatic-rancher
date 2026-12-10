@@ -70,7 +70,7 @@ async function atDesk(k, extra) {
 const atGate = (genes, slots, extra) => atDesk(1, Object.assign({ shop: OWNED, ranch: { slots: slots || [3, 5], genes: genes || [0, 0] } }, extra || {}));
 
 const FAR = { x: 0, z: -30 };
-const ODDS = [2, 4, 6, 7, 13];
+const ODDS = [2, 4, 6, 8, 13];
 const meet = () => ev(() => window.__game.meet());
 const setMeet = (p, t) => ev(([p, t]) => window.__game.setMeet(p, t), [p, t]);
 const fast = (n) => ev((n) => window.__game.fast(n), n);
@@ -187,7 +187,7 @@ async function testTote() {
     stakes.push((await text('penSwatch1')) + ((await has('btnHarv2', 'is-off')) ? 'x' : ''));
     await key(2);
   }
-  check('Stake walks 5, 10, 20 Fuel then Horn-Shrapnel, greyed past what is held', stakes.join() === '5,10x,20x,5,10,20', stakes.join());
+  check('Stake walks 5, 20, 50 Fuel then Horn-Shrapnel, greyed past what is held', stakes.join() === '5,20x,50x,5,20,50', stakes.join());
   await key(2);
   await key(3);
   check('a bet past what is held is refused', (await meet()).bet === -1 && (await ranch()).res[0] === 7);
@@ -225,7 +225,7 @@ async function testBetRace() {
   check('in their colours', JSON.stringify(r.racers.map((q) => q.color)) === JSON.stringify((await meet()).colors));
 }
 
-// One bet of 10 (kind 0 Fuel, 2 Horn-Shrapnel) on runner 1, with the race thrown to runner w.
+// One bet of 20 (kind 0 Fuel, 2 Horn-Shrapnel) on runner 1, with the race thrown to runner w.
 async function bet(kind, w) {
   await atTote();
   await setMeet(2, 25);
@@ -247,13 +247,13 @@ async function bet(kind, w) {
 
 async function testSettle() {
   const f = await bet(0, 1);
-  check('a winning Fuel bet pays the stake times the odds at the office, and nothing else', f.staked === 10 && f.after[0] === 90 && f.res[0] === 90 && f.owed.fuel === 10 * f.odds && f.owed.shrap === 0 && f.res[1] === 50 && f.res[2] === 100, JSON.stringify([f.odds, f.res, f.owed.fuel]));
+  check('a winning Fuel bet pays the stake times the odds at the office, and nothing else', f.staked === 20 && f.after[0] === 80 && f.res[0] === 80 && f.owed.fuel === 20 * f.odds && f.owed.shrap === 0 && f.res[1] === 50 && f.res[2] === 100, JSON.stringify([f.odds, f.res, f.owed.fuel]));
   check('with a Company card', f.noteUp && /A winner/.test(f.note), f.note);
   check('the winner is posted on the board', f.m.won0 === f.color);
   const g = await bet(2, 1);
-  check('a Horn-Shrapnel bet pays Horn-Shrapnel', g.after[2] === 90 && g.res[2] === 90 && g.owed.shrap === 10 * g.odds && g.owed.fuel === 0 && g.res[0] === 100 && g.res[1] === 50, JSON.stringify([g.odds, g.res]));
+  check('a Horn-Shrapnel bet pays Horn-Shrapnel', g.after[2] === 80 && g.res[2] === 80 && g.owed.shrap === 20 * g.odds && g.owed.fuel === 0 && g.res[0] === 100 && g.res[1] === 50, JSON.stringify([g.odds, g.res]));
   const l = await bet(0, 3);
-  check('a losing bet pays nothing', l.res[0] === 90 && l.res[1] === 50 && l.res[2] === 100 && l.owed.fuel === 0 && l.owed.shrap === 0 && l.m.bet === -1, JSON.stringify(l.res));
+  check('a losing bet pays nothing', l.res[0] === 80 && l.res[1] === 50 && l.res[2] === 100 && l.owed.fuel === 0 && l.owed.shrap === 0 && l.m.bet === -1, JSON.stringify(l.res));
   check('with its own card', l.noteUp && /So close/.test(l.note), l.note);
   await waitGame(0.2);
   check('the result is saved', (await saved()).meet.bet === null && (await saved()).meet.won0 === l.color);

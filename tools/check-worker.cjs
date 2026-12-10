@@ -7,7 +7,7 @@
 // monitor; a planted break proves it fires.
 // Usage: node tools/check-worker.cjs dist/index.html [testA,testB]
 // Expected values come from the stated assumptions (GDD 14 items 101 to 109), not from CONFIG:
-// shed at x 12.5, z 6 (panel within 1.8), goblin home 12.5, 7.4; prices 150, 150, 250, 400
+// shed at x 12.5, z 6 (panel within 1.8), goblin home 12.5, 7.4; prices 100, 125, 200, 300
 // Sparkle-Steaks; walk 2.6, 3.2, 3.8, 4.5 m/s; trim wait 60 s; snack x1.5 for 90 s; bin stand
 // -3.5, 7.0; pen 1 gate 9.5, 1.9. Crop ids: grass 0, pumpkin 21, soda 22, gourd 26.
 const path = require('path');
@@ -25,7 +25,7 @@ const GOURD = 26;
 const SHED = { x: 12.5, z: 7.4 };
 const FAR = { x: 0, z: -30 };
 const BIN = { x: -3.5, z: 7.0 };
-const PRICES = [150, 150, 250, 400];
+const PRICES = [100, 125, 200, 300];
 const SPEEDS = [2.6, 3.2, 3.8, 4.5];
 const PH = { fed: 0, hungry: 1, rattle: 2 };
 
@@ -113,35 +113,35 @@ const speedOnLane = () => ev(() => new Promise((done) => {
 const grass = (n, more) => ({ crops: { store: store([[GRASS, n]].concat(more || [])), found: found([PUMPKIN, SODA, GOURD]) } });
 
 async function testPanel() {
-  await startAt(SHED, { ranch: { res: [0, 100, 0] } });
+  await startAt(SHED, { ranch: { res: [0, 90, 0] } });
   await waitGame(0.2);
   const w = await worker();
   check('shed panel opens: head Goblin, no mode switch, no bar or extra rows', (await text('penHead')) === 'Goblin' && (await hidden('penModes')) && (await hidden('penBreed')) && (await hidden('penRow2')) && (await hidden('penRow3')));
-  check('row 1: Sparkle-Steaks price 150 and Hire, greyed with 100 steaks', (await text('penSwatch0')) === '150' && (await text('btnHarv0')) === 'Hire' && (await has('btnHarv0', 'is-off')));
+  check('row 1: Sparkle-Steaks price 100 and Hire, greyed with 90 steaks', (await text('penSwatch0')) === '100' && (await text('btnHarv0')) === 'Hire' && (await has('btnHarv0', 'is-off')));
   check('row 2: gourd count 0 and Snack, greyed before hire', (await text('penSwatch1')) === '0' && (await text('btnHarv1')) === 'Snack' && (await has('btnHarv1', 'is-off')));
   check('no goblin before hire: not in the scene, tier 0', w.tier === 0 && !w.inScene);
   await key(1);
-  check('key 1 unaffordable: nothing bought', (await worker()).tier === 0 && (await ranch()).res[1] === 100);
+  check('key 1 unaffordable: nothing bought', (await worker()).tier === 0 && (await ranch()).res[1] === 90);
 }
 
 async function testHire() {
-  await startAt(SHED, { ranch: { res: [0, 1000, 0] } });
+  await startAt(SHED, { ranch: { res: [0, 775, 0] } });
   await waitGame(0.2);
   await key(1);
   const w = await worker();
   const r = await ranch();
-  check('hire: tier 1, 150 steaks spent, the goblin in the scene at its shed', w.tier === 1 && r.res[1] === 850 && w.inScene && Math.hypot(w.x - SHED.x, w.z - SHED.z) < 0.01, JSON.stringify({ tier: w.tier, res: r.res }));
+  check('hire: tier 1, 100 steaks spent, the goblin in the scene at its shed', w.tier === 1 && r.res[1] === 675 && w.inScene && Math.hypot(w.x - SHED.x, w.z - SHED.z) < 0.01, JSON.stringify({ tier: w.tier, res: r.res }));
   check('the hire Company notice shows', !(await hidden('notice')) && (await text('notice')).startsWith('A janitor for every ranch!'));
-  check('head Goblin T1; row 1 now 150 and Tier up', (await text('penHead')) === 'Goblin T1' && (await text('penSwatch0')) === '150' && (await text('btnHarv0')) === 'Tier up');
+  check('head Goblin T1; row 1 now 125 and Tier up', (await text('penHead')) === 'Goblin T1' && (await text('penSwatch0')) === '125' && (await text('btnHarv0')) === 'Tier up');
   const s = await savedNow();
-  check('a hire saves the tier and the spending', s.v === SAVE_V && s.worker && s.worker.tier === 1 && s.ranch.res[1] === 850);
+  check('a hire saves the tier and the spending', s.v === SAVE_V && s.worker && s.worker.tier === 1 && s.ranch.res[1] === 675);
   await key(1);
-  check('tier 2 for 150; the tier notice shows', (await worker()).tier === 2 && (await ranch()).res[1] === 700 && (await text('notice')).startsWith('Bigger brush, longer teeth!'));
-  check('row 1 shows 250 for tier 3', (await text('penSwatch0')) === '250');
+  check('tier 2 for 125; the tier notice shows', (await worker()).tier === 2 && (await ranch()).res[1] === 550 && (await text('notice')).startsWith('Bigger brush, longer teeth!'));
+  check('row 1 shows 200 for tier 3', (await text('penSwatch0')) === '200');
   await key(1);
   await key(1);
   const w4 = await worker();
-  check('tiers 3 and 4 for 250 and 400: 50 steaks left', w4.tier === 4 && (await ranch()).res[1] === 50, JSON.stringify((await ranch()).res));
+  check('tiers 3 and 4 for 200 and 300: 50 steaks left', w4.tier === 4 && (await ranch()).res[1] === 50, JSON.stringify((await ranch()).res));
   check('at T4: Max, empty swatch, greyed', (await text('btnHarv0')) === 'Max' && (await has('penSwatch0', 'is-empty')) && (await has('btnHarv0', 'is-off')) && (await text('penHead')) === 'Goblin T4');
   await key(1);
   check('key 1 at Max does nothing', (await worker()).tier === 4 && (await ranch()).res[1] === 50);

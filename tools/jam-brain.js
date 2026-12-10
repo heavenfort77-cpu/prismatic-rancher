@@ -182,6 +182,10 @@ window.__jamBrain = function (who, K) {
     if (stuckFor >= 8) {
       jam('cannot get through', around());
       stuckFor = 0;
+      // A plan that leads into a wall would hold for ever: walk aside for a moment.
+      dodgeT = S.t + 1 + rnd() * 2;
+      dodgeSide = -dodgeSide;
+      planT = S.t + 12;
       angle += 2;
       if (chase.i >= 0) bad[chase.i] = S.t + 30;
     }
@@ -353,9 +357,9 @@ window.__jamBrain = function (who, K) {
     const all = {
       gear,
       belt: SH.belt < 2 ? { k: 3, at: K.shop, kind: 0, price: 90, n: 'belt' } : null,
-      pen: R.pens < 6 ? { k: 2, at: K.shop, kind: 1, price: 240 + 60 * (R.pens - 4), n: 'pen' } : null,
-      plot: C.owned < 8 ? { k: 4, at: K.shop, kind: 1, price: 120 + 40 * (C.owned - 4), n: 'plot' } : null,
-      course: SH.waders && !SH.course ? { k: 5, at: K.shop, kind: 1, price: 400, n: 'racecourse' } : null,
+      pen: R.pens < 6 ? { k: 2, at: K.shop, kind: 1, price: 200 + 50 * (R.pens - 4), n: 'pen' } : null,
+      plot: C.owned < 8 ? { k: 4, at: K.shop, kind: 1, price: 80 + 30 * (C.owned - 4), n: 'plot' } : null,
+      course: SH.waders && !SH.course ? { k: 5, at: K.shop, kind: 1, price: 300, n: 'racecourse' } : null,
       goblin: W.tier < (P.hire || 1) ? { k: 1, at: { x: K.worker.x, z: 7.2 }, kind: 1, price: K.goblin[W.tier], n: 'goblin ' + (W.tier + 1) } : null,
       pump: SH.waders && M.level[0] < (P.tiers ? 3 : 1) ? { k: M.owned[0] ? 3 : 1, at: { x: K.machine.x, z: 7.2 }, kind: 0, price: K.tiers.machine.prices[0][M.level[0]], n: 'pump ' + (M.level[0] + 1) } : null,
       troll: SH.waders && T.tier < (P.tiers ? 4 : 1) ? { k: 1, at: { x: K.troll.x, z: 7.4 }, kind: 1, price: K.tiers.troll.prices[T.tier], n: 'troll ' + (T.tier + 1) } : null,

@@ -7,7 +7,7 @@
 // round trip, bad values, v18 migration, new run. Invariant monitor throughout.
 // Usage: node tools/check-orc.cjs dist/index.html [testA,testB]
 // Expected values come from the stated assumptions (GDD 14 items 139 to 151), not from CONFIG:
-// hut at x 27.5, z 6 (orc home 27.5, 7.4); hire 200 Horn-Shrapnel; 7.0 m/s; holds 1; posts at
+// hut at x 27.5, z 6 (orc home 27.5, 7.4); hire 120 Horn-Shrapnel; 7.0 m/s; holds 1; posts at
 // (0, -100), (210, 60), (-170, -180); 4 pens of 2 and an intake of 2; a patch banks 2 (grass 3)
 // and regrows in 240 s; escape 80 s after hunger starts (60 hungry + 20 rattling).
 const path = require('path');
@@ -120,37 +120,37 @@ async function testPanel() {
 }
 
 async function testHire() {
-  await start(HUT, { shop: { waders: 1 }, ranch: { res: [0, 0, 199] } });
-  check('bog open: Hire with a 200 Horn-Shrapnel swatch, greyed at 199; switches greyed', (await text('btnHarv0')) === 'Hire' && (await text('penSwatch0')) === '200' && (await has('btnHarv0', 'is-off')) && (await text('btnHarv1')) === 'Posts on' && (await text('btnHarv2')) === 'Patches on' && (await text('btnHarv3')) === 'Strays on' && (await has('btnHarv3', 'is-off')));
+  await start(HUT, { shop: { waders: 1 }, ranch: { res: [0, 0, 119] } });
+  check('bog open: Hire with a 120 Horn-Shrapnel swatch, greyed at 119; switches greyed', (await text('btnHarv0')) === 'Hire' && (await text('penSwatch0')) === '120' && (await has('btnHarv0', 'is-off')) && (await text('btnHarv1')) === 'Posts on' && (await text('btnHarv2')) === 'Patches on' && (await text('btnHarv3')) === 'Strays on' && (await has('btnHarv3', 'is-off')));
   await key(1);
-  check('key 1 at 199 Shrapnel: not hired', (await orc()).hired === 0 && (await ranch()).res[2] === 199);
-  await start(HUT, { shop: { waders: 1 }, ranch: { res: [0, 0, 300] }, crops: cropsWith() });
+  check('key 1 at 119 Shrapnel: not hired', (await orc()).hired === 0 && (await ranch()).res[2] === 119);
+  await start(HUT, { shop: { waders: 1 }, ranch: { res: [0, 0, 210] }, crops: cropsWith() });
   await key(1);
   const o = await orc();
-  check('key 1 hires: 200 spent, orc in the scene at its hut, notice', o.hired === 1 && (await ranch()).res[2] === 100 && o.inScene && o.x === HOME.x && o.z === HOME.z && (await text('notice')).startsWith('Fast feet, firm grip!'));
-  check('row 1 reads Tier up at 150, greyed at 100; switches lit', (await text('btnHarv0')) === 'Tier up' && (await text('penSwatch0')) === '150' && (await has('btnHarv0', 'is-off')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv3', 'is-off')));
+  check('key 1 hires: 120 spent, orc in the scene at its hut, notice', o.hired === 1 && (await ranch()).res[2] === 90 && o.inScene && o.x === HOME.x && o.z === HOME.z && (await text('notice')).startsWith('Fast feet, firm grip!'));
+  check('row 1 reads Tier up at 100, greyed at 90; switches lit', (await text('btnHarv0')) === 'Tier up' && (await text('penSwatch0')) === '100' && (await has('btnHarv0', 'is-off')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv3', 'is-off')));
   await key(2);
   await key(3);
   await key(4);
   check('keys 2 to 4 switch posts, patches and strays off', (await orc()).on.join() === '0,0,0' && (await text('btnHarv1')) === 'Posts off' && (await text('btnHarv2')) === 'Patches off' && (await text('btnHarv3')) === 'Strays off');
   const s = await savedNow();
-  check('hire and switches saved', s.v === SAVE_V && s.orc.hired === 1 && s.orc.on.join() === '0,0,0' && s.ranch.res[2] === 100);
+  check('hire and switches saved', s.v === SAVE_V && s.orc.hired === 1 && s.orc.on.join() === '0,0,0' && s.ranch.res[2] === 90);
   await key(1);
-  check('key 1 again: no second hire', (await ranch()).res[2] === 100);
+  check('key 1 again: no second hire', (await ranch()).res[2] === 90);
   await untilGame(() => window.__game.orc().notice === false, 6);
   check('the notice closes after 4 s', (await orc()).notice === false && (await hidden('notice')));
 }
 
 // Four tiers (owner 2026-12-11, "each tier should be better").
 async function testTiers() {
-  await start(HUT, kit([0, 0, 0], { ranch: { res: [0, 0, 650] } }));
+  await start(HUT, kit([0, 0, 0], { ranch: { res: [0, 0, 500] } }));
   check('an orc from before the tiers is tier 1', (await orc()).tier === 1 && (await text('penHead')) === 'Orc T1');
   const left = [];
   for (let k = 0; k < 4; k++) {
     await key(1);
     left.push((await ranch()).res[2] + ':' + (await orc()).tier);
   }
-  check('key 1 tiers it up for 150, 200 and 250, then no more', left.join() === '500:2,300:3,50:4,50:4', left.join());
+  check('key 1 tiers it up for 100, 150 and 200, then no more', left.join() === '400:2,250:3,50:4,50:4', left.join());
   check('the panel: Orc T4, Max, no price; a Company card', (await text('penHead')) === 'Orc T4' && (await text('btnHarv0')) === 'Max' && (await has('penSwatch0', 'is-empty')) && (await text('notice')).startsWith('Longer reach'));
   check('the tier saved', (await savedNow()).orc.tier === 4);
   const cfg = await ev(() => window.__game.tiers().orc);

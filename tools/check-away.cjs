@@ -73,15 +73,15 @@ async function testTap() {
   await loadAway(600, { ranch: { slots: slots([0]), modes: modes([1]) }, crops: noCrops() });
   const a = await away();
   const k = await kept();
-  check('10 min away: a fed red tap pen drips 5 (1 per 120 s)', Math.abs(a.secs - 600) < 3 && k.store[0] === 5 && a.fuel === 5, JSON.stringify({ secs: a.secs, store: k.store[0], fuel: a.fuel }));
-  check('the welcome-back card shows the Company line and the fuel', a.notice && !(await hidden('notice')) && (await text('notice')).startsWith('The ranch kept busy while you were out!') && (await text('notice')).includes('5 fuel dripped'), await text('notice'));
+  check('10 min away: a fed red tap pen drips 10 (1 per 60 s)', Math.abs(a.secs - 600) < 3 && k.store[0] === 10 && a.fuel === 10, JSON.stringify({ secs: a.secs, store: k.store[0], fuel: a.fuel }));
+  check('the welcome-back card shows the Company line and the fuel', a.notice && !(await hidden('notice')) && (await text('notice')).startsWith('The ranch kept busy while you were out!') && (await text('notice')).includes('10 fuel dripped'), await text('notice'));
   const s = await savedNow();
-  check('saved at once: tank 5 and a fresh timestamp (never counted twice)', s.sustain.store[0] === 5 && s.savedAt >= t0, JSON.stringify({ store: s.sustain.store[0], savedAt: s.savedAt - t0 }));
+  check('saved at once: tank 10 and a fresh timestamp (never counted twice)', s.sustain.store[0] === 10 && s.savedAt >= t0, JSON.stringify({ store: s.sustain.store[0], savedAt: s.savedAt - t0 }));
   await waitGame(5.3);
   check('the card closes after 5 s of play', await hidden('notice'));
   await loadAway(CAP + 3600, { ranch: { slots: slots([0, 8]), modes: modes([1]) }, crops: noCrops() });
   const c = await away();
-  check('20 h away is capped at 8 h; the tank stops at 10', Math.abs(c.secs - CAP) < 1 && (await kept()).store[0] === 10, JSON.stringify({ secs: c.secs, store: (await kept()).store[0] }));
+  check('20 h away is capped at 8 h; the tank stops at 20', Math.abs(c.secs - CAP) < 1 && (await kept()).store[0] === 20, JSON.stringify({ secs: c.secs, store: (await kept()).store[0] }));
 }
 
 async function testBreed() {
@@ -100,10 +100,10 @@ async function testBreed() {
 }
 
 async function testHorn() {
-  await loadAway(1000, { ranch: { slots: slots([0, 4]), modes: modes([2]) }, crops: noCrops() });
+  await loadAway(500, { ranch: { slots: slots([0, 4]), modes: modes([2]) }, crops: noCrops() });
   const a = await away();
   const k = await kept();
-  check('1000 s away: each trim unicorn grows one horn and holds it', a.horns === 2 && k.horn[0] === 1 && k.horn[1] === 1, JSON.stringify({ horns: a.horns, horn: k.horn.slice(0, 2) }));
+  check('500 s away: each trim unicorn grows one horn and holds it', a.horns === 2 && k.horn[0] === 1 && k.horn[1] === 1, JSON.stringify({ horns: a.horns, horn: k.horn.slice(0, 2) }));
   check('the card lists horns, no fuel', (await text('notice')).includes('2 horns grown') && !(await text('notice')).includes('fuel'), await text('notice'));
 }
 
@@ -128,7 +128,7 @@ async function testFrozen() {
   const w = await ev(() => window.__game.worker());
   const b = await ev(() => window.__game.bounty());
   check('a hungry pen stays as it was: same hunger, no escape, nothing made', f.phase[0] === PH.hungry && Math.abs(f.hungry[0] - 30) < 1 && f.escapes === 0 && k.store[0] === 0 && (await ranch()).slots[0] === 0, JSON.stringify({ phase: f.phase[0], hungry: f.hungry[0], store: k.store[0] }));
-  check('a fed pen keeps its food and works the whole hour (tank 10)', Math.abs(f.food[1] - 100) < 1 && k.store[1] === 10, JSON.stringify({ food: f.food[1], store: k.store[1] }));
+  check('a fed pen keeps its food and works the whole hour (tank 20)', Math.abs(f.food[1] - 100) < 1 && k.store[1] === 20, JSON.stringify({ food: f.food[1], store: k.store[1] }));
   check('the goblin is frozen: no chores, snack time kept', w.chores === 0 && Math.abs(w.snack - 50) < 1);
   check('bounties are frozen: a row opened on the load still has its 480 s (an hour would close it)', b.left[0] > 470 && b.color[0] >= 0, String(b.left[0]));
 }
@@ -139,7 +139,7 @@ async function testEdges() {
   check('a clock set backward: no away time, nothing made, no card', a.secs === 0 && (await kept()).store[0] === 0 && !a.notice);
   await loadAway(null, { ranch: { slots: slots([0]), modes: modes([1]) }, crops: noCrops() });
   check('a save without a timestamp: no away time', (await away()).secs === 0 && (await kept()).store[0] === 0);
-  await loadAway(30, { ranch: { slots: slots([0]), modes: modes([1]) }, sustain: { clock: [100] }, crops: noCrops() });
+  await loadAway(30, { ranch: { slots: slots([0]), modes: modes([1]) }, sustain: { clock: [40] }, crops: noCrops() });
   const s = await away();
   check('30 s away: the drip still comes, but no card (under 60 s)', s.fuel === 1 && (await kept()).store[0] === 1 && !s.notice && (await hidden('notice')), JSON.stringify(s));
   const t0 = Date.now();
@@ -164,12 +164,12 @@ async function testHidden() {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   const a = await away();
-  check('hidden 15 min then back: 900 s away, 7 drips', Math.abs(a.secs - 900) < 3 && (await kept()).store[0] === 7 && a.fuel === 7, JSON.stringify({ secs: a.secs, store: (await kept()).store[0] }));
+  check('hidden 15 min then back: 900 s away, 15 drips', Math.abs(a.secs - 900) < 3 && (await kept()).store[0] === 15 && a.fuel === 15, JSON.stringify({ secs: a.secs, store: (await kept()).store[0] }));
   const s = await savedNow();
-  check('saved at once after coming back (timestamp on the moved clock)', s.sustain.store[0] === 7 && s.savedAt >= (await ev(() => Date.now())) - 5000);
+  check('saved at once after coming back (timestamp on the moved clock)', s.sustain.store[0] === 15 && s.savedAt >= (await ev(() => Date.now())) - 5000);
   await ev(() => { window.__game.continueRun(); window.__game.fast(1); });
   const r = await away();
-  check('loading that save at once adds no more (never counted twice)', r.secs < 3 && (await kept()).store[0] === 7, JSON.stringify({ secs: r.secs, store: (await kept()).store[0] }));
+  check('loading that save at once adds no more (never counted twice)', r.secs < 3 && (await kept()).store[0] === 15, JSON.stringify({ secs: r.secs, store: (await kept()).store[0] }));
   await ev(() => { Date.now = window.__realNow; });
 }
 

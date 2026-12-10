@@ -6,7 +6,7 @@
 // save v18 round trip, bad values, v17 migration, new run. Invariant monitor throughout.
 // Usage: node tools/check-troll.cjs dist/index.html [testA,testB]
 // Expected values come from the stated assumptions (GDD 14 items 127 to 138), not from CONFIG:
-// den at x 22.5, z 6 (troll home 22.5, 7.4); hire 300 Sparkle-Steaks; 3.0 m/s; cart 2; posts
+// den at x 22.5, z 6 (troll home 22.5, 7.4); hire 200 Sparkle-Steaks; 3.0 m/s; cart 2; posts
 // at (0, -100), (210, 60), (-170, -180); 4 pens of 2 and an intake of 2; grass ripe at 240 s,
 // 2 portions; hungry after 240 s fed, rattling 60 s later, escape 20 s after that.
 const path = require('path');
@@ -113,15 +113,15 @@ async function testPanel() {
 }
 
 async function testHire() {
-  await start(DEN, { shop: { waders: 1 }, ranch: { res: [0, 299, 0] } });
-  check('bog open: Hire with a 300 Sparkle-Steaks swatch, greyed at 299; switches greyed', (await text('btnHarv0')) === 'Hire' && (await text('penSwatch0')) === '300' && (await has('btnHarv0', 'is-off')) && (await text('btnHarv1')) === 'Posts on' && (await has('btnHarv1', 'is-off')) && (await text('btnHarv2')) === 'Plots on');
+  await start(DEN, { shop: { waders: 1 }, ranch: { res: [0, 199, 0] } });
+  check('bog open: Hire with a 200 Sparkle-Steaks swatch, greyed at 199; switches greyed', (await text('btnHarv0')) === 'Hire' && (await text('penSwatch0')) === '200' && (await has('btnHarv0', 'is-off')) && (await text('btnHarv1')) === 'Posts on' && (await has('btnHarv1', 'is-off')) && (await text('btnHarv2')) === 'Plots on');
   await key(1);
-  check('key 1 at 299 steaks: not hired', (await troll()).hired === 0 && (await ranch()).res[1] === 299);
-  await start(DEN, { shop: { waders: 1 }, ranch: { res: [0, 400, 0] } });
+  check('key 1 at 199 steaks: not hired', (await troll()).hired === 0 && (await ranch()).res[1] === 199);
+  await start(DEN, { shop: { waders: 1 }, ranch: { res: [0, 300, 0] } });
   await key(1);
   const t = await troll();
-  check('key 1 hires: 300 spent, troll in the scene at its den, notice', t.hired === 1 && (await ranch()).res[1] === 100 && t.inScene && t.x === HOME.x && t.z === HOME.z && (await text('notice')).startsWith('Strong back, no questions asked!'));
-  check('row 1 reads Tier up at 300, greyed at 100; switches lit', (await text('btnHarv0')) === 'Tier up' && (await text('penSwatch0')) === '300' && (await has('btnHarv0', 'is-off')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv2', 'is-off')));
+  check('key 1 hires: 200 spent, troll in the scene at its den, notice', t.hired === 1 && (await ranch()).res[1] === 100 && t.inScene && t.x === HOME.x && t.z === HOME.z && (await text('notice')).startsWith('Strong back, no questions asked!'));
+  check('row 1 reads Tier up at 200, greyed at 100; switches lit', (await text('btnHarv0')) === 'Tier up' && (await text('penSwatch0')) === '200' && (await has('btnHarv0', 'is-off')) && !(await has('btnHarv1', 'is-off')) && !(await has('btnHarv2', 'is-off')));
   await key(2);
   await key(3);
   check('keys 2 and 3 switch posts and plots off', (await troll()).on.join() === '0,0' && (await text('btnHarv1')) === 'Posts off' && (await text('btnHarv2')) === 'Plots off');
@@ -135,14 +135,14 @@ async function testHire() {
 
 // Four tiers (owner 2026-12-11, "each tier should be better").
 async function testTiers() {
-  await start(DEN, kit([0, 0], { ranch: { res: [0, 1400, 0] } }));
+  await start(DEN, kit([0, 0], { ranch: { res: [0, 950, 0] } }));
   check('a troll from before the tiers is tier 1', (await troll()).tier === 1 && (await text('penHead')) === 'Troll T1');
   const left = [];
   for (let k = 0; k < 4; k++) {
     await key(1);
     left.push((await ranch()).res[1] + ':' + (await troll()).tier);
   }
-  check('key 1 tiers it up for 300, 450 and 600, then no more', left.join() === '1100:2,650:3,50:4,50:4', left.join());
+  check('key 1 tiers it up for 200, 300 and 400, then no more', left.join() === '750:2,450:3,50:4,50:4', left.join());
   check('the panel: Troll T4, Max, no price, greyed; a Company card', (await text('penHead')) === 'Troll T4' && (await text('btnHarv0')) === 'Max' && (await has('penSwatch0', 'is-empty')) && (await has('btnHarv0', 'is-off')) && (await text('notice')).startsWith('Bigger troll'));
   check('the tier saved', (await savedNow()).troll.tier === 4);
   const cfg = await ev(() => window.__game.tiers().troll);
