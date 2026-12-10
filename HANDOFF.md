@@ -16,6 +16,8 @@ One scope each, W1 first. Rule 4: one sample of each at play size (a GIF for the
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD).
 - Not published because the Mac fps job fails. See Performance.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). Sent, no answer yet: the yard pieces (barn, stations, harvester, tools) and the clean HUD.
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 353); looks still go to the owner as samples. Save format v27 (`tools/expect.cjs`).
+- Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 
 ## How the art works
