@@ -481,7 +481,7 @@ export function checkWorld(violations, pl, pool) {
 
 // True when x, z lies inside a crystal wall box of a loaded chunk.
 // HOT
-function inWall(x, z) {
+export function inWall(x, z) {
   const s = slotOf.get(keyOf(Math.floor(x / S), Math.floor(z / S)));
   if (s === undefined) return false;
   const base = s * MAXW * WF;
@@ -537,7 +537,7 @@ export function propHits() {
   const out = [];
   for (let s = 0; s < SLOTS; s++) {
     if (!slotUsed[s]) continue;
-    for (let h = 0; h < hitCount[s]; h++) out.push({ x: hits[(s * MAX_HITS + h) * 3], z: hits[(s * MAX_HITS + h) * 3 + 1] });
+    for (let h = 0; h < hitCount[s]; h++) out.push({ x: hits[(s * MAX_HITS + h) * 3], z: hits[(s * MAX_HITS + h) * 3 + 1], r: hits[(s * MAX_HITS + h) * 3 + 2] });
   }
   return out;
 }

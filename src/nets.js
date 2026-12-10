@@ -112,6 +112,18 @@ export function takeSpent() {
   return n;
 }
 
+// Brings every missed net lying in the field back (the barn and posts: a full refill). How many.
+// HOT
+export function recallNets() {
+  let n = 0;
+  for (const g of ground) {
+    if (!g.on) continue;
+    g.on = false;
+    n++;
+  }
+  return n;
+}
+
 // After loading a save, nets not in hand count as spent until the next barn refill.
 export function setSpent(n) {
   spent = n;

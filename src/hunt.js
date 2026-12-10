@@ -8,7 +8,7 @@ import { keepUnicorn } from './book.js';
 import { EDGE } from './caverns.js';
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { fireNet, takePickedUp, takeSpent, netCounts, setSpent } from './nets.js';
+import { fireNet, takePickedUp, takeSpent, netCounts, recallNets, setSpent } from './nets.js';
 import { pool, nearestTangled, addTaps, releaseFromCart, fairness, corkTarget, corkIt, FREE, TANGLED, CORKED } from './unicorns.js';
 import { placeClamp, takeClampsPicked, recallClamps, clampCounts, clampsHolding } from './clamps.js';
 import { dropBait, throwBait } from './bait.js';
@@ -257,8 +257,10 @@ function faint(pl) {
 // Nets and pips back to full (barn and pickup posts). Returns true when anything changed.
 // HOT
 function refill() {
+  // Missed nets too: six lying unseen in the field left a player with none for good (R2).
+  recallNets();
   const c = netCounts();
-  const full = CONFIG.net.count - c.flying - c.landed - c.pending;
+  const full = CONFIG.net.count - c.flying - c.pending;
   const changed = hunt.nets !== full || hunt.pips !== CONFIG.pips.count || hunt.corks !== TT.corks;
   takeSpent();
   hunt.nets = full;

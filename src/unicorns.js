@@ -6,7 +6,7 @@
 // Every field is reset on spawn and on free; nothing is created during play.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { collide, ringAt, RING_MEADOW, RING_BOG, RING_CAVERNS, RING_VOLCANO } from './world.js';
+import { collide, inWall, ringAt, RING_MEADOW, RING_BOG, RING_CAVERNS, RING_VOLCANO } from './world.js';
 import { EDGE } from './caverns.js';
 import { dropTrail } from './trails.js';
 import { drops, bits, eatBit, readBoost } from './bait.js';
@@ -227,6 +227,8 @@ function trySpawn(pl) {
     pushOutOfYard(pl.x + Math.cos(a) * d, pl.z + Math.sin(a) * d, spawnSpot);
     // Out of props and crystal walls too (5a.1: never born inside a wall).
     collide(spawnSpot, U.radius * U.bigScale);
+    // Pushed out of one wall it can land in the next (R2): not born there.
+    if (inWall(spawnSpot.x, spawnSpot.z)) continue;
     const x = spawnSpot.x;
     const z = spawnSpot.z;
     const r = Math.hypot(x, z);
@@ -319,7 +321,11 @@ function wander(u, dt) {
     u.timer = walking ? U.wanderMin + Math.random() * (U.wanderMax - U.wanderMin) : U.idleMin + Math.random() * (U.idleMax - U.idleMin);
     u.want = u.heading + (Math.random() - 0.5) * 2.4;
   }
-  if (u.state !== WANDER) return;
+  if (u.state !== WANDER) {
+    // Standing where a chunk has just loaded, it is moved out of that chunk's walls and props (R2).
+    collide(u, U.radius * (u.big ? U.bigScale : 1));
+    return;
+  }
   const r = Math.hypot(u.x, u.z);
   if (r > EDGE - 8) u.want = Math.atan2(u.x, u.z);
   turn(u, dt);

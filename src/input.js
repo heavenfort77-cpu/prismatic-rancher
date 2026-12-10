@@ -86,9 +86,15 @@ function onKey(e) {
     return;
   }
   const action = KEYS[e.code];
-  if (!action || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!action) return;
+  // Let go is let go, whatever else is held (Ctrl or Alt down would leave the player walking).
+  if (e.type === 'keyup') {
+    input[action] = false;
+    return;
+  }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (enabled) e.preventDefault();
-  input[action] = enabled && e.type === 'keydown';
+  input[action] = enabled;
 }
 
 function onDown(e) {

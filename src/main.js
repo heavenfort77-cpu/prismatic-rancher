@@ -79,7 +79,7 @@
 //   ?noping turns pings off, ?nounicorns stops natural spawns,
 //   ?stream=off|noground|noprops turns parts of streaming off (heap control ladder only).
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG, t } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
 import { makeGround, setYardGround, drawGround } from './ground.js';
 import { loadSprites, spritesReady, setSpriteView } from './sprites.js';
@@ -167,6 +167,22 @@ let testSpeed = 1;
 // The credits close back to play once they have shown skipAfter seconds (5c.2).
 function closeEnding() {
   if (sceneName === 'ending' && ending.shownT >= CONFIG.ending.skipAfter) setScene('play');
+}
+
+// The New game button (R2): with a ranch saved, the first press only asks; the second starts over.
+let newArmed = false;
+function askNew() {
+  if (loadSave() && !newArmed) {
+    newArmed = true;
+    setText(dom.btnNew, t('newGameSure'));
+    return;
+  }
+  newRun();
+}
+
+function disarmNew() {
+  newArmed = false;
+  setText(dom.btnNew, t('newGame'));
 }
 
 function newRun() {
@@ -281,7 +297,7 @@ const scenes = {
     exit() { show(dom.loading, false); },
   },
   title: {
-    enter() { show(dom.title, true); needRender = true; },
+    enter() { disarmNew(); show(dom.title, true); needRender = true; },
     step() {},
     draw() { renderIfNeeded(); },
     exit() { show(dom.title, false); },
@@ -792,7 +808,7 @@ function showError(e) {
 
 function bindButtons() {
   dom.btnPlay.addEventListener('click', continueRun);
-  dom.btnNew.addEventListener('click', newRun);
+  dom.btnNew.addEventListener('click', askNew);
   dom.btnPerf.addEventListener('click', () => {
     perfState.enabled = !perfState.enabled;
     setPerfButton(perfState.enabled);

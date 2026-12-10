@@ -1733,6 +1733,8 @@ export const CONFIG = Object.freeze({
     play: 'Play',
     // New game button (clears the save).
     newGame: 'New game',
+    // The same button once pressed with a ranch saved (R2): the next press starts over.
+    newGameSure: 'Lose this ranch? Press again',
     // Perf meter toggle, off.
     perfOff: 'Perf meter: off',
     // Perf meter toggle, on.
