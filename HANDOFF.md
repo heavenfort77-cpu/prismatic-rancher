@@ -39,7 +39,7 @@ Updated 2026-12-10 15:40 (Brunei). Read this file first; nothing else is needed 
 ## Checks
 - During a batch run only the affected and failed checks, fast: `node -r ./tools/fast.cjs tools/check-x.cjs dist/index.html`; always `node tools/check-static.cjs src/*.js` and `node tools/check-hot.cjs src/*.js`. Normal speed only: layout, minimap (and `phone`), runtime.
 - One full run at the end, on GitHub: `sh tools/ci-run.sh` (6 Linux jobs, under 2 min; `mac` also waits for the fps job, 11 min). Count the FAIL lines; only one run at a time gets through, the next one queues.
-- Full list: 39 checks (office, controls and fuzz new on `race-office`) and 40 planted faults; seven more faults for the walk and music in `tools/mutations-7.json` (the four walk ones caught here; the three music ones not run: real-speed, slow) (`tools/ci-parts.txt`). Last full results: run 13 (9cfb07c, `race-office`) 6 of 6 Linux jobs. The check-meet flake `its first runner home wins: posted` was the check reading one play step too early; fixed. Playthrough bots (a report, not a gate): `node -r ./tools/fast.cjs tools/check-jam.cjs dist/index.html genre:aptitude,...|all 120 out.json`, about 40 s a bot.
+- Full list: 39 checks (office, controls and fuzz new on `race-office`) and 40 planted faults; seven more faults for the walk and music in `tools/mutations-7.json` (the four walk ones caught here; the three music ones not run: real-speed, slow) (`tools/ci-parts.txt`). Last full results: run 19 (e3be8ba, `race-office`) 6 of 6 Linux jobs. The check-meet flake `its first runner home wins: posted` was the check reading one play step too early; fixed. Playthrough bots (a report, not a gate): `node -r ./tools/fast.cjs tools/check-jam.cjs dist/index.html genre:aptitude,...|all 120 out.json`, about 40 s a bot.
 
 ## Performance (open; blocks publishing)
 Limits: worst frame 100 ms, p95 25 ms, 60 fps, the bog within 10% of the hub.
@@ -57,7 +57,7 @@ Limits: worst frame 100 ms, p95 25 ms, 60 fps, the bog within 10% of the hub.
 - Triangles 108,000 to 5,600; 30 draw calls. Our code per frame, measured here: 0.3 to 0.5 ms, no growth over 30 visits.
 - Run 8's two long frames were inside our frame function (195 ms with 167 ms ours; 109 with 95), so they are not proven to be the machine; garbage collection or a graphics driver stall inside a draw call are guesses. The slowdown over time in run 7 did not repeat in run 8. The blank control page also spiked (1,336 ms at the start of run 8), so the machine is noisy too.
 - Run 10's FAIL lines: the bog 152 fps against the hub's 233 (the rule: within 10%); volc1 worst frame 112 ms.
-- **Cause found 2026-12-10 (item 369): the machine, not the game.** Ladder: `tools/perf-ladder.cjs`, branch `ci/ladder`. Each long frame is now logged by part (logic, drawing). The gate itself is the owner's to change: measure the hub and the bog back to back, at the screen's own rate, against an empty page in the same run.
+- **2026-12-10 (item 369): the bog-under-hub failure is the order it is measured in (the machine slows partway); the long frames are probably the machine, not proven.** Ladder: `tools/perf-ladder.cjs`, branch `ci/ladder`. Each long frame is now logged by part (logic, drawing). The gate itself is the owner's to change: measure the hub and the bog back to back, at the screen's own rate, against an empty page in the same run.
 
 ## Open, art and HUD
 - `CONFIG.camera.viewHeightPhone` went 17 to 20 with the sprites (the boxes were smaller).
