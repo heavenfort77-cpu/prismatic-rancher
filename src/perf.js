@@ -33,6 +33,14 @@ export const perfState = {
   line: '',
 };
 
+// Milliseconds of our own code in the last drawn frame: a long frame whose js is small was not
+// spent in the game's code.
+let lastJs = 0;
+// HOT
+export function noteJs(ms) {
+  lastJs = ms;
+}
+
 // Records a named event for the long-frame log (chunk build, save, ...).
 // HOT
 export function markEvent(name) {
@@ -115,7 +123,7 @@ function logLongFrame(ms, now) {
   for (let i = 0; i < C.eventRing; i++) {
     if (evTime[i] > 0 && now - evTime[i] <= C.lookBackMs) before.push(EVENTS[evCode[i]] || '?');
   }
-  longLog.push({ ms: Math.round(ms), at: Math.round(now), before: before.join(',') });
+  longLog.push({ ms: Math.round(ms), js: Math.round(lastJs), timed: playClock > C.settle && playClock <= C.settle + C.timed, at: Math.round(now), before: before.join(',') });
 }
 
 export function longFrames() { return longLog.slice(); }

@@ -47,6 +47,34 @@ async function startAt(page, x, z) {
   }, [x, z]);
 }
 
+// Control (real graphics chip only): a page that only clears a canvas each frame, 6 s to settle and
+// 20 s timed like a visit. It is printed, not gated: the machine's own spikes, beside the game's.
+async function blank(browser, name) {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const st = await p.evaluate(() => new Promise((done) => {
+    const c = document.createElement('canvas');
+    document.body.appendChild(c);
+    const gl = c.getContext('webgl2');
+    const t = [];
+    let last = 0;
+    let t0 = 0;
+    const f = (now) => {
+      if (!t0) t0 = now;
+      if (last && now - t0 > 6000) t.push(now - last);
+      last = now;
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (now - t0 < 26000) requestAnimationFrame(f);
+      else {
+        t.sort((x, y) => x - y);
+        done({ fps: 1000 * t.length / t.reduce((x, y) => x + y, 0), p95: t[Math.floor(t.length * 0.95)], worst: t[t.length - 1] });
+      }
+    };
+    requestAnimationFrame(f);
+  }));
+  console.log(`${name} fps ${st.fps.toFixed(0)} p95 ${st.p95.toFixed(1)} worst ${st.worst.toFixed(0)}`);
+  await p.close();
+}
+
 // The bot is steered inside the page (__game.autoBot): steering from outside sent new
 // numbers in ten times a second, and V8 kept compiled leftovers of each call until memory
 // pressure, which showed as heap growth (heap-ladder: run 0.110 vs run-inpage 0.019 MB/visit).
@@ -143,6 +171,7 @@ function printDiff(a, b) {
 
 (async () => {
   const browser = await chromium.launch({ executablePath: realGpu ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome', headless: !realGpu, args: ARGS });
+  if (realGpu) await blank(browser, 'blank-start');
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   page.on('pageerror', (e) => fails.push('page error: ' + e.message));
   await page.goto('file://' + file + '?test&perf=1&tier=medium');
@@ -281,6 +310,8 @@ function printDiff(a, b) {
   if (realGpu && c.avgFps < hub.avgFps * 0.9) fails.push(`heavy fps ${c.avgFps.toFixed(0)} more than 10% under hub ${hub.avgFps.toFixed(0)}`);
   if (heapDiff) printDiff(snaps[0], snaps[1]);
   const longs = await page.evaluate(() => window.__game.longFrames());
+  for (const l of longs) if (l.timed) console.log(`long   ${l.ms} ms, our code ${l.js} ms, at ${l.at}, before: ${l.before}`);
+  if (realGpu) await blank(browser, 'blank-end');
   console.log(`heap per visit (MB): ${visits.map((x) => (x.heapBytes / 1048576).toFixed(2)).join(' ')}`);
   console.log(`heap growth visit2->10 ${heapGrow.toFixed(2)} MB; long frames >100ms: ${longs.length}${longs.length ? ' ' + JSON.stringify(longs.slice(0, 5)) : ''}`);
   console.log(realGpu ? 'GPU: real; fps gates applied' : 'GPU: software (SwiftShader); fps, p95 and worst are NOT valid and not gated');
