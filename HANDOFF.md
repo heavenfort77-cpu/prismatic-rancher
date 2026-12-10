@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-10 (6a.2 live; built on main and not published: 6b race meets and betting, and the art in the game, G1 to G3: every box and line is a sprite; the Mac fps job still fails, see the art rule and GDD 14 items 345 to 351). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step. Batch details up to 5e.2: `docs/tracking/archive/HANDOFF-2026-12-10.md` (do not read unless a batch needs one).
+Updated 2026-12-10 (6a.2 live; built on main and not published: 6b race meets and betting, the art in the game, G1 to G3 (every box and line is a sprite), and the clean HUD, H1 (GDD 14 item 352); the Mac fps job still fails, see the art rule and GDD 14 items 345 to 351). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step. Batch details up to 5e.2: `docs/tracking/archive/HANDOFF-2026-12-10.md` (do not read unless a batch needs one).
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.

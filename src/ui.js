@@ -5,6 +5,7 @@ import { t } from './config.js';
 
 const IDS = ['ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar', 'heatFill', 'rodeoBar', 'rodeoFill', 'rodeoB0', 'rodeoB1', 'rodeoB2', 'view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
+  'btnSwap', 'netCount', 'clampCount', 'throwCount', 'dropCount', 'corkCount', 'wNet', 'wTie', 'wFeed', 'wPick', 'wPop', 'wBoost', 'wHook',
   'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
   'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'baitIcon', 'btnCork', 'btnLeaf', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause',
   'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'penModes', 'feedCount', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
@@ -39,6 +40,12 @@ export function grabDom() {
   setText(dom.btnClose, t('close'));
   dom.btnPause.setAttribute('aria-label', t('pauseLabel'));
   dom.btnAct.setAttribute('aria-label', t('actLabel'));
+  dom.btnSwap.setAttribute('aria-label', t('swapLabel'));
+  for (const w of ['Net', 'Tie', 'Feed', 'Pick', 'Pop', 'Boost', 'Hook']) setText(dom['w' + w], t('word' + w));
+  for (const w of ['Clamp', 'Throw', 'Drop', 'Cork']) {
+    setText(dom['btn' + w].querySelector('.tool__word'), t('word' + w));
+    setText(dom['btn' + w].querySelector('.tool__key'), t('key' + w));
+  }
   dom.btnClamp.setAttribute('aria-label', t('clampLabel'));
   dom.btnThrow.setAttribute('aria-label', t('throwLabel'));
   dom.btnDrop.setAttribute('aria-label', t('dropLabel'));

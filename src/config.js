@@ -1351,9 +1351,9 @@ export const CONFIG = Object.freeze({
     // World radius shown on the map, units (player at the centre, north up like the camera).
     range: 60,
     // Map diameter on touch screens, CSS px.
-    sizePhone: 120,
+    sizePhone: 88,
     // Map diameter with a mouse, CSS px.
-    sizeDesk: 160,
+    sizeDesk: 120,
     // Fewest seconds between redraws; it redraws only when something moved or changed.
     every: 0.1,
     // Player movement that counts as a change, units.
@@ -1405,9 +1405,15 @@ export const CONFIG = Object.freeze({
     // Range in which an off-screen unicorn shows a track ping.
     range: 48,
     // Most pings shown at once.
-    max: 5,
+    // H1 (clean HUD): the rarest one only.
+    max: 1,
     // Ping inset from the screen edge, CSS px.
     inset: 30,
+    // The top right corner kept clear for the pause button and the minimap, CSS px.
+    cornerW: 140,
+    cornerH: 200,
+    // And the bottom right corner, for the buttons.
+    buttonsH: 160,
   }),
 
   colors: Object.freeze({
@@ -1685,6 +1691,23 @@ export const CONFIG = Object.freeze({
     pauseLabel: 'Pause',
     // Action button label for screen readers (fires a net, or mashes to tie).
     actLabel: 'Net or tie',
+    // The action button's word for what it does now, and the tools' words and keys (H1).
+    wordNet: 'Net',
+    wordTie: 'Tie',
+    wordFeed: 'Feed',
+    wordPick: 'Pick',
+    wordPop: 'Pop',
+    wordBoost: 'Boost',
+    wordHook: 'Hook',
+    wordClamp: 'Trap',
+    wordThrow: 'Throw',
+    wordDrop: 'Bait',
+    wordCork: 'Cork',
+    keyClamp: 'Q',
+    keyThrow: 'R',
+    keyDrop: 'G',
+    keyCork: 'T',
+    swapLabel: 'Next tool',
     // Clamp button label for screen readers.
     clampLabel: 'Set clamp',
     // Toot Tap tool button (4b), for screen readers.

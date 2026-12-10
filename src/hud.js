@@ -7,6 +7,8 @@
 import { CONFIG } from './config.js';
 import { hunt, canEatLeaf } from './hunt.js';
 import { pool, FREE } from './unicorns.js';
+import { inYard } from './yard.js';
+import { iconUrl } from './sprites.js';
 import { show, setText } from './ui.js';
 
 const RAR = CONFIG.rarity;
@@ -22,7 +24,7 @@ const pings = [];
 const el = {};
 // Debug flag ?noping: pings off, for the heap control ladder only.
 const pingsOff = new URLSearchParams(location.search).has('noping');
-const shown = { baitColor: -2, leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
+const shown = { yard: null, baitColor: -2, leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
 const knockPips = [];
 const clampPips = [];
 const corkPips = [];
@@ -32,7 +34,9 @@ export function makeHud(dom) {
   for (let i = 0; i <= 4096; i++) PX.push(i + 'px');
   Object.assign(el, { nets: dom.nets, cart: dom.cart, tie: dom.tie, meter: dom.tieMeter, window: dom.tieWindow, act: dom.btnAct, pings: dom.pings, stash: dom.stash,
     pips: dom.pips, clamps: dom.clamps, bait: dom.baitCount, smear: dom.smear, reverse: dom.revBadge, faint: dom.faint, btnClamp: dom.btnClamp, btnThrow: dom.btnThrow, btnDrop: dom.btnDrop,
+    hud: dom.hud, netCount: dom.netCount, clampCount: dom.clampCount, throwCount: dom.throwCount, dropCount: dom.dropCount, corkCount: dom.corkCount,
     corks: dom.corks, btnCork: dom.btnCork, canisters: dom.canisters, btnLeaf: dom.btnLeaf, baitIcon: dom.baitIcon });
+  bindSwap(dom);
   for (let i = 0; i < CONFIG.net.count; i++) netPips.push(addChild(el.nets, 'hud__net'));
   for (let i = 0; i < CONFIG.pips.count; i++) knockPips.push(addChild(el.pips, 'hud__pip'));
   for (let i = 0; i < CONFIG.clamp.count; i++) clampPips.push(addChild(el.clamps, 'hud__clamp'));
@@ -42,6 +46,27 @@ export function makeHud(dom) {
     const p = addChild(el.pings, 'ping is-hidden');
     pings.push({ el: p, label: addChild(p, 'ping__pip'), idx: -1, color: -1, x: -1, y: -1, on: false });
   }
+}
+
+// Clean HUD (H1): on a phone one tool is in hand, the swap button takes the next.
+function bindSwap(dom) {
+  const tools = [dom.btnClamp, dom.btnThrow, dom.btnDrop, dom.btnCork];
+  let k = 0;
+  const hold = () => tools.forEach((b, i) => b.classList.toggle('is-stowed', i !== k));
+  dom.btnSwap.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    k = (k + 1) % tools.length;
+    hold();
+  });
+  hold();
+}
+
+// The HUD's pictures, cut from the sprite sheets once they are in (load only).
+export function paintIcons() {
+  const icons = { cart: ['cart', 0], heart: ['heart', 0], fuel: ['fuel', 0], steak: ['steak', 0], shard: ['shard', 0], net: ['net', 0], netted: ['netted', 0], bin: ['bin', 2], crop: ['crop', 1], star: ['star', 0], puff: ['puff', 0],
+    hook: ['hook', 0], clamp: ['clamp', 0], crumb: ['crumb', 0], bait: ['bait', 0], cork: ['mark', 1], leaf: ['crop', 25], swap: ['swap', 0], elder: ['elder', 1], post: ['post', 0], gate: ['gate', 0] };
+  for (const k of Object.keys(icons)) document.documentElement.style.setProperty('--i-' + k, iconUrl(icons[k][0], icons[k][1]));
 }
 
 function addChild(parent, cls) {
@@ -55,12 +80,18 @@ function addChild(parent, cls) {
 export function updateHud(cam, w, h) {
   if (hunt.nets !== shown.nets) {
     shown.nets = hunt.nets;
+    setText(el.netCount, STEP_TEXT_N[hunt.nets]);
     for (let i = 0; i < netPips.length; i++) netPips[i].classList.toggle('is-empty', i >= hunt.nets);
   }
   if (hunt.cartVersion !== shown.cart) drawCartSlots();
   if (hunt.deliveredTotal !== shown.stash) {
     shown.stash = hunt.deliveredTotal;
     setText(el.stash, countText(hunt.deliveredTotal));
+  }
+  const yard = inYard(cam.position.x, cam.position.z);
+  if (yard !== shown.yard) {
+    shown.yard = yard;
+    el.hud.classList.toggle('is-yard', yard);
   }
   drawTie();
   drawTools();
@@ -73,16 +104,21 @@ export function updateHud(cam, w, h) {
 function drawTools() {
   if (hunt.pips !== shown.pips) {
     shown.pips = hunt.pips;
+    el.hud.classList.toggle('is-hurt', hunt.pips < knockPips.length);
     for (let i = 0; i < knockPips.length; i++) knockPips[i].classList.toggle('is-empty', i >= hunt.pips);
   }
   if (hunt.clamps !== shown.clamps) {
     shown.clamps = hunt.clamps;
+    setText(el.clampCount, STEP_TEXT_N[hunt.clamps]);
     for (let i = 0; i < clampPips.length; i++) clampPips[i].classList.toggle('is-empty', i >= hunt.clamps);
     el.btnClamp.classList.toggle('is-empty', hunt.clamps <= 0);
   }
   if (hunt.bait !== shown.bait) {
     shown.bait = hunt.bait;
-    setText(el.bait, STEP_TEXT_N[Math.min(hunt.bait, STEP_TEXT_N.length - 1)]);
+    const left = STEP_TEXT_N[Math.min(hunt.bait, STEP_TEXT_N.length - 1)];
+    setText(el.bait, left);
+    setText(el.throwCount, left);
+    setText(el.dropCount, left);
     el.btnThrow.classList.toggle('is-empty', hunt.bait <= 0);
     el.btnDrop.classList.toggle('is-empty', hunt.bait <= 0);
   }
@@ -93,6 +129,7 @@ function drawTools() {
   }
   if (hunt.corks !== shown.corks) {
     shown.corks = hunt.corks;
+    setText(el.corkCount, STEP_TEXT_N[hunt.corks]);
     for (let i = 0; i < corkPips.length; i++) corkPips[i].classList.toggle('is-empty', i >= hunt.corks);
     el.btnCork.classList.toggle('is-empty', hunt.corks <= 0);
   }
@@ -164,22 +201,29 @@ function drawTie() {
   }
 }
 
-// Edge markers toward off-screen unicorns in hearing range (works muted, GDD 5).
+// One edge marker, toward the rarest off-screen unicorn in hearing range, the nearest of equals
+// (works muted, GDD 5; one, not five, since the clean HUD, H1).
 // HOT
 function drawPings(cam, w, h) {
   let k = 0;
+  let best = null;
+  let bestD = 0;
   const r2 = P.range * P.range;
   for (const u of pool) {
-    if (k >= pings.length) break;
     if (u.state === FREE) continue;
     const dx = u.x - cam.position.x;
     const dz = u.z - cam.position.z;
     if (dx * dx + dz * dz > r2) continue;
-    const nx = dx / cam.right;
-    const ny = dz / cam.top;
+    if (Math.abs(dx) <= cam.right && Math.abs(dz) <= cam.top) continue;
+    if (best && (u.color < best.color || (u.color === best.color && dx * dx + dz * dz >= bestD))) continue;
+    best = u;
+    bestD = dx * dx + dz * dz;
+  }
+  if (best) {
+    const nx = (best.x - cam.position.x) / cam.right;
+    const ny = (best.z - cam.position.z) / cam.top;
     const m = Math.max(Math.abs(nx), Math.abs(ny));
-    if (m <= 1) continue;
-    placePing(pings[k++], u, (nx / m) * 0.5 + 0.5, (ny / m) * 0.5 + 0.5, w, h);
+    placePing(pings[k++], best, (nx / m) * 0.5 + 0.5, (ny / m) * 0.5 + 0.5, w, h);
   }
   for (; k < pings.length; k++) {
     if (!pings[k].on) continue;
@@ -202,7 +246,10 @@ function placePing(p, u, fx, fy, w, h) {
     setText(p.label, STEP_TEXT[u.color]);
   }
   const x = Math.round(Math.min(w - P.inset, Math.max(P.inset, fx * w)));
-  const y = Math.round(Math.min(h - P.inset, Math.max(P.inset, fy * h)));
+  // Not over the pause button and the minimap (top right), nor the buttons (bottom right).
+  const side = x > w - P.cornerW;
+  const top = side ? P.cornerH : P.inset;
+  const y = Math.round(Math.max(top, Math.min(h - (side ? P.buttonsH : P.inset), fy * h)));
   if (x !== p.x) {
     p.x = x;
     p.el.style.setProperty('--x', PX[Math.min(4096, x)]);

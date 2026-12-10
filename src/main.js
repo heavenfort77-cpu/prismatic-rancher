@@ -94,7 +94,7 @@ import { makeElder, makeElderHud, resetElder, stepElder, drawElder, drawElderHud
 import { takeRodeoDirty } from './rodeo.js';
 import { ending, resetEnding, endingSave, stepEnding, takeEndingDirty } from './ending.js';
 import { posts, makePosts, atPost, resetPosts, postsSave, takePostsDirty, drawPosts, checkPosts } from './posts.js';
-import { makeHud, updateHud } from './hud.js';
+import { makeHud, updateHud, paintIcons } from './hud.js';
 import { setAutoBot, stepAutoBot, econInfo } from './testbot.js';
 import { makeYard, pushOutOfYard, YARD_X0, YARD_X1, YARD_Z0, YARD_Z1 } from './yard.js';
 import { ranch, INTAKE, SHOP, BOARD, KETTLE, WORKER, MACHINE, DEN, HUT, BOOK, RACE, TOTE, PLOT0, makeRanch, resetRanch, ranchSave, stepRanch, takeRanchDirty, drawRanch, checkRanch, breakRanchForTest } from './ranch.js';
@@ -261,6 +261,7 @@ const scenes = {
     draw() {
       this.frames++;
       if (this.frames < 2 || !spritesReady()) return;
+      paintIcons();
       const s = loadSave();
       primeWorld(s ? s.x : CONFIG.player.spawnX, s ? s.z : CONFIG.player.spawnZ);
       warmUp();

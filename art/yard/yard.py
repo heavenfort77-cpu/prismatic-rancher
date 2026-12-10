@@ -354,7 +354,30 @@ def crater(sc):
     cy = BY - 64; r = np.hypot(xx - CX, yy - cy) + 2.5 * np.sin(np.arctan2(yy - cy, xx - CX) * 9)
     m = r <= 60; sc.rgb[m] = hx(S.CHOC[1]); sc.rgb[r <= 54] = hx("#3A2016"); sc.rgb[r <= 42] = hx("#24120A"); sc.rgb[m & (r > 55) & (yy < cy)] = hx(S.CHOC[0])
 
-PIECES = {"barn": barn, "fenceBack": fence_back, "fenceFront": fence_front, "harvester": harvester, "beltBack": belt_back, "beltFront": belt_front, "counter": counter, "kettle": kettle, "shed": shed, "workshop": workshop,
+def icon_fuel(sc):
+    m = box(CX - 7, CX + 7, BY - 15, BY); paint(sc, m, np.array([hx(c) for c in S.FUEL])[np.clip(((yy - BY + 15) // 2.7).astype(int), 0, 5)], BRASS[3])
+    c = box(CX - 8, CX + 8, BY - 18, BY - 15) | box(CX - 8, CX + 8, BY - 1, BY + 1); shape(sc, c, 0.6, BRASS); sc.rgb[box(CX - 5, CX - 4, BY - 13, BY - 5)] = hx("#FFFFFF")
+def icon_steak(sc):
+    m = disc(CX - 1, BY - 8, 10, 8)[0] | disc(CX + 5, BY - 6, 6, 6)[0]; v = disc(CX, BY - 8, 13, 10)[1]; paint(sc, m, band(v, PINK), PINK[3])
+    sc.rgb[disc(CX - 3, BY - 9, 4.2, 3.4)[0]] = hx(ICING[0]); sc.rgb[disc(CX - 3, BY - 9, 1.8, 1.5)[0]] = hx(PINK[1])
+    for x, y in ((5, -11), (7, -5), (1, -4)): sc.rgb[BY + y, CX + x] = hx("#FFFFFF")
+def icon_shard(sc):
+    for dx, h, r in ((-4, 12, 4), (3, 18, 5)):
+        c = CX + dx + (BY - yy) * 0.15; m = (yy <= BY) & (yy >= BY - h) & (np.abs(xx - c) <= np.minimum(r, (yy - BY + h) * 0.45)); shape(sc, m, np.where(xx < c - 1, 0.9, np.where(xx < c + 2, 0.3, -0.3)), ["#FFFFFF", "#ECE4EE", "#C2B4CA", "#5E3463"])
+        sc.rgb[m & ((xx.astype(int) + 2 * yy.astype(int)) % 7 == 0)] = hx("#E2B850")
+def icon_heart(sc):
+    m = disc(CX - 4, BY - 9, 5, 4.6)[0] | disc(CX + 4, BY - 9, 5, 4.6)[0] | ((yy >= BY - 9) & (yy <= BY) & (np.abs(xx - CX) <= (BY - yy) * 0.98)); paint(sc, m, band(0.5 - (xx - CX + yy - BY + 8) / 14, ["#FFA6CC", "#F0659C", "#BE3F74", "#6A1E40"]), "#6A1E40"); spec_(sc, CX - 6, BY - 11, 2)
+def icon_swap(sc):
+    for s in (-1, 1):
+        y = BY - 8 + s * 4; m = box(CX - 7, CX + 7, y - 1, y + 1) | ((np.abs(yy - y) <= 4 - np.abs(xx - (CX + s * 5)) * 1.0) & (xx * s >= (CX + s * 5) * s)); paint(sc, m, hx(ICING[0]), "#432349")
+def icon_hook(sc):
+    r = np.hypot(xx - CX, yy - BY + 7); m = ((np.abs(r - 6) < 1.8) & ((yy > BY - 8) | (xx < CX))) | box(CX - 1, CX + 1, BY - 20, BY - 12); paint(sc, m, band(0.5 - (xx - CX) / 10, BRASS), BRASS[3])
+def icon_star(sc):
+    a = np.arctan2(yy - BY + 10, xx - CX); r = np.hypot(xx - CX, yy - BY + 10); m = r <= 6 + 4 * np.cos(a * 5 + math.pi / 2 + 3.14); paint(sc, m, band(0.6 - (xx - CX + yy - BY + 10) / 14, S.TOFFEE), S.TOFFEE[3])
+def icon_puff(sc):
+    for dx, dy, r in ((-5, -7, 6), (5, -6, 5), (0, -12, 6)): m, v = disc(CX + dx, BY + dy, r, r); paint(sc, m, band(v, style.ramp("#8FD65A")), style.ramp("#8FD65A")[3])
+
+PIECES = {"fuel": icon_fuel, "steak": icon_steak, "shard": icon_shard, "heart": icon_heart, "swap": icon_swap, "hook": icon_hook, "star": icon_star, "puff": icon_puff, "barn": barn, "fenceBack": fence_back, "fenceFront": fence_front, "harvester": harvester, "beltBack": belt_back, "beltFront": belt_front, "counter": counter, "kettle": kettle, "shed": shed, "workshop": workshop,
           "den": den, "hut": hut, "lectern": lectern, "board": board, "bin0": bin_(0), "bin1": bin_(1), "bin2": bin_(2), "post": post, "tote": tote, "gate": gate, "railpost": railpost, "bang": bang, "cork": cork, "net": net, "netted": netted,
           "clampOpen": clamp(True), "clampShut": clamp(False), "bait": bait, "crumb": crumb, "piece": piece_, "dot": dot, "hungry": hungry, "gas0": gas(0), "gas1": gas(1), "gas2": gas(2), "cloud": cloud,
           "crystal0": crystal(0), "crystal1": crystal(1), "crystal2": crystal(2), "crater": crater}

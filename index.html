@@ -203,6 +203,90 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .act.is-boost::before { border-radius: 50%; border-style: dotted; transform: none; }
 .race__lap { font: 700 16px/1 system-ui, sans-serif; }
 @media (orientation: portrait) and (max-width: 600px) { .race { bottom: calc(env(safe-area-inset-bottom) + 160px); } }
+/* ===== CSS: CLEAN HUD (H1) =====
+   Like Slime Rancher and Stardew Valley's phone game: the middle stays empty, one big button for
+   what you can do here, one tool in hand; the rest shows only where or when it matters. */
+:root { --ui: rgb(67 35 73 / 0.82); --line: #f6e6ee; }
+.hud__nets, #clamps, #corks, #baitIcon, #baitCount, .hud__barn, #stash { display: none; }
+.hud { gap: 6px; justify-items: start; }
+.hud__cart { padding: 5px 8px 5px 34px; min-height: 30px; border-radius: 15px; background: var(--i-cart, none) 5px 60% / 26px auto no-repeat, var(--ui); image-rendering: pixelated; align-items: center; }
+.hud__slot { width: 16px; height: 16px; border: 2px solid rgb(246 230 238 / 0.55); }
+/* Knockdown hearts: only once one is lost. */
+.hud__row--self { display: none; }
+#hud.is-hurt .hud__row--self { display: flex; }
+.hud__pip { width: 18px; height: 17px; border: 0; border-radius: 0; background: var(--i-heart) center / contain no-repeat; image-rendering: pixelated; }
+.hud__pip.is-empty { background: var(--i-heart) center / contain no-repeat; filter: grayscale(1) brightness(0.5); }
+/* Money and feed: only in the yard, where they are spent. */
+.hud__row--yard { display: none; padding: 5px 10px; border-radius: 15px; background: var(--ui); }
+#hud.is-yard .hud__row--yard { display: flex; }
+.hud__res, .hud__feed { width: 20px; height: 20px; margin-left: 6px; border: 0; border-radius: 0; clip-path: none; background: center / contain no-repeat; image-rendering: pixelated; }
+.hud__row--yard > :first-child { margin-left: 0; }
+.hud__res--fuel { background-image: var(--i-fuel); }
+.hud__res--steak { background-image: var(--i-steak); }
+.hud__res--shrap { background-image: var(--i-shard); }
+.hud__pause { width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--ui); }
+.minimap { width: 120px; height: 120px; }
+/* The buttons: a picture, a word, a count. */
+.act, .tool { border: 3px solid var(--line); background: var(--ui); color: var(--line); font: 700 12px/1 system-ui, sans-serif; padding: 0; }
+.act::before, .tool::before { content: ""; position: absolute; inset: 8px 8px 20px; border: 0 !important; border-radius: 0 !important; transform: none !important; background: var(--pic) center / contain no-repeat !important; image-rendering: pixelated; }
+.act { width: 88px; height: 88px; background: #e8475f; --pic: var(--i-net); }
+.act::before { inset: 12px 18px 28px; }
+.act.is-tie { background: #4f9a3a; --pic: var(--i-netted); }
+.act.is-feed { background: #c9862e; --pic: var(--i-bin); }
+.act.is-pick { background: #4f9a3a; --pic: var(--i-crop); }
+.act.is-pop { background: #b0359c; --pic: var(--i-star); }
+.act.is-boost { background: #4f9a3a; --pic: var(--i-puff); }
+.act.is-hook { background: #c9862e; --pic: var(--i-hook); }
+.act__word { display: none; position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; text-shadow: 0 1px 2px #000; }
+.act:not(.is-tie, .is-feed, .is-pick, .is-pop, .is-boost, .is-hook) .act__word--net, .act.is-tie:not(.is-feed, .is-pick, .is-pop, .is-boost, .is-hook) .act__word--tie, .act.is-feed:not(.is-pop) .act__word--feed, .act.is-pick:not(.is-feed, .is-pop) .act__word--pick, .act.is-pop .act__word--pop, .act.is-boost .act__word--boost, .act.is-hook:not(.is-boost) .act__word--hook { display: block; }
+.act:is(.is-tie, .is-feed, .is-pick, .is-pop, .is-boost, .is-hook) > .badge { display: none; }
+.badge { position: absolute; top: -6px; right: -6px; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; background: #fff4fa; color: #432349; font: 700 14px/24px system-ui, sans-serif; text-align: center; }
+.tool { width: 64px; height: 64px; }
+.tool__word { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 11px; text-shadow: 0 1px 2px #000; }
+.tool__key { display: none; }
+.tool--clamp { --pic: var(--i-clamp); }
+.tool--throw { --pic: var(--i-crumb); }
+.tool--drop { --pic: var(--i-bait); }
+.tool--cork { --pic: var(--i-cork); }
+.tool--leaf { --pic: var(--i-leaf); }
+.tool--leaf::before { inset: 6px; }
+.tool.is-empty { opacity: 0.5; }
+.swap { display: none; position: fixed; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--i-swap) center / 24px no-repeat, var(--ui); image-rendering: pixelated; touch-action: none; pointer-events: auto; }
+/* Phone: one tool in hand, the swap beside it. */
+@media (pointer: coarse) {
+  .minimap { width: 88px; height: 88px; }
+  .tool[data-tool] { right: calc(env(safe-area-inset-right) + 120px); bottom: calc(env(safe-area-inset-bottom) + 20px); }
+  .tool[data-tool].is-stowed { display: none; }
+  .swap { display: block; right: calc(env(safe-area-inset-right) + 130px); bottom: calc(env(safe-area-inset-bottom) + 92px); }
+  .tool--leaf { right: calc(env(safe-area-inset-right) + 32px); bottom: calc(env(safe-area-inset-bottom) + 122px); }
+}
+/* Laptop and desktop: one bar of four at the bottom, each with its key. */
+@media (pointer: fine) {
+  .tool { display: block; left: 50%; right: auto; bottom: calc(env(safe-area-inset-bottom) + 14px); width: 56px; height: 56px; border-radius: 10px; border-width: 2px; }
+  .tool::before { inset: 6px 8px 18px; }
+  .tool.is-hidden { display: none; }
+  .act { display: block; left: 50%; right: auto; bottom: calc(env(safe-area-inset-bottom) + 14px); margin-left: -196px; width: 64px; height: 64px; border-radius: 12px; border-width: 2px; }
+  .act::before { inset: 6px 10px 20px; }
+  .act__word { bottom: 7px; }
+  .tool--clamp { margin-left: -120px; }
+  .tool--throw { margin-left: -56px; }
+  .tool--drop { margin-left: 8px; }
+  .tool--cork { margin-left: 72px; }
+  .tool--leaf { margin-left: 136px; }
+  .tool__key { display: grid; place-items: center; position: absolute; left: -7px; top: -7px; min-width: 20px; height: 20px; border-radius: 5px; background: var(--line); color: #432349; font: 700 12px/1 system-ui, sans-serif; }
+  .tie { bottom: calc(env(safe-area-inset-bottom) + 88px); }
+  .pop { bottom: calc(env(safe-area-inset-bottom) + 124px); }
+  .race { bottom: calc(env(safe-area-inset-bottom) + 20px); }
+}
+/* Racing: only the race. */
+.race:not(.is-hidden) ~ .act:not(.is-boost), .race:not(.is-hidden) ~ .tool, .race:not(.is-hidden) ~ .swap { display: none; }
+/* Off-screen marks: smaller; the race call is a horseshoe. */
+.ping { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+.ping--elder { width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--i-elder) center 20% / 150% no-repeat #e8475f; image-rendering: pixelated; }
+.ping--race, .ping--post { border: 0; border-radius: 0; background: var(--i-post) center top / 150% no-repeat; image-rendering: pixelated; width: 30px; height: 22px; }
+.ping--race { background-image: var(--i-gate); }
+.pen { top: calc(env(safe-area-inset-top) + 110px); background: rgb(67 35 73 / 0.92); border-radius: 12px; }
+@media (max-height: 430px) { .pen { top: calc(env(safe-area-inset-top) + 88px); } }
 </style>
 </head>
 <body>
@@ -219,8 +303,8 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div id="faint" class="faint is-hidden"></div>
   <div id="nets" class="hud__row hud__nets"></div>
   <div class="hud__row"><div id="cart" class="hud__cart"></div><span id="penFull" class="hud__full is-hidden"></span><span id="canisters" class="hud__can is-hidden" role="img"></span><span class="hud__barn"></span><span id="stash" class="hud__stash"></span></div>
-  <div class="hud__row"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span></div>
-  <div class="hud__row"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><div id="corks" class="hud__row"></div><span id="baitIcon" class="hud__bait"></span><span id="baitCount" class="hud__stash"></span><span class="hud__feed"></span><span id="feedCount" class="hud__stash"></span></div>
+  <div class="hud__row hud__row--yard"><span class="hud__res hud__res--fuel"></span><span id="resFuel" class="hud__stash"></span><span class="hud__res hud__res--steak"></span><span id="resSteaks" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="resShrap" class="hud__stash"></span></div>
+  <div class="hud__row hud__row--self"><div id="pips" class="hud__row"></div><div id="clamps" class="hud__row"></div><div id="corks" class="hud__row"></div><span id="baitIcon" class="hud__bait"></span><span id="baitCount" class="hud__stash"></span><span class="hud__feed"></span><span id="feedCount" class="hud__stash"></span></div>
   <span id="bookTell" class="hud__tell is-hidden" role="img"></span>
   <div id="heatBar" class="hud__heat is-hidden" role="img" aria-label="Heat"><span id="heatFill" class="hud__heatFill"></span></div>
   <div id="rodeoBar" class="hud__rodeo is-hidden" role="img" aria-label="Rodeo"><span class="hud__rodeoTrack"><span id="rodeoFill" class="hud__rodeoFill"></span></span><span id="rodeoB0" class="hud__bal"></span><span id="rodeoB1" class="hud__bal"></span><span id="rodeoB2" class="hud__bal"></span></div>
@@ -252,11 +336,12 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div id="notice" class="notice is-hidden" role="status"></div>
   <canvas id="minimap" class="minimap" aria-hidden="true"></canvas>
   <div id="pings" class="pings"></div>
-  <button id="btnAct" class="act" type="button"></button>
-  <button id="btnClamp" class="tool tool--clamp" type="button"></button>
-  <button id="btnThrow" class="tool tool--throw" type="button"></button>
-  <button id="btnDrop" class="tool tool--drop" type="button"></button>
-  <button id="btnCork" class="tool tool--cork" type="button"></button>
+  <button id="btnAct" class="act" type="button"><i id="netCount" class="badge"></i><span class="act__word act__word--net" id="wNet"></span><span class="act__word act__word--tie" id="wTie"></span><span class="act__word act__word--feed" id="wFeed"></span><span class="act__word act__word--pick" id="wPick"></span><span class="act__word act__word--pop" id="wPop"></span><span class="act__word act__word--boost" id="wBoost"></span><span class="act__word act__word--hook" id="wHook"></span></button>
+  <button id="btnClamp" data-tool class="tool tool--clamp" type="button"><i id="clampCount" class="badge"></i><kbd class="tool__key"></kbd><span class="tool__word"></span></button>
+  <button id="btnThrow" data-tool class="tool tool--throw" type="button"><i id="throwCount" class="badge"></i><kbd class="tool__key"></kbd><span class="tool__word"></span></button>
+  <button id="btnDrop" data-tool class="tool tool--drop" type="button"><i id="dropCount" class="badge"></i><kbd class="tool__key"></kbd><span class="tool__word"></span></button>
+  <button id="btnCork" data-tool class="tool tool--cork" type="button"><i id="corkCount" class="badge"></i><kbd class="tool__key"></kbd><span class="tool__word"></span></button>
+  <button id="btnSwap" class="swap" type="button"></button>
   <button id="btnLeaf" class="tool tool--leaf is-hidden" type="button"></button>
 </div>
 <section id="title" class="menu is-hidden" aria-labelledby="titleHead">

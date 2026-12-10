@@ -24,6 +24,7 @@ export const FLAT = 7;
 export const PATCH = 8;
 
 let ready = 0;
+const sheets = [];
 let failed = null;
 const uniforms = {
   map: { value: null },
@@ -47,6 +48,7 @@ export function loadSprites() {
 
 function loadSheet(png) {
   const img = new Image();
+  sheets.push(img);
   const tex = new THREE.Texture(img);
   tex.magFilter = tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
@@ -63,6 +65,18 @@ function loadSheet(png) {
 
 export function setSpriteView(w, h) {
   uniforms.halfView.value.set(w / 2, h / 2);
+}
+
+// A sprite cut from the sheets as a picture for the HUD (load only): cell k of sprite name.
+export function iconUrl(name, k = 0) {
+  const f = FRAMES[name];
+  if (!f) throw new Error('no icon ' + name);
+  const c = document.createElement('canvas');
+  c.width = f.w;
+  c.height = f.h;
+  const x = f.x + (k % f.ncol) * f.w;
+  c.getContext('2d').drawImage(sheets[x >= ATLAS_SIZE ? 1 : 0], x % ATLAS_SIZE, f.y + Math.floor(k / f.ncol) * f.h, f.w, f.h, 0, 0, f.w, f.h);
+  return 'url(' + c.toDataURL() + ')';
 }
 
 // Turns a worker's card the way it just walked; a stop or a jump (NaN) keeps the way it faced.
