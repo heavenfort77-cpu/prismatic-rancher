@@ -291,7 +291,20 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .ping--race, .ping--post { border: 0; border-radius: 0; background: var(--i-post) center top / 150% no-repeat; image-rendering: pixelated; width: 30px; height: 22px; }
 .ping--race { background-image: var(--i-gate); }
 .pen { top: calc(env(safe-area-inset-top) + 110px); background: rgb(67 35 73 / 0.92); border-radius: 12px; }
-@media (max-height: 430px) { .pen { top: calc(env(safe-area-inset-top) + 88px); } }
+/* Small phones (R3): money wraps clear of the map and pause; on its side the top row runs across, so a panel starts higher. */
+.hud__row--yard { flex-wrap: wrap; max-width: calc(100vw - 120px); }
+/* An edge mark goes behind the numbers, not over them. */
+.hud > .hud__row { position: relative; z-index: 1; }
+@media (max-height: 430px) {
+  .hud:not(.is-hidden) { display: flex; flex-flow: row wrap; align-items: center; max-width: calc(100vw - 130px); }
+  .pen { top: calc(env(safe-area-inset-top) + 50px); }
+}
+@media (max-height: 340px) {
+  .pen { gap: 4px; padding: 6px; }
+  .pen__head { display: none; }
+  .minimap { width: 72px; height: 72px; }
+}
+@media (max-width: 359px) and (orientation: portrait) { .pen { max-width: 206px; gap: 4px; padding: 6px; } }
 </style>
 </head>
 <body>
