@@ -61,8 +61,12 @@ async function main() {
   const w0 = await wide();
   check('Play is chosen and wide', w0[0][0] === 'btnPlay' && w0[0][2], JSON.stringify(w0[0]));
   await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(400);
-  const w1 = await wide();
+  // The widening takes drawn frames, which a slow machine spreads out: wait for it, not for the clock.
+  let w1 = await wide();
+  for (let i = 0; i < 50 && !(w1[1][1] > w1[2][1] + 40 && w1[0][1] < 260); i++) {
+    await page.waitForTimeout(100);
+    w1 = await wide();
+  }
   check('down chooses the next, and it widens', w1[1][2] && w1[1][1] > w1[2][1] + 40 && w1[0][1] < 260, JSON.stringify(w1.slice(0, 3)));
   await page.keyboard.press('ArrowUp');
   const last = w1[w1.length - 1][0];
