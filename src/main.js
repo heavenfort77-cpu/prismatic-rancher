@@ -1055,7 +1055,7 @@ function badCulling() {
 
 // The music (M1), the walk and the trait marks (W1, W2).
 function soundHooks() {
-  return { badCulling, music: musicInfo, seekMusic: seekForTest, cards: cardsForTest, playerStep: () => player.mesh.matrixWorld.elements[3] };
+  return { badCulling, onFoot: () => player.mesh.visible, music: musicInfo, seekMusic: seekForTest, cards: cardsForTest, playerStep: () => player.mesh.matrixWorld.elements[3] };
 }
 
 // Batch 3a test hooks: read-only snapshots, plus send (as the pen panel does) and a planted fault.

@@ -13,6 +13,8 @@ import { hunt } from './hunt.js';
 import { harv, IDLE } from './harvester.js';
 import { ranch, SHOP } from './ranch.js';
 import { shop } from './shop.js';
+import { rodeo } from './rodeo.js';
+import { elder, DAZED, LED } from './elder.js';
 import { markEvent } from './perf.js';
 
 const G = CONFIG.guide;
@@ -28,12 +30,20 @@ export const DONE = 8;
 export const STEPS = 9;
 // Gear unlocks with a line (5e.2): waders, earmuffs, suit, harness.
 export const UNLOCKS = 4;
+// How to ride the Elder (owner 2026-12-10): near it with the harness, dazed, riding, tamed, and near
+// it with no harness. The lines come after the unlock lines, on the same card, until one is tamed.
+export const RIDES = 5;
+const NEAR_IT = 0;
+const SAT = 1;
+const RIDING = 2;
+const TAMED = 3;
+const NO_HARNESS = 4;
 
 // on: the guide runs; step: the current step; showT: seconds its card has left; waitT: seconds
 // since the card last showed; base*: counters at the step's start.
 // 5e.2: gear: the gear bits seen so far; sayNext: unlock lines waiting (bits); say: the unlock line
 // showing (-1 none); sayT: its seconds left.
-export const guide = { on: false, step: 0, showT: 0, waitT: 0, baseDelivered: 0, basePops: 0, version: 0, dirty: false, shows: 0, skipped: 0, backs: 0, gear: 0, sayNext: 0, say: -1, sayT: 0, said: 0 };
+export const guide = { rode: false, lesson: -1, throws: 0, on: false, step: 0, showT: 0, waitT: 0, baseDelivered: 0, basePops: 0, version: 0, dirty: false, shows: 0, skipped: 0, backs: 0, gear: 0, sayNext: 0, say: -1, sayT: 0, said: 0 };
 
 // A new run (no save): the guide starts. A save with a guide: as saved. A save without one
 // (before 5e.1): off, that player has played.
@@ -48,6 +58,9 @@ export function resetGuide(save, fresh) {
   guide.showT = guide.on ? G.showTime : 0;
   guide.shows = guide.skipped = guide.backs = guide.said = 0;
   guide.gear = gearBits();
+  guide.rode = s !== null && s.rode === 1;
+  guide.lesson = -1;
+  guide.throws = 0;
   guide.sayNext = 0;
   guide.say = -1;
   guide.sayT = 0;
@@ -56,7 +69,7 @@ export function resetGuide(save, fresh) {
 }
 
 export function guideSave() {
-  return { on: guide.on ? 1 : 0, step: guide.step };
+  return { on: guide.on ? 1 : 0, step: guide.step, rode: guide.rode ? 1 : 0 };
 }
 
 // Skip from the pause menu: the guide ends for this save.
@@ -73,6 +86,37 @@ export function skipGuide() {
 // HOT
 function gearBits() {
   return (shop.waders === 1 ? 1 : 0) | (shop.earmuffs === 1 ? 2 : 0) | (shop.suit === 1 ? 4 : 0) | (shop.harness === 1 ? 8 : 0);
+}
+
+// The ride's lesson for now, said when it changes; the first is not said again in one visit unless
+// the Elder threw the rider off. A tame one, now or from a save, ends the lessons for good.
+// HOT
+function stepRideLessons(pl) {
+  if (guide.rode) return;
+  let k = -1;
+  const dx = elder.x - pl.x;
+  const dz = elder.z - pl.z;
+  if (elder.on && elder.phase >= LED) k = TAMED;
+  else if (rodeo.riding) k = RIDING;
+  else if (!elder.on) guide.lesson = -1;
+  else if (dx * dx + dz * dz < G.elderNear * G.elderNear) k = shop.harness !== 1 ? NO_HARNESS : elder.phase === DAZED ? SAT : NEAR_IT;
+  if (rodeo.throws !== guide.throws) {
+    guide.throws = rodeo.throws;
+    guide.lesson = -1;
+  }
+  if (k === -1 || k === guide.lesson || (k === NEAR_IT && guide.lesson !== -1)) return;
+  guide.lesson = k;
+  if (k === TAMED) {
+    guide.rode = true;
+    guide.dirty = true;
+    // Already tame when the save was loaded: nothing to say.
+    if (rodeo.tames === 0) return;
+  }
+  guide.say = UNLOCKS + k;
+  guide.sayT = G.showTime;
+  guide.said++;
+  guide.version++;
+  markEvent('guide');
 }
 
 // 5e.2: a new gear bit queues its line; one line shows at a time, after any Company card and any
@@ -131,6 +175,7 @@ function anythingToSend() {
 // noticeUp: a Company card holds the slot (the prompt waits, its time paused).
 // HOT
 export function stepGuide(dt, pl, noticeUp) {
+  if (G.enabled) stepRideLessons(pl);
   const saying = G.enabled && stepSay(dt, noticeUp);
   if (!guide.on) return;
   const s = guide.step;
@@ -176,7 +221,7 @@ export function checkGuide(violations) {
   if (!guide.on && guide.showT > 0) violations.push('guide card while the guide is off');
   if (guide.step < 0 || guide.step >= STEPS) violations.push('guide step out of range ' + guide.step);
   if (guide.on && guide.step === DONE && guide.showT === 0) violations.push('guide stuck at its goodbye');
-  if (guide.sayT > 0 && (guide.say < 0 || guide.say >= UNLOCKS)) violations.push('unlock line ' + guide.say + ' showing');
+  if (guide.sayT > 0 && (guide.say < 0 || guide.say >= UNLOCKS + RIDES)) violations.push('unlock line ' + guide.say + ' showing');
 }
 
 // Planted faults (the monitor must fire): a card with the guide off; an unlock line out of range.

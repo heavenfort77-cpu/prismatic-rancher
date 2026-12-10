@@ -3,7 +3,7 @@
 // the same time: the prompt waits while a Company card is up) and the pause menu's Skip guide
 // button. Written only when the guide's step, card or the menu changes.
 import { t } from './config.js';
-import { guide, STEPS, UNLOCKS } from './guide.js';
+import { guide, STEPS, UNLOCKS, RIDES } from './guide.js';
 import { noticeUp } from './ranchhud.js';
 import { show, setText } from './ui.js';
 
@@ -15,6 +15,7 @@ const shown = { version: -1, up: false, on: false };
 export function makeGuideHud(dom) {
   for (let k = 0; k < STEPS; k++) LINES.push(t('guide' + k));
   for (let k = 0; k < UNLOCKS; k++) UNLOCK_LINES.push(t('unlock' + k));
+  for (let k = 0; k < RIDES; k++) UNLOCK_LINES.push(t('ride' + k));
   Object.assign(el, { card: dom.guide, line: dom.guideLine, skip: dom.btnSkipGuide });
   setText(dom.guideName, t('guideName'));
   setText(dom.btnSkipGuide, t('skipGuide'));

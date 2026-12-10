@@ -615,7 +615,7 @@ export function drawRace(alpha, playerMesh) {
   }
   const on = race.phase !== OFF;
   // The player rides as racer 0's rider; the one on foot is hidden meanwhile.
-  playerMesh.visible = !(on && race.mine);
+  playerMesh.visible = !(on && race.mine) && !rodeo.riding;
   if (on !== shownOn) {
     shownOn = on;
     bodies.visible = riders.visible = rings.visible = on;

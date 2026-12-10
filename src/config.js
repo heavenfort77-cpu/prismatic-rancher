@@ -1026,6 +1026,11 @@ export const CONFIG = Object.freeze({
     tame: 8,
     // Elder lean during a buck tell, radians.
     lean: 0.25,
+    // How far up the Elder's side the rider sits, and how far towards its head, metres.
+    saddle: 2.6,
+    saddleAhead: -0.25,
+    // Facing us its head hides its back: the rider sits behind the head, this far up.
+    saddleFront: 3.6,
     // Rider slide on a missed buck, metres, and how long it shows, seconds.
     slide: 0.8,
     slideTime: 0.4,
@@ -1086,6 +1091,8 @@ export const CONFIG = Object.freeze({
     showTime: 6,
     // Play seconds without progress before the same prompt shows again.
     remindEvery: 45,
+    // The old poacher teaches the Elder ride until one is tamed, from this many metres off (owner 2026-12-10).
+    elderNear: 26,
   }),
 
   race: Object.freeze({
@@ -2051,6 +2058,13 @@ export const CONFIG = Object.freeze({
     unlock1: "Caverns are open! Earmuffs on, love.\nThat ringing is just the stock singing.",
     unlock2: "Volcano's open! The suit's fireproof, mostly.\nThe big girl lives up there. Be polite.",
     unlock3: "A harness! Now you can bring the old girl home.\nGentle on the lead. She's earned it.",
+    // How to ride the Elder, each as it comes up, until one is tamed: near it with the harness, it is
+    // dazed, riding, tamed; and near it with no harness.
+    ride0: "Dodge her blasts! The big one tires her out.\nThen she sits, and that's your chance.",
+    ride1: "She's sat down! Into the yellow ring, quick,\nand press Hook.",
+    ride2: "She leans before she bucks.\nPush the other way! Eight and she's yours.",
+    ride3: "There's a good girl. Walk her home slow.\nThe harvester's nice and warm.",
+    ride4: "Too big for a net, that one.\nThe counter sells a harness.",
     // Trait book (5d): panel head, count label for screen readers, the Elder entry's mark.
     book: 'Trait book',
     bookCount: 'Entries kept',

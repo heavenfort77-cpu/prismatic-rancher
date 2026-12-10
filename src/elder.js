@@ -81,6 +81,8 @@ const tmpS = new THREE.Vector3();
 const tmpE = new THREE.Euler();
 const tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
+const tmpR = new THREE.Vector3();
+const tmpQ3 = new THREE.Quaternion();
 // Ring colours by use (5c.1): the blast tell, the harness reach while dazed, the buck side mark.
 const RING_TELL = 0;
 const RING_DAZE = 1;
@@ -89,12 +91,15 @@ const gait = makeGait(1);
 const RING_HEX = [CONFIG.colors.elderTell, CONFIG.colors.elderDaze, CONFIG.colors.elderBuck];
 // Rodeo HUD: the tame bar and the balance pips, written only on a change.
 let rodeoEl = null;
+let saddle = null;
 const rshown = { on: false, wins: -1, balance: -1, hook: false };
 const WIDTHS = [];
 
 export function makeElder(scene, mats, geos) {
   if (!E.enabled) return;
   body = one(scene, geos.elder, mats.sprite, 1, '#ffffff');
+  // The rider on its back: the rancher's row of the race riders (row 0, the red of its colour).
+  saddle = one(scene, geos.rider, mats.sprite, 1, '#000000');
   ring = one(scene, geos.netRing, mats.sprite, 1, CONFIG.colors.elderTell);
   pits = one(scene, geos.pit, mats.sprite, E.craters, CONFIG.colors.crater);
 }
@@ -631,6 +636,7 @@ export function drawElder(alpha) {
   body.visible = elder.on;
   const use = ringUse();
   ring.visible = use >= 0;
+  saddle.visible = elder.on && elder.phase === RODEO;
   drawPits();
   if (!elder.on) return;
   drawLook(use);
@@ -650,6 +656,16 @@ export function drawElder(alpha) {
   const step = gaitStep(gait, 0, tmpP.x - shake, tmpP.z, CONFIG.walk.elderStride, CONFIG.walk.elderRate);
   body.setMatrixAt(0, dress(tmpM.compose(tmpP, tmpQ, tmpS), step, 0));
   body.instanceMatrix.needsUpdate = true;
+  if (saddle.visible) {
+    // Up its side and leaning with it; the slide of a missed buck carries the rider over.
+    const behind = Math.cos(elder.heading) > 0.92;
+    tmpR.set(Math.sin(elder.heading) * H.saddleAhead, behind ? H.saddleFront : H.saddle, 0).applyQuaternion(tmpQ3.setFromEuler(tmpE.set(0, 0, leaning ? -b.side * H.lean : 0)));
+    tmpP.x += tmpR.x + rodeo.slide * b.ax;
+    tmpP.y = tmpR.y;
+    tmpP.z += behind ? -0.3 : 0.05;
+    saddle.setMatrixAt(0, tmpM.compose(tmpP, tmpQ, tmpS.set(1, 1, 1)));
+    saddle.instanceMatrix.needsUpdate = true;
+  }
   if (use === RING_TELL) {
     const r = elder.big ? H.bigRadius : E.blastRadius;
     ring.setMatrixAt(0, tmpM.makeScale(r, 1, r).setPosition(elder.bx, 0.07, elder.bz));
@@ -801,7 +817,7 @@ export function elderInfo() {
   for (let k = 0; k < E.craters; k++) if (craters.on[k] === 1) list.push({ k, x: craters.x[k], z: craters.z[k], r: craters.r[k] });
   const rd = { ...rodeo, buck: { ...rodeo.buck } };
   const hud = rodeoEl ? { barShown: !rodeoEl.bar.classList.contains('is-hidden'), fill: rodeoEl.fill.style.getPropertyValue('--w'), pipsOn: rodeoEl.pips.filter((p) => !p.classList.contains('is-off')).length, hook: rodeoEl.act.classList.contains('is-hook') } : null;
-  return { ...elder, craters: list, live: craters.live, stamped: craters.stamped, bodyOn: elderBody.on, ringShown: !!(ring && ring.visible), ringUse: ringUse(), bodyShown: !!(body && body.visible), pitsShown: !!(pits && pits.visible), pingShown: ping.on, rodeo: rd, hud, tinted: look.tame };
+  return { ...elder, craters: list, live: craters.live, stamped: craters.stamped, bodyOn: elderBody.on, ringShown: !!(ring && ring.visible), ringUse: ringUse(), bodyShown: !!(body && body.visible), pitsShown: !!(pits && pits.visible), saddleShown: !!(saddle && saddle.visible), pingShown: ping.on, rodeo: rd, hud, tinted: look.tame };
 }
 
 export function placeElderForTest(x, z) {
