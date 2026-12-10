@@ -1,0 +1,58 @@
+[
+ {
+  "name": "walk-too-fast",
+  "file": "gait.js",
+  "from": "Math.min(d / stride, rate * dt)",
+  "to": "d / stride",
+  "check": "check-walk.cjs",
+  "args": []
+ },
+ {
+  "name": "never-stands",
+  "file": "gait.js",
+  "from": "  if (g.still[i] >= G.rest) {",
+  "to": "  if (g.still[i] >= 1e9) {",
+  "check": "check-walk.cjs",
+  "args": []
+ },
+ {
+  "name": "marks-lost",
+  "file": "gait.js",
+  "from": "m.elements[7] = gene & 127;",
+  "to": "m.elements[7] = gene & 63;",
+  "check": "check-walk.cjs",
+  "args": []
+ },
+ {
+  "name": "no-trait-icons",
+  "file": "hud.js",
+  "from": "for (let k = 0; k < 7; k++) icons['trait' + k]",
+  "to": "for (let k = 0; k < 6; k++) icons['trait' + k]",
+  "check": "check-walk.cjs",
+  "args": []
+ },
+ {
+  "name": "track-stops-at-end",
+  "file": "music.js",
+  "from": "  load(1 - cur, track);\n  cur = 1 - cur;",
+  "to": "  cur = 1 - cur;",
+  "check": "check-music.cjs",
+  "args": []
+ },
+ {
+  "name": "pause-full-volume",
+  "file": "main.js",
+  "from": "sceneName === 'pause' ? CONFIG.music.pausedShare : 1",
+  "to": "1",
+  "check": "check-music.cjs",
+  "args": []
+ },
+ {
+  "name": "no-chase",
+  "file": "score.js",
+  "from": "if (chasing(dt, pl)) return TRACK.chase;",
+  "to": "chasing(dt, pl);",
+  "check": "check-music.cjs",
+  "args": []
+ }
+]
