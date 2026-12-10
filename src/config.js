@@ -35,7 +35,7 @@ export const CONFIG = Object.freeze({
     // World units visible top to bottom on laptop and desktop (master view).
     viewHeight: 26,
     // World units visible top to bottom on phones (GDD 2: closer camera).
-    viewHeightPhone: 17,
+    viewHeightPhone: 20,
     // Shorter screen side in CSS px below which the phone view is used.
     phoneBelowPx: 600,
     // Camera height above the ground; it looks straight down (GDD 2).

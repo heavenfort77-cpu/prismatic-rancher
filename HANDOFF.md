@@ -1,6 +1,6 @@
 # HANDOFF — Prismatic Rancher: Guts & Glitter
 
-Updated 2026-12-10 (6a.2 live; 6b race meets and betting built on main, not published: its Mac fps job fails the worst-frame limit; art pass started: samples of the troll, orc, Elder, racecourse, riders, 28 crops and the grim player and goblins sent, waiting for approval). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step. Batch details up to 5e.2: `docs/tracking/archive/HANDOFF-2026-12-10.md` (do not read unless a batch needs one).
+Updated 2026-12-10 (6a.2 live; built on main and not published: 6b race meets and betting, and the art in the game, G1 to G3: every box and line is a sprite; the Mac fps job still fails, see the art rule and GDD 14 items 345 to 351). Read this file and `docs/GDD.md` at session start; open code only where a batch changes it. The owner's rules (Project instructions, rules 1–44 and lessons) apply to every step. Batch details up to 5e.2: `docs/tracking/archive/HANDOFF-2026-12-10.md` (do not read unless a batch needs one).
 
 ## Start here (new session)
 1. Read this file, then `docs/GDD.md` sections named in the next brief (`## Next`). Do not read the whole codebase.
@@ -25,7 +25,7 @@ Updated 2026-12-10 (6a.2 live; 6b race meets and betting built on main, not publ
 During a batch, run only the affected and the failed checks (fast mode: `node -r ./tools/fast.cjs tools/check-x.cjs dist/index.html`). One full run at the end, on GitHub: `git push -f origin HEAD:refs/heads/ci/run` (6 Linux jobs and a Mac fps job; parts in `tools/ci-parts.txt`, results as job annotations). Read every annotation; a green Mac tick alone is not a pass.
 
 ## Art rule (owner 2026-12-10)
-GDD 14 items 345 to 347. Unicorns bright, everyone who works there grim; `art/style.py` checks it. New sources: `art/elder`, `art/crops`, `art/racecourse`, `art/grim`, `art/chibi-folk/chibi_workers.py`; `python3 -I art/sheet.py` builds the approval sheets. After approval: 8-direction atlases (`--8dir`), then into the game.
+GDD 14 items 345 to 347. Unicorns bright, everyone who works there grim; `art/style.py` checks it. New sources: `art/elder`, `art/crops`, `art/racecourse`, `art/grim`, `art/chibi-folk/chibi_workers.py`; `python3 -I art/sheet.py` builds the approval sheets. Approved 2026-12-10 and in the game: `art/pack_sprites.py` builds `src/atlas.js` (two sheets) from the 8-direction atlases and `art/yard/yard.py`; `src/sprites.js` draws the cards, `src/ground.js` the land. Look at it: `node tools/shots.cjs dist/index.html out/shots [w h dpr]`. Next art: walk cycles, trait marks on unicorns.
 
 ## State
 - Design: complete for the prototype and owner-confirmed (GDD v1 plus the catch rules, crop list and upgrade counter, all 2026-12-07); the racecourse is GDD 13 and 14 items 301 to 331.
