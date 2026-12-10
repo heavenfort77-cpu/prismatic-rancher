@@ -3,7 +3,7 @@
 // text written only when it changes. Every string comes from CONFIG.text.
 import { t } from './config.js';
 
-const IDS = ['ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar', 'heatFill', 'rodeoBar', 'rodeoFill', 'rodeoB0', 'rodeoB1', 'rodeoB2', 'view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
+const IDS = ['splash', 'doors', 'doorL', 'doorR', 'doorLogo', 'logo', 'ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar', 'heatFill', 'rodeoBar', 'rodeoFill', 'rodeoB0', 'rodeoB1', 'rodeoB2', 'view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
   'btnSwap', 'netCount', 'clampCount', 'throwCount', 'dropCount', 'corkCount', 'wNet', 'wTie', 'wFeed', 'wPick', 'wPop', 'wBoost', 'wHook',
   'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',

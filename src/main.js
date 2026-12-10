@@ -139,6 +139,7 @@ import { dom, grabDom, show, setText, setPerfButton, setReverseButtons, setMusic
 import { gaitFrame } from './gait.js';
 import { makeMusic, stepMusic, musicInfo, seekForTest } from './music.js';
 import { pickTrack } from './score.js';
+import { makeTitle, sizeTitle, titleIn, titleOut, playSting } from './title.js';
 
 // ===== STATE =====
 const STEP = 1 / CONFIG.loop.stepHz;
@@ -293,15 +294,42 @@ const scenes = {
       const s = loadSave();
       primeWorld(s ? s.x : CONFIG.player.spawnX, s ? s.z : CONFIG.player.spawnZ);
       warmUp();
-      setScene('title');
+      setScene(CONFIG.splash.enabled && (!testMode || params.has('splash')) ? 'splash' : 'title');
     },
     exit() { show(dom.loading, false); },
   },
   title: {
-    enter() { disarmNew(); show(dom.title, true); needRender = true; },
+    enter() {
+      const saved = !!loadSave();
+      disarmNew();
+      setText(dom.btnPlay, t(saved ? 'playOn' : 'play'));
+      show(dom.btnNew, saved);
+      show(dom.btnPerf, testMode || params.has('perf'));
+      show(dom.title, true);
+      titleIn();
+      needRender = true;
+    },
     step() {},
     draw() { renderIfNeeded(); },
-    exit() { show(dom.title, false); },
+    exit() {
+      titleOut();
+      show(dom.title, false);
+    },
+  },
+  // The V logo, once, between the loading card and the title.
+  splash: {
+    t: 0,
+    enter() {
+      this.t = 0;
+      show(dom.splash, true);
+      playSting(settings.music);
+    },
+    step(dt) {
+      this.t += dt;
+      if (this.t >= CONFIG.splash.seconds && sceneName === 'splash') setScene('title');
+    },
+    draw() {},
+    exit() { show(dom.splash, false); },
   },
   play: {
     enter() {
@@ -809,6 +837,7 @@ function resize() {
   setSpriteView(dom.view.width, dom.view.height);
   setView();
   resizeMinimap();
+  sizeTitle(w, h, devicePixelRatio || 1);
   needRender = true;
   markEvent('resize');
 }
@@ -831,7 +860,14 @@ function bindButtons() {
   });
   dom.btnPause.addEventListener('click', () => setScene('pause'));
   dom.btnResume.addEventListener('click', () => setScene('play'));
-  dom.btnQuit.addEventListener('click', () => setScene('title'));
+  // Saved on the way out, so Continue goes on from here.
+  dom.btnQuit.addEventListener('click', () => {
+    saveGame();
+    setScene('title');
+  });
+  const skip = () => { if (sceneName === 'splash') setScene('title'); };
+  dom.splash.addEventListener('pointerdown', skip);
+  addEventListener('keydown', skip);
   dom.btnSkipGuide.addEventListener('click', () => {
     skipGuide();
     drawGuideHud();
@@ -1083,6 +1119,7 @@ function boot() {
   makeElderHud(dom);
   makeMinimap(dom.minimap);
   bindPenPanel([dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3, dom.btnHarv4], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
+  makeTitle();
   bindButtons();
   bindLifecycle();
   const lock = params.get('tier');

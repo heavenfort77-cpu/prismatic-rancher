@@ -17,12 +17,70 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .menu { position: fixed; inset: 0; display: grid; place-content: center; gap: var(--gap); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); text-align: center; background: rgb(42 29 41 / 0.72); }
 .menu__title { font-size: 2rem; line-height: 1.1; }
 .menu__sub { margin-bottom: var(--gap); color: #f4bcd2; }
-.menu__button { min-width: 200px; min-height: var(--tap); padding: 10px 24px; font: inherit; color: var(--ink); background: var(--accent); border: 0; border-radius: 6px; }
-.menu__button--quiet { background: var(--quiet); }
+.menu__button { justify-self: center; width: 220px; max-width: 94vw; min-height: var(--tap); padding: 8px 12px; font: 700 1rem/1.2 system-ui, sans-serif; color: var(--ink); background: var(--accent); border: 3px solid #2a1329; border-radius: 12px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.28), inset 0 -4px 0 rgb(0 0 0 / 0.2); transition: width 0.14s ease-out; }
+.menu__button--quiet { background: #7d4a78; }
+/* The chosen one is wide and gold. */
+.menu__button:focus, .menu__button:active { width: 300px; outline: none; background: #f2c24c; color: #2a1329; }
 .menu--solid { background: var(--bg); }
 .menu { place-content: safe center; overflow-y: auto; }
 @media (max-height: 460px) { .menu { gap: 8px; grid-template-columns: auto auto; } .menu > * { grid-column: 1 / -1; } .menu > .menu__button--quiet { grid-column: auto; } .menu__title { font-size: 1.5rem; } .menu__sub { margin-bottom: 0; } }
-.menu__text { max-width: 80vw; overflow-wrap: anywhere; }
+/* ===== CSS: TITLE ===== */
+.menu--title { background: none; grid-template-columns: auto; gap: calc(var(--ts) * 8 + 4px); }
+.title__head { justify-self: center; }
+.title__logo { display: block; width: calc(var(--ts) * 265); image-rendering: pixelated; }
+.title__ribbon { display: block; width: calc(var(--ts) * 152); margin: calc(var(--ts) * -5) auto 0; image-rendering: pixelated; }
+.title__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.title__list { justify-self: center; display: grid; gap: 10px; width: 320px; max-width: 96vw; }
+#btnPlay { min-height: 52px; font-size: 1.15rem; }
+.doors { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.doors__leaf { position: absolute; top: 0; bottom: 0; width: 50%; transition: transform var(--door-s) cubic-bezier(0.6, 0, 0.2, 1); will-change: transform; }
+.doors__leaf--l { left: 0; }
+.doors__leaf--r { right: 0; }
+.doors__wood { position: absolute; top: 0; image-rendering: pixelated; }
+.doors__leaf--l .doors__wood { right: 0; }
+.doors__leaf--r .doors__wood { left: 0; transform: scaleX(-1); }
+.doors__fig { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 5vh); image-rendering: pixelated; filter: drop-shadow(0 calc(var(--fs) * 2) 0 rgb(42 19 41 / 0.35)); }
+.doors__fig--l { left: 12%; width: calc(var(--fs) * 96); }
+.doors__fig--r { right: 12%; width: calc(var(--fs) * 139); }
+.doors__logo { position: absolute; opacity: 0; image-rendering: pixelated; }
+.doors.is-open .doors__leaf--l { transform: translateX(-102%); }
+.doors.is-open .doors__leaf--r { transform: translateX(102%); }
+.doors.is-open .doors__logo { animation: logo-out calc(var(--door-s) * 0.6) ease-in both; }
+@keyframes logo-out { from { opacity: 1; transform: none; } 40% { opacity: 1; } to { opacity: 0; transform: scale(1.7); } }
+@media (orientation: portrait) { .doors__fig--l { left: 6%; } .doors__fig--r { right: 4%; } }
+@media (max-height: 460px) {
+  .title__list { grid-template-columns: 1fr 1fr; gap: 6px; width: 440px; }
+  .title__list > #btnPlay { grid-column: 1 / -1; min-height: var(--tap); }
+  .title__list > .menu__button--quiet, .menu > .menu__button--quiet { width: 200px; }
+  .title__list > .menu__button--quiet:focus, .menu > .menu__button--quiet:focus { width: 216px; }
+  .menu--title { gap: 4px; }
+  .doors__fig { bottom: 8px; }
+  .doors__fig--l { left: 4%; }
+  .doors__fig--r { right: 4%; }
+}
+/* The V: each horn flies in and lands, the goo jumps, a light runs over them. */
+.splash { position: fixed; inset: 0; display: grid; place-content: center; background: radial-gradient(circle at 50% 55%, #56304f 0%, #2a1d29 55%, #1b111b 100%); animation: v-out var(--v-fade) linear var(--v-out) both; }
+.v { position: relative; width: calc(var(--vs) * 156); height: calc(var(--vs) * 150); animation: v-shake 0.22s linear var(--v-first), v-shake 0.22s linear var(--v-second); }
+.v > * { position: absolute; image-rendering: pixelated; }
+.v__horn { left: 0; top: 0; width: 100%; }
+.v__horn--l { animation: v-left 0.3s cubic-bezier(0.7, 0, 1, 0.7) calc(var(--v-first) - 0.3s) both; }
+.v__horn--r { animation: v-right 0.3s cubic-bezier(0.7, 0, 1, 0.7) calc(var(--v-second) - 0.3s) both; }
+.v__splat { left: calc(var(--vs) * 23); top: calc(var(--vs) * 108); width: calc(var(--vs) * 110); transform-origin: 55% 70%; animation: v-splat 0.35s steps(5, end) var(--v-first) both, v-jump 0.3s steps(4, end) var(--v-second); }
+.v__glint { left: 0; top: 0; width: 100%; height: calc(var(--vs) * 136); background: linear-gradient(115deg, transparent 45%, rgb(255 255 255 / 0.9) 47% 52%, transparent 54%) 100% 0 / 300% 100% no-repeat; -webkit-mask: var(--art-vl) 0 0 / 100% 100%, var(--art-vr) 0 0 / 100% 100%; mask: var(--art-vl) 0 0 / 100% 100%, var(--art-vr) 0 0 / 100% 100%; animation: v-glint 0.6s ease-in-out var(--v-glint) both; }
+.v__star { width: calc(var(--vs) * 13); height: calc(var(--vs) * 13); background: linear-gradient(#fff, #fff) 50% 0 / calc(var(--vs) * 1) 100% no-repeat, linear-gradient(#fff, #fff) 0 50% / 100% calc(var(--vs) * 1) no-repeat, linear-gradient(#fff, #fff) 50% 50% / calc(var(--vs) * 5) calc(var(--vs) * 5) no-repeat; animation: v-star 0.5s steps(6, end) both; }
+.v__star--a { left: 12%; top: 12%; animation-delay: calc(var(--v-glint) + 0.1s); }
+.v__star--b { left: 84%; top: 8%; animation-delay: calc(var(--v-glint) + 0.45s); }
+.v__star--c { left: 50%; top: 80%; animation-delay: calc(var(--v-glint) + 0.3s); }
+@keyframes v-left { from { transform: translate(-70vw, -80vh) rotate(-30deg); } to { transform: none; } }
+@keyframes v-right { from { transform: translate(70vw, -80vh) rotate(30deg); } to { transform: none; } }
+@keyframes v-splat { from { transform: scale(0, 0); } 60% { transform: scale(0.8, 1.2); } to { transform: none; } }
+@keyframes v-jump { 30% { transform: scale(1.12, 1.5); } to { transform: none; } }
+@keyframes v-shake { 25% { transform: translate(calc(var(--vs) * -2), calc(var(--vs) * 3)); } 60% { transform: translate(calc(var(--vs) * 2), calc(var(--vs) * -1)); } }
+@keyframes v-glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes v-star { from { transform: scale(0); } 50% { transform: scale(1); } to { transform: scale(0); } }
+@keyframes v-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .v, .v > * { animation: none; } .v__glint, .v__star { display: none; } }
+.menu__text { max-width: 80vw; justify-self: center; overflow-wrap: anywhere; }
 .hud__pause { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); width: var(--tap); height: var(--tap); border: 0; border-radius: 6px; background: rgb(42 29 41 / 0.55); }
 .hud__pause::before, .hud__pause::after { content: ""; position: absolute; top: 13px; width: 5px; height: 18px; background: var(--ink); }
 .hud__pause::before { left: 15px; }
@@ -365,15 +423,29 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <button id="btnSwap" class="swap" type="button"></button>
   <button id="btnLeaf" class="tool tool--leaf is-hidden" type="button"></button>
 </div>
-<section id="title" class="menu is-hidden" aria-labelledby="titleHead">
-  <h1 id="titleHead" class="menu__title"></h1>
-  <p id="titleSub" class="menu__sub"></p>
+<div id="doors" class="doors is-hidden" aria-hidden="true">
+  <div class="doors__leaf doors__leaf--l"><canvas id="doorL" class="doors__wood"></canvas><img data-art="unicorn" class="doors__fig doors__fig--l" alt=""></div>
+  <div class="doors__leaf doors__leaf--r"><canvas id="doorR" class="doors__wood"></canvas><img data-art="machine" class="doors__fig doors__fig--r" alt=""></div>
+  <img id="doorLogo" data-art="logo" class="doors__logo" alt="">
+</div>
+<section id="title" class="menu menu--title is-hidden" aria-labelledby="titleHead">
+  <div class="title__head">
+    <img id="logo" data-art="logo" class="title__logo" alt="">
+    <img data-art="ribbon" class="title__ribbon" alt="">
+    <h1 id="titleHead" class="title__said"></h1>
+    <p id="titleSub" class="title__said"></p>
+  </div>
+  <div class="title__list">
   <button id="btnPlay" class="menu__button" type="button"></button>
   <button id="btnNew" class="menu__button menu__button--quiet" type="button"></button>
   <button id="btnPerf" class="menu__button menu__button--quiet" type="button" aria-pressed="false"></button>
   <button id="btnMusTitle" class="menu__button menu__button--quiet" type="button" aria-pressed="true"></button>
   <button id="btnRevTitle" class="menu__button menu__button--quiet" type="button" aria-pressed="true"></button>
   <button id="btnCredits" class="menu__button menu__button--quiet" type="button"></button>
+  </div>
+</section>
+<section id="splash" class="splash is-hidden" aria-label="V">
+  <div class="v"><img data-art="vSplat" class="v__splat" alt=""><img data-art="vLeft" class="v__horn v__horn--l" alt=""><img data-art="vRight" class="v__horn v__horn--r" alt=""><i class="v__glint"></i><i class="v__star v__star--a"></i><i class="v__star v__star--b"></i><i class="v__star v__star--c"></i></div>
 </section>
 <section id="credits" class="menu menu--solid is-hidden" aria-labelledby="creditsHead">
   <h2 id="creditsHead" class="menu__title"></h2>

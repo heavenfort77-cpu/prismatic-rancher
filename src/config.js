@@ -47,6 +47,46 @@ export const CONFIG = Object.freeze({
   }),
 
   // The owner's music (M1, owner 2026-12-10): MP3 files in dist/music.
+  // The V logo shown once at the start; a tap or a key skips it (owner 2026-12-10).
+  splash: Object.freeze({
+    // Feature switch. Off: straight to the title.
+    enabled: true,
+    // Seconds it shows, and the last of them it fades for.
+    seconds: 3,
+    fade: 0.4,
+    // Seconds at which the first horn lands, the second lands and the light runs over them.
+    first: 0.5,
+    second: 0.85,
+    glint: 1.35,
+    // Most of the screen's width and height the V takes.
+    wide: 0.8,
+    high: 0.62,
+    // Loudness of its sound, the first horn's ring (E5) and the glint's notes (E6, G#6, B6, E7), Hz.
+    volume: 0.35,
+    ring: 659.25,
+    glintNotes: Object.freeze([1318.51, 1661.22, 1975.53, 2637.02]),
+  }),
+
+  // The title screen: barn doors that part when a game is chosen (owner 2026-12-10).
+  title: Object.freeze({
+    // Seconds the doors take to open or shut.
+    doorSeconds: 0.9,
+    // Most of the screen's width and height the lettering takes.
+    logoWide: 0.94,
+    logoHigh: 0.36,
+    // Most of the screen the unicorn and the machine take: on a wide screen, and on an upright phone.
+    figureWide: 0.25,
+    figureHigh: 0.46,
+    figureWideTall: 0.42,
+    figureHighTall: 0.2,
+    // Screen pixels to a door pixel; a plank's width and the frame's, in door pixels.
+    doorPixel: 4,
+    plank: 16,
+    frame: 8,
+    // Door colours, from the barn's (light, base, dark, line).
+    colors: Object.freeze({ wood: Object.freeze(['#D09A62', '#B87A45', '#94602F', '#5A361A']), cane: Object.freeze(['#E8394F', '#F6EEF0']), icing: Object.freeze(['#FBF2F5', '#E3D3DB']), gold: Object.freeze(['#F7DA88', '#E2B850']) }),
+  }),
+
   music: Object.freeze({
     // Feature switch. Off: no player is made and no file is fetched.
     enabled: true,
@@ -1732,8 +1772,9 @@ export const CONFIG = Object.freeze({
     title: 'Rainbow Rancher',
     // Title screen subtitle.
     subtitle: 'Guts & Glitter',
-    // Continue (or start) button.
+    // Start button, and the same with a ranch saved.
     play: 'Play',
+    playOn: 'Continue',
     // New game button (clears the save).
     newGame: 'New game',
     // The same button once pressed with a ranch saved (R2): the next press starts over.
