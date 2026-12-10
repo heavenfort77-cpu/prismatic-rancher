@@ -125,7 +125,7 @@ import { makeMud, mudPools } from './mud.js';
 import { makeFeed, resetFeed, feedSave, stepFeed, takeFeedDirty, drawFeed, checkFeed, setHungerForTest, feedInfo, giveTreat } from './feed.js';
 import { makeMinimap, resizeMinimap, updateMinimap, minimapInfo } from './minimap.js';
 import { loadSave, writeSave, clearSave, settings, loadSettings, writeSettings } from './save.js';
-import { perfState, markEvent, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
+import { perfState, markEvent, noteJs, recordFrame, resetPerf, judge, meterText, initGpuTimer, gpuBegin, gpuEnd, longFrames } from './perf.js';
 import { dom, grabDom, show, setText, setPerfButton, setReverseButtons } from './ui.js';
 
 // ===== STATE =====
@@ -602,11 +602,13 @@ function setTier(name) {
 // HOT
 function frame(now) {
   requestAnimationFrame(frame);
+  const t0 = performance.now();
   try {
     tick(now);
   } catch (e) {
     showError(e);
   }
+  noteJs(performance.now() - t0);
 }
 
 // HOT
@@ -702,10 +704,9 @@ function warmUp() {
 // loaded land to the sides.
 let viewScale = 1;
 // Nudges a view height so one art pixel covers a whole number of screen pixels (GDD ADR 0003), when
-// that is close enough; not while the view is easing.
+// that is close enough.
 function wholePixels(viewH) {
   const S = CONFIG.sprites;
-  if (viewScale !== 1 && viewScale !== CONFIG.race.viewScale) return viewH;
   const k = Math.max(1, Math.round(dom.view.height / (S.pixels * viewH)));
   const snapped = dom.view.height / (S.pixels * k);
   return Math.abs(snapped / viewH - 1) <= S.snap ? snapped : viewH;
@@ -714,8 +715,8 @@ function wholePixels(viewH) {
 function setView() {
   const C = CONFIG.camera;
   const shape = innerWidth / innerHeight;
-  const base = Math.min(innerWidth, innerHeight) < C.phoneBelowPx ? C.viewHeightPhone : C.viewHeight;
-  const viewH = wholePixels(Math.max(base, Math.min(base * viewScale, (2 * CONFIG.race.viewHalfMax) / shape)));
+  const base = wholePixels(Math.min(innerWidth, innerHeight) < C.phoneBelowPx ? C.viewHeightPhone : C.viewHeight);
+  const viewH = Math.max(base, Math.min(base * viewScale, (2 * CONFIG.race.viewHalfMax) / shape));
   const halfW = (viewH * shape) / 2;
   camera.left = -halfW;
   camera.right = halfW;
