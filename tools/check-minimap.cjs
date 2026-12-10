@@ -33,7 +33,9 @@ async function startAt(x, z, extra) {
     window.__game.continueRun();
     window.__game.fast(1);
   }, [x, z, extra]);
-  await page.waitForTimeout(300);
+  // Waits on game time, not the clock on the wall: a slow software-drawn frame can take longer than any fixed wait.
+  const t0 = (await ev(() => window.__game.state())).t;
+  await until((t) => window.__game.state().t >= t, t0 + 0.4, 60000);
 }
 const map = () => ev(() => window.__game.minimap());
 const marks = async (kind) => (await map()).marks.filter((m) => m.kind === kind);
@@ -93,7 +95,7 @@ async function testLooseNet() {
   const d = n ? Math.hypot(n.x - m.size / 2, n.y - m.size / 2) / m.k : -1;
   check('a missed net shows where it landed (east, about ' + NET_RANGE + ' m)', landed && n.x > m.size / 2 && Math.abs(d - NET_RANGE) < 1.5, JSON.stringify({ n, d: d.toFixed(2), player: [s.x.toFixed(1), s.z.toFixed(1)] }));
   await ev(() => window.__game.bot(1, 0, false));
-  const gone = await until(() => !window.__game.minimap().marks.some((q) => q.kind === 5), null, 6000);
+  const gone = await until(() => !window.__game.minimap().marks.some((q) => q.kind === 5), null, 60000);
   await ev(() => window.__game.botOff());
   check('picking the net up removes its marker', gone);
 }
