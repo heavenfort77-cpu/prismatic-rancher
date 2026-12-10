@@ -1,13 +1,14 @@
 # HANDOFF — Rainbow Rancher: Guts & Glitter (Prismatic Rancher until 2026-12-10; the repo and the save keys keep that name)
 
-Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is needed to start. The master GDD is `docs/GDD.md` in the repo (v1.41; the Project's copy is older): open only the items named here. Older handoffs: `docs/tracking/archive/` (the last one, `HANDOFF-2026-12-10b.md`, holds the long Open list and batch tables). The owner's rules (Project instructions) apply to every step; he is on a phone: short factual replies, no deadlines, no apologies.
+Updated 2026-12-11, early morning (Brunei). Read this file first; nothing else is needed to start. The master GDD is `docs/GDD.md` in the repo (v1.41; the Project's copy is older): open only the items named here. Older handoffs: `docs/tracking/archive/` (the last one, `HANDOFF-2026-12-10b.md`, holds the long Open list and batch tables). The owner's rules (Project instructions) apply to every step; he is on a phone: short factual replies, no deadlines, no apologies.
 
 ## Where the job is
 - **The owner is testing on itch.io** (a draft page he uploads himself; zip, cover, five screenshots and the trailer were sent in chat). Wait for what he finds.
-- **The build in the last zip is 223ba43. Run 36: 6 of 6 Linux jobs pass (42 of 42 checks, 48 of 48 faults).** Its Mac speed test was queued when the zip was sent. Runs 34 and 35's Macs failed on freezes (35: yard1 384 ms, the whole machine stopped; hub2 118 ms, the page's own thread stuck with our code at 0 ms; the empty page had one such, 144 ms). Run 30's passed.
+- **The build in the last zip is 1b1c026 (checks at 9861f8e). Run 38: 6 of 6 Linux jobs pass (42 of 42 checks, 48 of 48 faults); its Mac job was queued when the zip was sent. Run 37's Mac passed on the same batch (only the Elder's jackpot differs).** Runs 34 and 35's Macs failed on freezes that were not our code (GDD 369); run 36's was cancelled.
 - **V1 (2026-12-10, GDD 14 items 372 and 373):** the V logo, the barn-door title, Continue, saving on the way to the title; the rider sits on the Elder; the old poacher teaches the ride; the pen fences and the wild crops past the bog are drawn again. Code `src/title.js`, `src/title_art.js` (written by `art/title/title_art.py` then `pack_title.py`); checks `check-title`, `check-cull`.
 - **T1 (2026-12-10 night, GDD 14 items 374 and 375):** the game teaches everything (28 one-time lessons, net lines, How to play page), aim help, crosshair, press prompts and rarity on the tying bar. `tools/check-teach.cjs` (61 checks) covers it. `title` now waits for the button to widen instead of 400 ms. First-time-player test run once with quantumwhisker/playtesting-toolkit (GDD 376; `tools/playtest/README.md`); its confirmed faults are fixed.
-- **U1 (2026-12-11, GDD 14 items 377 and 378):** the troll and orc have four tiers with their own looks, the pump and stirrer three levels. Tier sprites: `art/walk/walk_tiers.py` (troll2 to 4, orc2 to 4; its `out/` is not in git), then `art/pack_tiers.py`, sheets five and six. **Balance numbers proposed (item 378), waiting for his yes**: pens pay too little and helpers never pay back.
+- **U1 (2026-12-11, GDD 14 items 377 and 378):** the troll and orc have four tiers with their own looks, the pump and stirrer three levels. Tier sprites: `art/walk/walk_tiers.py` (troll2 to 4, orc2 to 4; its `out/` is not in git), then `art/pack_tiers.py`, sheets five and six. 
+- **B1 (2026-12-11, GDD 14 item 379):** every number that has odds or earnings is balanced and in the game: betting, ride race, rare harvests, bounties, pens, helpers, counter. `tools/check-odds.cjs` measures bets and races; 12 checks follow the new numbers.
 - Upright trailer (Shorts, TikTok): `tools/trailer/film_v.cjs`, `caps_v.py`, `mix_v.sh`.
 - Saving: the game saves by itself at the barn, on every sale, purchase or pen change, when the tab hides or closes, and on leaving to the title. One ranch, in the browser it was played in.
 - itch.io package: `sh tools/itch/pack.sh`, then `node tools/itch/test.cjs` (87 of 87), `shots.cjs`, `cover.cjs`; all into `out/itch`. Trailer: `tools/trailer/README.md`.
@@ -27,7 +28,7 @@ Updated 2026-12-10, evening (Brunei). Read this file first; nothing else is need
 ## State
 - Live: artifact slug d808128b-4444-4ecb-b35a-e4aa8cab8670, version 1796859147-c376 = 6a.2 (boxes). **On main and not published:** 6b (race meets and betting), G1 to G3 (every box and line is a sprite), H1 (the clean HUD), W1, W2, M1, R1 to R3, V1.
 - Approved by the owner: the Elder, troll, orc, Four Horsemen and Headless riders, racecourse, 28 crops, grim player and goblins (08:59). The walk, marks, yard pieces and clean HUD (10:47).
-- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 379); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
+- Panel mode (owner 2026-12-09): the studio panel settles open questions and records them in GDD 14 (next item 380); looks still go to the owner as samples. Save format v28 (`tools/expect.cjs`).
 - Publishing, once allowed: list_files on the artifact, then `dist/index.html` as index.html with the live version as base.
 - Tone rule (GDD 14 item 345): unicorns bright, everyone who works there grim; `art/style.py` measures it.
 
@@ -55,7 +56,7 @@ Limits: worst frame 100 ms, p95 25 ms, 60 fps, the bog within 10% of the hub. Ol
 - `CONFIG.camera.viewHeightPhone` went 17 to 20 with the sprites (the boxes were smaller).
 - Desktop palette lighting (ADR 0005) is not built: baked tones everywhere.
 - Rival racers' unicorn colours are fully random; the tote board's bars are painted, not live.
-- No sound effects yet (music is in). Economy not tuned. Release not started.
+- No sound effects yet (music is in). Release not started.
 
 ## First message for the new session (owner pastes this in a new chat of this Project)
 > attach heavenfort77-cpu/prismatic-rancher with push access. Read HANDOFF.md, then go on from "Waiting on the owner".
