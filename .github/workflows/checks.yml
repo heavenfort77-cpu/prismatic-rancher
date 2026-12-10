@@ -1,0 +1,46 @@
+# The gate checks on GitHub's Linux runners, many at once (owner 2026-12-10: "try again with
+# github"). Runs on a push to a branch under ci/ only, never on main. Read-only: each job reports
+# its RESULT and FAIL lines as annotations.
+name: checks
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - static
+          - perf
+          - layout
+          - hunt+barn
+          - feed+shop+bounty
+          - breed+sustain
+          - toot+trim
+          - crops+treats
+          - kettle+worker
+          - away+machine+troll
+          - orc+caverns+sonic
+          - volcano+elder
+          - rodeo+lead
+          - book+guide
+          - race+meet
+          - mut:0:3
+          - mut:1:3
+          - mut:2:3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: sh tools/ci-part.sh "${{ matrix.part }}"
