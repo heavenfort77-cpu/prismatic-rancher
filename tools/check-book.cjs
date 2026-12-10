@@ -31,6 +31,7 @@ const FULL_LINE = 'Every page filled, every friend accounted for!\nThe Company a
 const TANGLED = 6;
 const ev = (fn, arg) => page.evaluate(fn, arg);
 async function until(cond, arg, capMs) {
+  if (page.fastUntil) return page.fastUntil(cond, arg, capMs || 20000);
   const t0 = Date.now();
   while (Date.now() - t0 < (capMs || 20000)) {
     if (await page.evaluate(cond, arg)) return true;

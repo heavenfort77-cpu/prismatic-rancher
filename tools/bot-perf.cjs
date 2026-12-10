@@ -142,7 +142,7 @@ function printDiff(a, b) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: realGpu ? undefined : '/usr/bin/google-chrome', args: ARGS });
+  const browser = await chromium.launch({ executablePath: realGpu ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome', headless: !realGpu, args: ARGS });
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   page.on('pageerror', (e) => fails.push('page error: ' + e.message));
   await page.goto('file://' + file + '?test&perf=1&tier=medium');
