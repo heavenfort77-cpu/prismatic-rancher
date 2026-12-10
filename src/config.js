@@ -65,6 +65,30 @@ export const CONFIG = Object.freeze({
     hornOut: 18,
   }),
 
+  // The land's colours (art pass, G2): two close tones a ring in broad swirls, sparse specks (approved meadow and ranch, art/scenes).
+  land: Object.freeze({
+    // Card size around the camera, metres (wider than any view).
+    size: 130,
+    // Frosting Meadows: two mint tones and its sprinkles; share of art pixels that carry one.
+    meadow: Object.freeze(['#bde8d1', '#abddc3']),
+    sprinkles: Object.freeze(['#f28c8c', '#f2c94c', '#7cc0ee', '#b79bea']),
+    sprinkleShare: 0.0015,
+    // Syrup Bog (toffee), Rock-Candy Caverns (violet sugar), Cake Volcano (chocolate cake and caramel), and past the edge of the world.
+    bog: Object.freeze(['#b98a58', '#a87a4a']),
+    caverns: Object.freeze(['#d6cbef', '#c8bbe6']),
+    volcano: Object.freeze(['#6b4330', '#5f3a29']),
+    caramel: '#c9852e',
+    edge: '#4a3448',
+    // The ranch yard: biscuit and crumbs; how far past the yard it reaches, metres.
+    yard: Object.freeze(['#f0dbb0', '#e8ce9c']),
+    crumb: '#d6b07a',
+    yardPad: 2,
+    // The piped icing between one ground and the next: colour, scallop width and width of the line, metres.
+    icing: '#fff6f0',
+    scallop: 1.5,
+    icingWide: 0.3,
+  }),
+
   world: Object.freeze({
     // Chunk edge length, world units.
     chunkSize: 24,
@@ -141,7 +165,7 @@ export const CONFIG = Object.freeze({
     // Collision radius of a jelly-bean stalk.
     stalkHit: 0.55,
     // Random scale range around 1 for props (plus or minus).
-    scaleJitter: 0.2,
+    scaleJitter: 0,
   }),
 
   player: Object.freeze({
@@ -1502,9 +1526,9 @@ export const CONFIG = Object.freeze({
     // The bounty board box (3b.3).
     board: '#b98a52',
     // Racecourse (6a.1 placeholders): running surface, start line and white posts, red posts, gate post, rival riders, minimap mark.
-    raceTrack: '#c9905c',
+    raceTrack: '#dfb67d',
     raceLine: '#fff6ee',
-    raceRail: '#e8475f',
+    raceRail: '#e8394f',
     raceGate: '#5a3f9a',
     rivalRider: '#6d6470',
     mapCourse: '#ffd23f',

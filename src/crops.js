@@ -145,19 +145,22 @@ export function ripe(k) {
   return crops.plotCrop[k] >= 0 && crops.plotT[k] >= growOf(crops.plotCrop[k]);
 }
 
+const SPROUT = CONFIG.crops.color.length;
+
 export function makeCrops(scene, mats, geos) {
   if (!C.enabled) return;
-  for (const c of C.color) cropColors.push(new THREE.Color(c));
+  // A crop's red is its cell on the sprite sheet; the last cell is the sprout.
+  for (let c = 0; c <= C.color.length; c++) cropColors.push(new THREE.Color().setRGB(c, 0, 0));
   soil = new THREE.Mesh(soilGeometry(crops.owned), mats.solid);
   soilOwned = crops.owned;
   soil.matrixAutoUpdate = false;
   scene.add(soil);
-  mounds = new THREE.InstancedMesh(geos.sprout, mats.prop, PATCHES + PL);
+  mounds = new THREE.InstancedMesh(geos.crop, mats.sprite, PATCHES + PL);
   mounds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mounds.matrixAutoUpdate = false;
   for (let i = 0; i < PATCHES + PL; i++) {
     mounds.setMatrixAt(i, tmpM.makeScale(0, 0, 0));
-    mounds.setColorAt(i, picked);
+    mounds.setColorAt(i, cropColors[SPROUT]);
   }
   // Patches spread over both rings: a sphere over them all (rule 35: culling stays on).
   mounds.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), C.bogTo + 10);
@@ -398,10 +401,8 @@ export function drawCrops() {
   if (dirty) {
     drawnVersion = crops.version;
     for (let i = 0; i < PATCHES; i++) {
-      const s = crops.patchT[i] > 0 ? C.pickedScale : 1;
-      tmpP.set(pX[i], 0, pZ[i]);
-      mounds.setMatrixAt(i, tmpM.compose(tmpP, tmpQ.identity(), tmpS.set(C.moundR * s, C.moundH * s, C.moundR * s)));
-      mounds.setColorAt(i, crops.patchT[i] > 0 ? picked : cropColors[pCrop[i]]);
+      mounds.setMatrixAt(i, tmpM.makeScale(1, 1, 1).setPosition(pX[i], 0, pZ[i]));
+      mounds.setColorAt(i, cropColors[crops.patchT[i] > 0 ? SPROUT : pCrop[i]]);
     }
     mounds.instanceColor.needsUpdate = true;
   }
@@ -410,9 +411,10 @@ export function drawCrops() {
     const step = c < 0 ? -1 : Math.floor(Math.min(1, crops.plotT[k] / growOf(c)) * 10);
     if (!dirty && step === drawnStep[k]) continue;
     drawnStep[k] = step;
-    const s = c < 0 ? 0 : 0.3 + 0.07 * step;
-    mounds.setMatrixAt(PATCHES + k, tmpM.compose(tmpP.set(plotX(k), 0.06, C.plotZ), tmpQ.identity(), tmpS.set(C.moundR * 1.6 * s, C.moundH * 1.4 * s, C.moundR * 1.6 * s)));
-    if (c >= 0) mounds.setColorAt(PATCHES + k, cropColors[c]);
+    const s = c < 0 ? 0 : 1;
+    mounds.setMatrixAt(PATCHES + k, tmpM.makeScale(s, s, s).setPosition(plotX(k), 0, C.plotZ + 0.6));
+    // A plot shows the sprout until the crop is ripe.
+    if (c >= 0) mounds.setColorAt(PATCHES + k, cropColors[step < 10 ? SPROUT : c]);
     mounds.instanceColor.needsUpdate = true;
     dirty = true;
   }

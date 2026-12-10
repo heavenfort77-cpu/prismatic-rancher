@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
+import { groundUniforms, groundVertex, groundFragment } from './ground.js';
 import { makeSpriteGeometries, spriteUniforms, spriteVertex, spriteFragment } from './sprites.js';
 
 const tmpColor = new THREE.Color();
@@ -17,6 +18,8 @@ export function makeMaterials() {
     prop: new THREE.MeshLambertMaterial({ vertexColors: true }),
     // Pixel sprites (art pass, G1): one sheet; the soft shadow is the only see-through part.
     sprite: new THREE.ShaderMaterial({ uniforms: spriteUniforms, vertexShader: spriteVertex, fragmentShader: spriteFragment, transparent: true, side: THREE.DoubleSide }),
+    // The land (art pass, G2): one card under the view, painted per art pixel (ground.js).
+    land: new THREE.ShaderMaterial({ uniforms: groundUniforms, vertexShader: groundVertex, fragmentShader: groundFragment }),
   });
 }
 
@@ -45,13 +48,7 @@ function place(geo, x, y, z) {
 export function makeGeometries() {
   const C = CONFIG.colors;
   // Instanced parts are painted white; each instance's colour gives the candy colour.
-  const lollipopStick = paint(place(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 6), 0, 1.2, 0), '#ffffff');
-  const lollipopCandy = paint(place(new THREE.CylinderGeometry(1.0, 1.0, 0.35, 12), 0, 2.6, 0), '#ffffff');
-  const gumdrop = paint(place(new THREE.SphereGeometry(0.95, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0), '#ffffff');
-  const stalk = paint(place(new THREE.CapsuleGeometry(0.45, 1.6, 3, 8), 0, 1.25, 0), '#ffffff');
   const mud = paint(place(new THREE.CylinderGeometry(2.2, 2.2, 0.04, 14), 0, 0.02, 0), '#ffffff');
-  // Crop sprout (4c.1): wild patches and plot crops, a unit five-sided cone scaled per instance.
-  const sprout = paint(place(new THREE.ConeGeometry(1, 1, 5), 0, 0.5, 0), '#ffffff');
   const tell = paint(place(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 4), 0, 0, 0), '#ffffff');
   const netRing = paint(place(new THREE.TorusGeometry(1.0, 0.12, 4, 16).rotateX(Math.PI / 2), 0, 0, 0), '#ffffff');
   const trailDot = paint(place(new THREE.CylinderGeometry(CONFIG.trail.size, CONFIG.trail.size, 0.02, 6), 0, 0, 0), '#ffffff');
@@ -69,7 +66,7 @@ export function makeGeometries() {
   const chamberRoof = paint(place(new THREE.CylinderGeometry(0.5, 0.5, CV.roofThick, 16), 0, 0, 0), '#ffffff');
   // A unit crater disc.
   const pit = paint(place(new THREE.CylinderGeometry(1, 1, 0.04, 20), 0, 0.02, 0), '#ffffff');
-  return { ...makeSpriteGeometries(), pit, chamberWall, chamberRoof, lollipopStick, lollipopCandy, gumdrop, stalk, mud, barn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
+  return { ...makeSpriteGeometries(), pit, chamberWall, chamberRoof, mud, barn, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
 }
 
 // Batch 2b: clamp, bait, gas tells and cloud, pickup post. White parts take an instance colour.

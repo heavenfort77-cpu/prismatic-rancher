@@ -1,5 +1,5 @@
 """Packs the approved 8-direction sprites into the game's one sprite sheet (1024 x 1024) and writes src/atlas.js.
-The unicorn's three felt tones become key colours (red 255, green 0, blue 0/100/200) the game repaints per rarity colour.
+The unicorn's three felt tones become key colours (red 255, green 0, blue 0/80/160, and 240 for the outline of land props) the game repaints per rarity colour.
 Run: python3 -I pack_sprites.py   (needs the atlases from grim_cast.py, elder.py --8dir and the approved out/ folders)
 """
 import os, io, json, base64, importlib.util
@@ -20,7 +20,7 @@ frames = {}
 def key(a):
     for k, h in enumerate(FELT):
         c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
-        a[(a[..., :3] == c).all(-1) & (a[..., 3] > 0)] = [255, 0, k * 100, 255]
+        a[(a[..., :3] == c).all(-1) & (a[..., 3] > 0)] = [255, 0, k * 80, 255]
     return a
 
 def put(name, atlas, x, y, size, ground, box=None, ncol=8, rows=1):
@@ -70,6 +70,43 @@ def horn():
 
 h = horn(); sheet[864:896, 0:32] = h
 frames["horn"] = dict(x=0, y=864, w=32, h=32, ncol=1, ax=16, ay=29)
+# land props from the approved meadow's own drawing code, upright, with the felt key for colours that change
+S = style.load("scn", "scenes/scenes_round2.py")
+KEYED = {"lollipop": S.LOLLY_R, "gumdrop": S.GUM}
+
+def prop(name, x, w, h, fn, keyed=()):
+    g = np.zeros((S.H, S.W, 3), np.uint8); g[:] = (1, 2, 3)
+    sc = S.Scene(g); sc.shadow = lambda *a: None
+    fn(sc, 160, 120); img = sc.render()
+    a = (img != (1, 2, 3)).any(-1)
+    out = np.dstack([img, np.where(a, 255, 0).astype(np.uint8)])
+    for k, hexa in enumerate(keyed):
+        c = [int(hexa[i:i + 2], 16) for i in (1, 3, 5)]
+        out[(img == c).all(-1) & a] = [255, 0, k * 80, 255]
+    l, t = 160 - w // 2, 120 + 3 - h
+    cut = out.copy(); cut[t:t + h, l:l + w] = 0
+    if cut[..., 3].any() or used[960:960 + h, x:x + w].any(): raise SystemExit(f"{name}: cropped or overlapping")
+    used[960:960 + h, x:x + w] = True
+    sheet[960:960 + h, x:x + w] = out[t:t + h, l:l + w]
+    frames[name] = dict(x=x, y=960, w=w, h=h, ncol=1, ax=w // 2, ay=h - 3)
+
+prop("lollipop", 0, 32, 64, lambda sc, x, y: S.lollipop_tree(sc, x, y, 13), KEYED["lollipop"])
+prop("gumdrop", 32, 48, 48, lambda sc, x, y: S.gumdrop(sc, x, y, 21), KEYED["gumdrop"])
+prop("stalk", 80, 32, 64, lambda sc, x, y: S.bean_stalk(sc, x, y, 46))
+# the 28 crops, then a sprout
+strip = load("crops/out/crops_strip_1x.png")
+def sprout():
+    cr = style.load("crops", "crops/crops.py"); pu = cr.pu
+    pu.RAMPS = {"leaf": cr.LEAF}; pu.MATS = ["leaf"]
+    pu.PARTS = cr.leaves(5, 2, 9) + [cr.stem(0, 0, 0, 7, 1.3), pu.E((-2.6, 8, 0), (3, 1.6, 2), "leaf"), pu.E((2.6, 8.6, 0), (3, 1.6, 2), "leaf")]
+    return pu.render_dir(0.0)["img"]
+cells = [strip[:, k * 48:(k + 1) * 48] for k in range(28)] + [sprout()]
+for k, c in enumerate(cells):
+    x, y = 32 + (k % 20) * 48, 864 + (k // 20) * 48
+    if used[y:y + 48, x:x + 48].any(): raise SystemExit("crops overlap")
+    used[y:y + 48, x:x + 48] = True
+    sheet[y:y + 48, x:x + 48] = c
+frames["crop"] = dict(x=32, y=864, w=48, h=48, ncol=20, ax=24, ay=42)
 im = Image.fromarray(sheet)
 n = len(np.unique(sheet[sheet[..., 3] > 0][:, :3], axis=0))
 buf = io.BytesIO(); im.save(buf, "PNG", optimize=True)

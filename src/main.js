@@ -76,6 +76,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
+import { makeGround, setYardGround, drawGround } from './ground.js';
 import { loadSprites, spritesReady, setSpriteView } from './sprites.js';
 import { makeWorld, primeWorld, updateStreaming, updateRoofs, ringAt, worldStats, propCount, propHits, chamberInfo, checkWorld, breakRoofForTest } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
@@ -549,8 +550,11 @@ function drawPlay(alpha, rawMs, now) {
   drawHarvester(alpha);
   drawPosts();
   drawFeed(game.t);
-  camera.position.x = player.mesh.position.x;
-  camera.position.z = player.mesh.position.z;
+  // On whole screen pixels, so the land and the sprites keep one grid while walking.
+  const dots = dom.view.height / (camera.top - camera.bottom);
+  camera.position.x = Math.round(player.mesh.position.x * dots) / dots;
+  camera.position.z = Math.round(player.mesh.position.z * dots) / dots;
+  drawGround(camera.position.x, camera.position.z);
   render();
   updateHud(camera, innerWidth, innerHeight);
   updateRanchHud(camera, innerWidth, innerHeight);
@@ -648,6 +652,8 @@ function makeRenderer() {
 function buildScene() {
   const mats = makeMaterials();
   const geos = makeGeometries();
+  makeGround(world3, mats);
+  setYardGround(YARD_X0, YARD_Z0, YARD_X1, YARD_Z1);
   makeWorld(world3, mats, geos);
   makeTrails(world3, mats, geos);
   makeUnicorns(world3, mats, geos);

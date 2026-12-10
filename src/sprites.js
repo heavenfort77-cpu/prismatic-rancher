@@ -9,12 +9,14 @@ import { ATLAS_PNG, ATLAS_SIZE, FRAMES } from './atlas.js';
 
 const S = CONFIG.sprites;
 // Card kinds: 0 the unicorn's felt takes the instance colour, 1 the whole sprite is tinted by it,
-// 2 the instance colour's red is the row of eight directions, 3 the grown horn, 4 drawn as it is.
+// 2 the instance colour's red is the row of eight directions, 3 the grown horn, 4 drawn as it is,
+// 5 the instance colour's red is the cell. A sprite drawn once (one column) does not turn.
 export const FELT = 0;
 export const TINT = 1;
 export const ROWS = 2;
 export const HORN = 3;
 export const PLAIN = 4;
+export const CELLS = 5;
 
 let ready = false;
 let failed = null;
@@ -93,6 +95,10 @@ export function makeSpriteGeometries() {
     goblin,
     troll: spriteGeometry('troll', PLAIN, { shadow: [1.0, 0.28] }),
     orc: spriteGeometry('orc', PLAIN, { shadow: [0.5, 0.18] }),
+    lollipop: spriteGeometry('lollipop', FELT, { shadow: [0.55, 0.18] }),
+    gumdrop: spriteGeometry('gumdrop', FELT, { shadow: [0.95, 0.28] }),
+    stalk: spriteGeometry('stalk', PLAIN, { shadow: [0.3, 0.12] }),
+    crop: spriteGeometry('crop', CELLS, { shadow: [0.45, 0.16] }),
   };
 }
 
@@ -158,11 +164,11 @@ void main() {
   } else {
     vec4 c = big ? bigCell : cell;
     vec2 a = big ? anchor.zw : anchor.xy;
-    float at = info.y > 2.5 ? 0.0 : dir;
+    float at = info.x < 1.5 ? 0.0 : dir;
     if (info.y > 1.5 && info.y < 2.5) at += floor(tint.r + 0.5) * 8.0;
     vec2 px = vec2(position.x * c.z - a.x, a.y - (1.0 - position.y) * c.w);
     if (info.y > 2.5 && info.y < 3.5) px += vec2(normalize(ahead.xz + vec2(1e-4)).x * ${num(S.hornOut)}, ${num(S.hornUp)});
-    if (info.y > 3.5) at = dir;
+    if (info.y > 4.5) at = floor(tint.r + 0.5);
     vAt = (c.xy + vec2(mod(at, info.x), floor(at / info.x)) * c.zw + vec2(position.x, 1.0 - position.y) * c.zw) / ${num(ATLAS_SIZE)};
     px *= size / ${num(S.pixels)};
     w = vec3(o.x + px.x + up.x * px.y, ${num(S.deck)} + (o.z - cameraPosition.z) * ${num(S.slope)} + info.w, o.z - o.y - px.y * max(up.y, 0.3));
@@ -188,7 +194,7 @@ void main() {
   }
   vec4 t = texture2D(map, vAt);
   if (t.a < 0.5) discard;
-  if (vKind < 0.5 && t.r > 0.99 && t.g < 0.01) t.rgb = t.b < 0.2 ? vHi : t.b < 0.6 ? vBase : vLow;
+  if (vKind < 0.5 && t.r > 0.99 && t.g < 0.01) t.rgb = t.b < 0.16 ? vHi : t.b < 0.47 ? vBase : t.b < 0.78 ? vLow : vBase * 0.45;
   else if (vKind > 0.5 && vKind < 1.5) t.rgb *= vBase;
   gl_FragColor = vec4(t.rgb, 1.0);
 }`;

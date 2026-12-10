@@ -33,7 +33,7 @@ export const RING_EDGE = 4;
 
 // Prop types: which ring they grow in, their instanced parts and colour lists.
 const TYPES = [
-  { ring: RING_MEADOW, parts: ['lollipopStick', 'lollipopCandy'], colors: [[CONFIG.colors.stick], CONFIG.colors.candy], min: P.lollipopMin, max: P.lollipopMax, hit: P.lollipopHit },
+  { ring: RING_MEADOW, parts: ['lollipop', 'lollipop'], colors: [CONFIG.colors.candy, CONFIG.colors.candy], min: P.lollipopMin, max: P.lollipopMax, hit: P.lollipopHit },
   { ring: RING_MEADOW, parts: ['gumdrop'], colors: [CONFIG.colors.candy], min: P.gumdropMin, max: P.gumdropMax, hit: P.gumdropHit },
   { ring: RING_BOG, parts: ['stalk'], colors: [CONFIG.colors.stalk], min: P.stalkMin, max: P.stalkMax, hit: P.stalkHit },
   { ring: RING_BOG, parts: ['mud'], colors: [[CONFIG.colors.mud]], min: P.mudMin, max: P.mudMax, hit: 0 },
@@ -67,7 +67,6 @@ let qHead = 0;
 let qLen = 0;
 let centerX = 1e9;
 let centerZ = 1e9;
-const ground = [];
 const partMeshes = [];
 const typeParts = [];
 const colorTables = [];
@@ -78,21 +77,7 @@ const tmpP = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 const tmpC = new THREE.Color();
-const cMeadow = new THREE.Color(CONFIG.colors.meadow);
-const cRidge = new THREE.Color(CONFIG.colors.meadowRidge);
-const cBog = new THREE.Color(CONFIG.colors.bog);
-const cSwirl = new THREE.Color(CONFIG.colors.bogSwirl);
-const cEdge = new THREE.Color(CONFIG.colors.edge);
-const cCave = new THREE.Color(CONFIG.colors.caverns);
-const cFacet = new THREE.Color(CONFIG.colors.cavernFacet);
-const cD = new THREE.Color();
-const cCake = new THREE.Color(CONFIG.colors.volcano);
-const cStreak = new THREE.Color(CONFIG.colors.volcanoStreak);
-const cE = new THREE.Color();
-const cA = new THREE.Color();
-const cB = new THREE.Color();
-
-// Debug flag ?stream=off|noground|noprops: parts of streaming off, for the heap control ladder only.
+// Debug flag ?stream=off|noprops: parts of streaming off, for the heap control ladder only.
 const streamDebug = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('stream') || '' : '';
 
 let rngState = 1;
@@ -121,33 +106,11 @@ export function ringAt(x, z) {
   return VO.enabled && d < W.volcanoRadius ? RING_VOLCANO : RING_EDGE;
 }
 
-// Ground colour at a world point: piped frosting, toffee swirls, ring blends.
-function groundColor(x, z, out) {
-  const d = Math.hypot(x, z);
-  const ridge = smooth(0.55, 0.85, 0.5 + 0.5 * Math.sin(x * 0.85 + Math.sin(z * 0.33) * 2.2));
-  cA.copy(cMeadow).lerp(cRidge, ridge);
-  const swirl = smooth(0.2, 0.8, 0.5 + 0.5 * Math.sin(x * 0.27 + Math.cos(z * 0.23) * 3.1) * Math.cos(z * 0.29));
-  cB.copy(cBog).lerp(cSwirl, swirl);
-  const half = W.ringBlend / 2;
-  out.copy(cA).lerp(cB, smooth(W.meadowRadius - half, W.meadowRadius + half, d));
-  if (!CV.enabled) return out.lerp(cEdge, smooth(W.bogRadius - half, W.bogRadius + half, d));
-  const facet = smooth(0.6, 0.9, 0.5 + 0.5 * Math.sin(x * 0.61 + z * 0.37) * Math.sin(z * 0.53 - x * 0.19));
-  cD.copy(cCave).lerp(cFacet, facet);
-  out.lerp(cD, smooth(W.bogRadius - half, W.bogRadius + half, d));
-  if (!VO.enabled) return out.lerp(cEdge, smooth(W.cavernRadius - half, W.cavernRadius + half, d));
-  // Cake Volcano (5b.1): chocolate cake with thin caramel streaks running round the ring.
-  const streak = smooth(0.82, 0.95, 0.5 + 0.5 * Math.sin(d * 0.45 + Math.sin(Math.atan2(z, x) * 7) * 1.6));
-  cE.copy(cCake).lerp(cStreak, streak);
-  out.lerp(cE, smooth(W.cavernRadius - half, W.cavernRadius + half, d));
-  return out.lerp(cEdge, smooth(W.volcanoRadius - half, W.volcanoRadius + half, d));
-}
-
 export function makeWorld(scene, mats, geos) {
   buildOffsets();
-  for (let s = 0; s < SLOTS; s++) ground.push(makeGroundMesh(scene, mats.solid));
   const byName = {};
-  for (const name of ['lollipopStick', 'lollipopCandy', 'gumdrop', 'stalk', 'mud']) {
-    const m = new THREE.InstancedMesh(geos[name], mats.prop, SLOTS * MAXP);
+  for (const name of ['lollipop', 'gumdrop', 'stalk', 'mud']) {
+    const m = new THREE.InstancedMesh(geos[name], name === 'mud' ? mats.prop : mats.sprite, SLOTS * MAXP);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.matrixAutoUpdate = false;
     for (let i = 0; i < SLOTS * MAXP; i++) {
@@ -176,17 +139,6 @@ export function makeWorld(scene, mats, geos) {
     }
     scene.add(m);
   });
-}
-
-function makeGroundMesh(scene, mat) {
-  const g = new THREE.PlaneGeometry(S, S, W.groundSegments, W.groundSegments);
-  g.rotateX(-Math.PI / 2);
-  g.deleteAttribute('uv');
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
-  const m = new THREE.Mesh(g, mat);
-  m.matrixAutoUpdate = false;
-  scene.add(m);
-  return m;
 }
 
 // Window offsets, nearest first, so the chunks under the camera build first.
@@ -248,25 +200,9 @@ function buildNext() {
   slotCz[s] = cz;
   slotUsed[s] = 1;
   slotOf.set(keyOf(cx, cz), s);
-  if (streamDebug !== 'noground') buildGround(s, cx, cz);
   if (streamDebug !== 'noprops') buildProps(s, cx, cz);
   if (wallMesh) buildChamber(s, cx, cz);
   markEvent('chunk');
-}
-
-// HOT
-function buildGround(s, cx, cz) {
-  const m = ground[s];
-  m.position.set((cx + 0.5) * S, 0, (cz + 0.5) * S);
-  m.updateMatrix();
-  m.updateMatrixWorld();
-  const pos = m.geometry.attributes.position;
-  const col = m.geometry.attributes.color;
-  for (let i = 0; i < pos.count; i++) {
-    groundColor(m.position.x + pos.getX(i), m.position.z + pos.getZ(i), tmpC);
-    col.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
-  }
-  col.needsUpdate = true;
 }
 
 // HOT
