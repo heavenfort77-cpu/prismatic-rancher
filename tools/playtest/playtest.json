@@ -1,0 +1,7 @@
+{
+  "game": "Rainbow Rancher",
+  "command": ["node", "bridge.cjs"],
+  "cwd": ".",
+  "hello_timeout_s": 40,
+  "player_brief": "brief.md"
+}

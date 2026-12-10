@@ -140,6 +140,30 @@ async function main() {
     return held < 0.12 && await meter() > held + 0.2;
   })());
 
+  // First-time-player test 2026-12-10: netted but out of reach, he walks up; mashing wastes no nets,
+  // and the trip's card says how to tie, not that a net has missed.
+  await go(60, -60, { guide: { on: 1, step: 1 } }, 0);
+  await ev(() => { const s = window.__game.state(); window.__game.spawnAt(s.x, s.z + 9, 0, false, 0, 0, 0); window.__game.bot(0, 0, false, 0, 1); });
+  await page.waitForTimeout(100);
+  await ev(() => window.__game.action(1));
+  await until(() => window.__game.unicorns().some((u) => u.state === 6), null, 4000);
+  await page.waitForTimeout(600);
+  const had = await ev(() => window.__game.hunt().nets);
+  for (let i = 0; i < 4; i++) {
+    await ev(() => window.__game.action(1));
+    await page.waitForTimeout(500);
+  }
+  const far = await ev(() => [window.__game.hunt().nets, window.__game.unicorns().some((u) => u.state === 6), document.getElementById('tieFar').offsetHeight > 0, document.getElementById('tieMouse').offsetHeight === 0]);
+  check('netted out of reach: told to walk up, and mashing wastes no nets', had === 5 && far[0] === 5 && far[1] && far[2] && far[3], JSON.stringify([had, far]));
+  check('and the trip says how to tie', (await ev(() => window.__game.guide().step)) === 2 && /Walk up and tie/.test(await card()), await card());
+  const pics = await (async () => {
+    await go(3.5, 6.6, {}, ALL);
+    await page.waitForTimeout(300);
+    return ev(() => [0, 1, 2].map((k) => /url/.test(getComputedStyle(document.getElementById('penSwatch' + k)).backgroundImage)));
+  })();
+  check('the counter shows what each price is paid in', pics.every(Boolean), JSON.stringify(pics));
+  check('a marker at the edge goes behind a panel', await ev(() => !!(document.getElementById('pings').compareDocumentPosition(document.getElementById('penPanel')) & 4)));
+
   // Aim help: a click 10 degrees wide of her still nets her; one well wide does not.
   for (const [name, deg, want] of [['a little wide', 10, true], ['well wide', 25, false]]) {
     await go(60, -60, {}, ALL);
