@@ -117,7 +117,7 @@ import { makeTroll, resetTroll, trollSave, atDen, trollPick, stepTroll, drawTrol
 import { makeBook, resetBook, bookSave, atBook, stepBook, takeBookDirty, checkBook, bookInfo, breakBookForTest, inferStart, inferEnd, keepUnicorn, keepElder, popElder } from './book.js';
 import { makeBookHud, drawBookHud } from './bookhud.js';
 import { resetGuide, guideSave, skipGuide, stepGuide, takeGuideDirty, checkGuide, guideInfo, breakGuideForTest } from './guide.js';
-import { makeGuideHud, drawGuideHud } from './guidehud.js';
+import { makeGuideHud, drawGuideHud, lessonLines } from './guidehud.js';
 import { makeRace, resetRace, atGate, racePick, stepRace, drawRace, checkRace, raceInfo, breakRaceForTest, placeRacerForTest, setRacerForTest, simBetsForTest } from './race.js';
 import { OFFICE_ON, resetOffice, officeSave, officePanel, closeOffice, officePick, stepOffice, takeOfficeDirty, checkOffice, oweForTest, breakOfficeForTest, officeInfo } from './office.js';
 import { makeOfficeHud, drawOfficeHud } from './officehud.js';
@@ -139,6 +139,8 @@ import { dom, grabDom, show, setText, setPerfButton, setReverseButtons, setMusic
 import { gaitFrame } from './gait.js';
 import { makeMusic, stepMusic, musicInfo, seekForTest } from './music.js';
 import { pickTrack } from './score.js';
+import { stepTips } from './tips.js';
+import { openHelp, closeHelp, helpOpen, nameHelp } from './help.js';
 import { makeTitle, sizeTitle, titleIn, titleOut, playSting } from './title.js';
 
 // ===== STATE =====
@@ -560,6 +562,7 @@ function stepTimers(dt) {
   stepBounty(dt);
   stepBook(dt);
   stepGuide(dt, player, noticeUp());
+  stepTips(dt, player, noticeUp());
   stepMeet(dt);
   stepOffice(dt);
 }
@@ -875,12 +878,16 @@ function bindButtons() {
   });
   for (const b of [dom.btnRevTitle, dom.btnRevPause]) b.addEventListener('click', () => setReverse(!settings.reverse));
   for (const b of [dom.btnMusTitle, dom.btnMusPause]) b.addEventListener('click', () => setMusic(!settings.music));
+  dom.btnHelp.addEventListener('click', openHelp);
+  dom.btnHelpPause.addEventListener('click', openHelp);
+  dom.btnHelpClose.addEventListener('click', closeHelp);
   dom.btnCredits.addEventListener('click', () => show(dom.credits, true));
   dom.btnEndClose.addEventListener('click', closeEnding);
   dom.btnClose.addEventListener('click', () => show(dom.credits, false));
   addEventListener('keydown', (e) => {
     if (e.repeat || e.code !== 'Escape' && e.code !== 'KeyP') return;
-    if (sceneName === 'play') setScene('pause');
+    if (helpOpen()) closeHelp();
+    else if (sceneName === 'play') setScene('pause');
     else if (sceneName === 'pause') setScene('play');
   });
 }
@@ -1015,6 +1022,7 @@ function bookHooks() {
     breakBook: breakBookForTest,
     guide: guideInfo,
     skipGuide: () => { skipGuide(); drawGuideHud(); },
+    lessons: lessonLines,
     breakGuide: breakGuideForTest,
     race: raceInfo,
     breakRace: breakRaceForTest,
@@ -1142,6 +1150,7 @@ function boot() {
   makeMinimap(dom.minimap);
   bindPenPanel([dom.btnHarv0, dom.btnHarv1, dom.btnHarv2, dom.btnHarv3, dom.btnHarv4], [dom.btnModeBreed, dom.btnModeTap, dom.btnModeTrim]);
   makeTitle();
+  nameHelp();
   bindButtons();
   bindLifecycle();
   const lock = params.get('tier');

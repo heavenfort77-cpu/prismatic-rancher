@@ -58,6 +58,21 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   .doors__fig--l { left: 4%; }
   .doors__fig--r { right: 4%; }
 }
+/* How to play: a list that scrolls between its heading and its button. */
+.menu--help { z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px); overflow: hidden; }
+.menu--help.is-hidden { display: none; }
+.menu--help > .menu__button { flex: none; }
+.help { flex: 1; min-height: 0; width: min(680px, 100%); margin: 0; padding: 0 4px; list-style: none; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; text-align: left; }
+.help__row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid rgb(255 255 255 / 0.14); }
+.help__pic { flex: none; width: 40px; height: 40px; background: center / contain no-repeat; image-rendering: pixelated; }
+.help__pic.is-plain { background: center / 14px 14px no-repeat radial-gradient(circle, #f2c24c 60%, transparent 62%); }
+.help__words { min-width: 0; }
+.help__name { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 1.05rem; color: #ffd98a; }
+.help__keys { padding: 1px 8px; border-radius: 6px; background: #7d4a78; color: var(--ink); font: 600 0.8rem/1.4 system-ui, sans-serif; }
+.help__colours { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.help__colour { width: 28px; height: 28px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); font: 700 13px/1 system-ui, sans-serif; color: var(--ink); text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.help__colour.is-gem { border-radius: 4px; }
+.help__how { display: block; margin-top: 2px; font-size: 0.95rem; line-height: 1.35; }
 /* The V: each horn flies in and lands, the goo jumps, a light runs over them. */
 .splash { position: fixed; inset: 0; display: grid; place-content: center; background: radial-gradient(circle at 50% 55%, #56304f 0%, #2a1d29 55%, #1b111b 100%); animation: v-out var(--v-fade) linear var(--v-out) both; }
 .v { position: relative; width: calc(var(--vs) * 156); height: calc(var(--vs) * 150); animation: v-shake 0.22s linear var(--v-first), v-shake 0.22s linear var(--v-second); }
@@ -99,6 +114,12 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .hud__barn { width: 16px; height: 14px; margin-left: 8px; background: #c4473a; clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); }
 .hud__stash { font: 700 14px/1 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
 .tie { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); width: min(60vw, 320px); margin-left: calc(min(60vw, 320px) / -2); display: grid; gap: 4px; pointer-events: none; }
+.tie__hint { display: flex; gap: 8px; align-items: center; justify-content: center; font: 700 15px/1.2 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.tie__pip { width: 20px; height: 20px; border-radius: 50%; background: var(--c, #fff); border: 2px solid var(--ink); font: 700 12px/16px system-ui, sans-serif; text-align: center; box-sizing: border-box; }
+.for-touch { display: none; }
+@media (pointer: coarse) { .for-mouse { display: none; } .for-touch { display: inline; } }
+/* The aim, with a mouse (owner 2026-12-10). */
+#view { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none'%3E%3Cg stroke='%23241a2b' stroke-width='5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v6M16 24v6M2 16h6M24 16h6'/%3E%3C/g%3E%3Cg stroke='%23ffe27a' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v6M16 24v6M2 16h6M24 16h6'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair; }
 .tie__bar { height: 16px; border-radius: 8px; background: rgb(0 0 0 / 0.55); overflow: hidden; border: 2px solid var(--ink); }
 .tie__bar--thin { height: 6px; border-width: 1px; }
 .tie__fill { display: block; height: 100%; background: #6cc24a; transform-origin: left; transform: scaleX(var(--m, 0)); }
@@ -127,6 +148,8 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 .tool--leaf { right: calc(env(safe-area-inset-right) + 176px); bottom: calc(env(safe-area-inset-bottom) + 92px); }
 .tool--leaf::before { inset: 13px 15px; border: 0; border-radius: 0 60% 0 60%; background: #8ff0b0; }
 @media (pointer: coarse) { .tool { display: block; } .tie { top: calc(env(safe-area-inset-top) + 12px); bottom: auto; } }
+/* Sideways phone: the old poacher's card is at the top, so the tying bar goes below. */
+@media (pointer: coarse) and (orientation: landscape) { #tie { top: auto; bottom: calc(env(safe-area-inset-bottom) + 12px); width: min(38vw, 280px); margin-left: calc(min(38vw, 280px) / -2); } }
 .hud__pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: #ff7a2f; }
 .hud__pip.is-empty { background: transparent; opacity: 0.5; }
 .hud__clamp { width: 12px; height: 14px; border: 3px solid #e8475f; border-bottom: 0; border-radius: 7px 7px 0 0; }
@@ -245,12 +268,14 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 @keyframes bookTell { from { transform: scale(1.6); } }
 @media (prefers-reduced-motion: reduce) { .hud__tell { animation: none; } }
 /* Guided first trip (5e.1): the old poacher's prompt card, in the Company card's place (never both at once), warm green so it reads as a person, not the Company. */
-.guide { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); max-width: min(92vw, 30em); display: grid; gap: 2px; padding: 8px 14px; border-radius: 8px; background: #e6f2c9; color: #2a1d29; border: 2px solid #2a1d29; font: 700 15px/1.3 system-ui, sans-serif; text-align: center; pointer-events: none; }
+.guide { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(92vw, 30em); display: grid; gap: 2px; padding: 8px 14px; border-radius: 8px; background: #e6f2c9; color: #2a1d29; border: 2px solid #2a1d29; font: 700 15px/1.3 system-ui, sans-serif; text-align: center; pointer-events: none; }
 .guide.is-hidden { display: none; }
 .guide__name { font-size: 12px; font-weight: 600; opacity: 0.8; }
 .guide__line { white-space: pre-line; }
 /* Phone portrait: at the top it reached the minimap (measured bottom 124 against the minimap from 60), so it sits low, above the sticks and buttons. */
 @media (orientation: portrait) and (max-width: 600px) { .guide { top: auto; bottom: calc(env(safe-area-inset-bottom) + 230px); } }
+/* In a race its board is down there: the card goes up. */
+@media (orientation: portrait) and (max-width: 600px) { .race:not(.is-hidden) ~ .guide { top: calc(env(safe-area-inset-top) + 170px); bottom: auto; } }
 /* Race board (6a.1): low in the middle, clear of the tool buttons; lamps, place and lap, then the pay. */
 .race { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; padding: 8px 14px; border-radius: 8px; background: rgb(42 29 41 / 0.85); pointer-events: none; }
 .race.is-hidden { display: none; }
@@ -386,8 +411,8 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <span id="bookTell" class="hud__tell is-hidden" role="img"></span>
   <div id="heatBar" class="hud__heat is-hidden" role="img" aria-label="Heat"><span id="heatFill" class="hud__heatFill"></span></div>
   <div id="rodeoBar" class="hud__rodeo is-hidden" role="img" aria-label="Rodeo"><span class="hud__rodeoTrack"><span id="rodeoFill" class="hud__rodeoFill"></span></span><span id="rodeoB0" class="hud__bal"></span><span id="rodeoB1" class="hud__bal"></span><span id="rodeoB2" class="hud__bal"></span></div>
-  <div id="tie" class="tie is-hidden"><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
-  <div id="pop" class="tie pop is-hidden"><div class="tie__bar pop__bar"><i id="popZone" class="pop__zone"></i><i id="popMark" class="pop__mark"></i></div></div>
+  <div id="tie" class="tie is-hidden"><div class="tie__hint"><i id="tiePip" class="tie__pip"></i><span id="tieMouse" class="for-mouse"></span><span id="tieTouch" class="for-touch"></span></div><div class="tie__bar"><i id="tieMeter" class="tie__fill"></i></div><div class="tie__bar tie__bar--thin"><i id="tieWindow" class="tie__fill tie__fill--window"></i></div></div>
+  <div id="pop" class="tie pop is-hidden"><div class="tie__hint"><span id="popMouse" class="for-mouse"></span><span id="popTouch" class="for-touch"></span></div><div class="tie__bar pop__bar"><i id="popZone" class="pop__zone"></i><i id="popMark" class="pop__mark"></i></div></div>
   <section id="penPanel" class="pen is-hidden" aria-labelledby="penHead">
     <h2 id="penHead" class="pen__head"></h2>
     <p id="penSay" class="pen__say is-hidden"><b id="penSayName" class="pen__who"></b><span id="penSayPre"></span><span id="penSayMid"></span><span id="penSayPost"></span></p>
@@ -399,7 +424,6 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
     <div id="penRow3" class="pen__row is-hidden"><span id="penSwatch3" class="pen__swatch"></span><span id="penCharge" class="pen__gen is-hidden"></span><button id="btnHarv3" class="pen__btn pen__btn--wide" type="button"></button></div>
     <div id="penRow4" class="pen__row is-hidden"><span id="penSwatch4" class="pen__swatch"></span><button id="btnHarv4" class="pen__btn pen__btn--wide" type="button"></button></div>
   </section>
-  <section id="guide" class="guide is-hidden" aria-live="polite"><span id="guideName" class="guide__name"></span><span id="guideLine" class="guide__line"></span></section>
   <section id="bookPanel" class="pen book is-hidden" aria-labelledby="bookHead">
     <h2 id="bookHead" class="pen__head"></h2>
     <div class="book__top"><span id="bookCount" class="book__count"></span><span id="bookMedals" class="book__medals"></span></div>
@@ -412,6 +436,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
     <span id="raceBoost" class="tie__bar race__boost is-hidden" role="img"><i id="raceBoostFill" class="tie__fill"></i></span>
     <div id="racePay" class="race__run is-hidden"><span class="hud__res hud__res--fuel"></span><span id="raceFuel" class="hud__stash"></span><span class="hud__res hud__res--shrap"></span><span id="raceShrap" class="hud__stash"></span></div>
   </section>
+  <section id="guide" class="guide is-hidden" aria-live="polite"><span id="guideName" class="guide__name"></span><span id="guideLine" class="guide__line"></span></section>
   <div id="notice" class="notice is-hidden" role="status"></div>
   <canvas id="minimap" class="minimap" aria-hidden="true"></canvas>
   <div id="pings" class="pings"></div>
@@ -438,6 +463,7 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
   <div class="title__list">
   <button id="btnPlay" class="menu__button" type="button"></button>
   <button id="btnNew" class="menu__button menu__button--quiet" type="button"></button>
+  <button id="btnHelp" class="menu__button menu__button--quiet" type="button"></button>
   <button id="btnPerf" class="menu__button menu__button--quiet" type="button" aria-pressed="false"></button>
   <button id="btnMusTitle" class="menu__button menu__button--quiet" type="button" aria-pressed="true"></button>
   <button id="btnRevTitle" class="menu__button menu__button--quiet" type="button" aria-pressed="true"></button>
@@ -461,10 +487,16 @@ html, body { height: 100%; background: var(--bg); color: var(--ink); font: 16px/
 <section id="pause" class="menu is-hidden" aria-labelledby="pauseHead">
   <h2 id="pauseHead" class="menu__title"></h2>
   <button id="btnResume" class="menu__button" type="button"></button>
+  <button id="btnHelpPause" class="menu__button menu__button--quiet" type="button"></button>
   <button id="btnMusPause" class="menu__button menu__button--quiet" type="button" aria-pressed="true"></button>
   <button id="btnRevPause" class="menu__button menu__button--quiet" type="button" aria-pressed="true"></button>
   <button id="btnSkipGuide" class="menu__button menu__button--quiet is-hidden" type="button"></button>
   <button id="btnQuit" class="menu__button menu__button--quiet" type="button"></button>
+</section>
+<section id="help" class="menu menu--solid menu--help is-hidden" aria-labelledby="helpHead">
+  <h2 id="helpHead" class="menu__title"></h2>
+  <ul id="helpList" class="help" tabindex="0"></ul>
+  <button id="btnHelpClose" class="menu__button" type="button"></button>
 </section>
 <section id="loading" class="menu menu--solid is-hidden" aria-live="polite">
   <p id="loadingText" class="menu__title"></p>

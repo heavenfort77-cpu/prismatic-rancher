@@ -31,7 +31,7 @@ export function makeTitle() {
 
 // The menu on top, if any.
 function openMenu() {
-  for (const m of [dom.error, dom.credits, dom.ending, dom.pause, dom.title]) if (!m.classList.contains('is-hidden')) return m;
+  for (const m of [dom.error, dom.help, dom.credits, dom.ending, dom.pause, dom.title]) if (!m.classList.contains('is-hidden')) return m;
   return null;
 }
 

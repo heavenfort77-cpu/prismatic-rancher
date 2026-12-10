@@ -94,6 +94,8 @@ function onKey(e) {
   }
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (enabled) e.preventDefault();
+  // A hand on the arrows is off the mouse: aim goes back to the way walked until the mouse moves.
+  if (enabled && e.code.startsWith('Arrow')) input.mouseActive = false;
   input[action] = enabled;
 }
 

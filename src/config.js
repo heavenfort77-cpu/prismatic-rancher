@@ -439,6 +439,8 @@ export const CONFIG = Object.freeze({
     cooldown: 0.35,
     // Extra hit radius around a unicorn's body.
     hitPad: 0.45,
+    // Aim help (owner 2026-12-10): a net fired within this many degrees of a unicorn flies to where she will be. 0 turns it off.
+    aimHelpDeg: 12,
     // Distance at which a landed net is picked back up.
     pickupRadius: 1.3,
     // Nets in flight at once (pool).
@@ -1093,6 +1095,14 @@ export const CONFIG = Object.freeze({
     remindEvery: 45,
     // The old poacher teaches the Elder ride until one is tamed, from this many metres off (owner 2026-12-10).
     elderNear: 26,
+    // Times the old poacher says the player is out of nets, at most (the missed-net line is said once).
+    netSays: 3,
+    // One-time lessons (tips.js): seconds between looks, seconds of quiet after one, and how near (metres) a unicorn is for one about it.
+    tipLook: 0.25,
+    tipGap: 10,
+    tipNear: 14,
+    // Rarity step from which the old poacher tells of rare ones.
+    tipRare: 5,
   }),
 
   race: Object.freeze({
@@ -2044,9 +2054,10 @@ export const CONFIG = Object.freeze({
     // at most two lines of about 60 characters; guide1's first line is locked line 1).
     guideName: 'Old poacher',
     skipGuide: 'Skip guide',
-    guide0: 'Morning! Fresh tracks out past the fence.\nFollow the colour, they never wander far.',
-    guide1: "Net 'em gentle! Bruised stock pops uneven.\nWalk up from behind. Running spooks 'em.",
-    guide2: "Lovely! Now tie the legs, quick taps.\nThey kick, but they don't mean it.",
+    // Owner 2026-12-10: a new player is told who they are and what for.
+    guide0: 'Morning, rancher! This ranch is yours now.\nFollow the coloured tracks. Fill those pens.',
+    guide1: "Net 'em gentle! Bruised stock pops uneven.\nWalk, don't run. Net button, click or Space fires.",
+    guide2: "Lovely! Tie the legs: tap Tie, click or Space, fast.\nThey kick, but they don't mean it.",
     guide3: "Into the cart she goes. Home to the barn!\nThe pens are warm. She'll love it there.",
     guide4: "Now pick one for the harvester.\nStand at its pen and send it up. It's quick.",
     guide5: 'Watch the bar and tap in the yellow!\nA clean pop is a kind pop.',
@@ -2065,6 +2076,71 @@ export const CONFIG = Object.freeze({
     ride2: "She leans before she bucks.\nPush the other way! Eight and she's yours.",
     ride3: "There's a good girl. Walk her home slow.\nThe harvester's nice and warm.",
     ride4: "Too big for a net, that one.\nThe counter sells a harness.",
+    // Nets (owner 2026-12-10): the first one that misses, and running out.
+    net0: "Missed! That net's still good.\nWalk over it to pick it back up.",
+    net1: "Out of nets! Pick up the ones you missed,\nor come home for a fresh lot.",
+    // One-time lessons (owner 2026-12-10, "any usage of any and to pick up and how to"), in tips.js order.
+    tip0: "She's about to let one rip!\nStep aside, then go back to tapping.",
+    tip1: "That's one knock. Three and you faint,\nand lose the cart. Home patches you up.",
+    tip2: "See that puffed-up one? Cork her first.\nNet her bare and she's off like a rocket.",
+    tip3: "Big 'un! One net only slows her.\nHit her again, quick.",
+    tip4: "Cart's full! Haul them home,\nor leave them at a post for later.",
+    tip5: "Sore? Press H, or the leaf button.\nA Peppermint Leaf heals one knock.",
+    tip6: "Ripe! Press Pick to take the crop.\nOnce found, you can grow it at home.",
+    tip7: "A post! It fills your nets and patches you up.\nLeave unicorns here, fetch them later.",
+    tip8: "Toffee mud! Slow work without waders.\nThe counter sells them.",
+    tip9: "Hear that ringing? It'll flatten you.\nThe counter sells earmuffs.",
+    tip10: "Hot, isn't it? Too hot to stay.\nThe counter sells a suit.",
+    tip11: "Try Trap: set one down, chase one over it.\nWalk over a trap to pick it back up.",
+    tip12: "Bait draws them to a spot. Throw scatters it,\nand they stop to eat. Sneak up then.",
+    tip13: "They're hungry, and hungry ones run off!\nTake grass at the feed bin, then feed the pen.",
+    tip14: "Breed makes foals, Tap makes fuel, Trim takes horn.\nHarvest is for good.",
+    tip15: "No pen free, so she waits here.\nHarvest sends her straight up.",
+    tip16: "Spend it here, rancher. The top row's gear,\nand gear opens new land.",
+    tip17: "Bounties! Bring the colour it asks for.\nHand it in for extra pay.",
+    tip18: "Mix bait here. Sweets pick the colour,\nspices pick the trait. Time your tap on Mix.",
+    tip19: "Your plot! Choose a crop, then Plant.\nGrass feeds the pens. Sweets make bait.",
+    tip20: "Hire a goblin and he'll feed and trim for you.\nDon't ask what he eats.",
+    tip21: "Machines work for fuel, not wages.\nOne taps your pens, one stirs the kettle.",
+    tip22: "The troll minds the plots and clears the posts.\nSlow, but he never complains.",
+    tip23: "The orc feeds your posts and runs down strays.\nMind your fingers.",
+    tip24: "Every kind you catch or breed goes in here.\nFill a page, earn a medal.",
+    tip25: "Ride your own for steady pay, or bet on theirs.\nWinnings wait here at the desk.",
+    tip26: "Steer hard, and lean against the bucks!\nPress Boost when it lights up.",
+    tip27: "Ooh, a rare one! The number's how rare: red is 1,\ngold is 11. Rarer pays more, and runs faster.",
+    // Over the tying bar and the harvester's bar: what to press, by mouse or by thumb (owner 2026-12-10).
+    tieMouse: 'Click or tap Space, fast!',
+    tieTouch: 'Tap Tie, fast!',
+    popMouse: 'Click or Space, in the yellow!',
+    popTouch: 'Tap, in the yellow!',
+    // How to play: icon, name, keys, how. Title and pause menus.
+    help: 'How to play',
+    helpRows: Object.freeze([
+      ["", "Your job", "", "You're the rancher. Catch unicorns, bring them to your pens, and send them up the harvester. Spend what pops out at the counter."],
+      ["", "Move", "WASD, arrows or the left thumb", "Walk to stay quiet. Running spooks them: hold Shift, or push your thumb all the way."],
+      ["", "Aim", "Mouse or the right thumb", "Point at a unicorn. Close is good enough: the net flies to where she's running. No mouse? You aim the way you walk."],
+      ["net", "Net", "Click, Space or Net", "Fire at a unicorn. Big ones take two. Walk over a missed net to pick it up."],
+      ["netted", "Tie", "Click, Space or Tie, again and again", "Stand by a netted one and press fast until the green bar fills, before the yellow one runs out. Holding it down does nothing."],
+      ["colours", "Rarity", "", "The number is how rare she is. Rarer ones pay more, run faster and fight harder."],
+      ["clamp", "Trap", "Q or Trap", "Set it down and chase one over it. Walk over a trap to pick it up."],
+      ["crumb", "Throw", "R or Throw", "Scatters bait. One that sees it stops to eat."],
+      ["bait", "Bait", "G or Bait", "Leaves a pile that draws them in. Mix more at the kettle."],
+      ["cork", "Cork", "T or Cork", "Cork a puffed-up one before you net her. You get extra fuel."],
+      ["leaf", "Peppermint Leaf", "H or the leaf", "Heals one knock. Pick them wild or grow them."],
+      ["cart", "Cart", "", "Holds your catch. Walk it home to the barn, or leave unicorns at a post."],
+      ["heart", "Knocks", "", "Three and you faint and lose your cart. The barn and the posts heal you and refill your nets and corks."],
+      ["crop", "Crops", "Pick", "Pick ripe ones in the wild, then grow them in the plots west of the barn."],
+      ["", "Pens", "1 and 2 to harvest", "Stand at the gate. Two in Breed make a foal. Tap makes fuel. Trim takes horn."],
+      ["bin", "Feeding", "Feed", "Take grass at the feed bin by the barn, then feed a hungry pen. Hungry ones run off."],
+      ["star", "Harvester", "Click, Space or the button", "Press once when the mark is in the yellow. Walk over the pieces to collect them."],
+      ["fuel", "Counter", "1 to 5", "Buy gear, pens, belts and plots. Waders, earmuffs and a suit open new land."],
+      ["steak", "Bounty board", "1 to 3", "Bring the colour it asks for and hand it in."],
+      ["bait", "Kettle", "1 to 3", "Mix a sweet, for colour, and a spice, for traits, into better bait."],
+      ["", "Helpers", "", "Goblin, machines, troll and orc do the chores. They never run the harvester."],
+      ["elder", "The Elder", "Hook", "At the volcano, with the harness. Dodge until a big blast tires her, step in the yellow ring and press Hook. Then push against each lean."],
+      ["puff", "Races", "Boost", "Buy the course, then ride or bet at its desk. Lean against the bucks."],
+      ["heart", "Saving", "", "The game saves by itself at the barn and whenever you stop."],
+    ]),
     // Trait book (5d): panel head, count label for screen readers, the Elder entry's mark.
     book: 'Trait book',
     bookCount: 'Entries kept',

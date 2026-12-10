@@ -9,7 +9,7 @@ import { EDGE } from './caverns.js';
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { fireNet, takePickedUp, takeSpent, netCounts, recallNets, setSpent } from './nets.js';
-import { pool, nearestTangled, addTaps, releaseFromCart, fairness, corkTarget, corkIt, FREE, TANGLED, CORKED } from './unicorns.js';
+import { pool, nearestTangled, addTaps, releaseFromCart, fairness, corkTarget, corkIt, FREE, TANGLED, ROCKET, CORKED } from './unicorns.js';
 import { placeClamp, takeClampsPicked, recallClamps, clampCounts, clampsHolding } from './clamps.js';
 import { dropBait, throwBait } from './bait.js';
 import { resetPlayer } from './player.js';
@@ -180,9 +180,40 @@ function useCork(pl) {
 // HOT
 function fire(pl) {
   if (hunt.cooldown > 0 || hunt.nets <= 0) return;
-  if (!fireNet(pl.x, pl.z, -Math.sin(pl.facing), -Math.cos(pl.facing))) return;
+  const a = aimHelp(pl);
+  if (!fireNet(pl.x, pl.z, -Math.sin(a), -Math.cos(a))) return;
   hunt.nets--;
   hunt.cooldown = CONFIG.net.cooldown;
+}
+
+// The way a net flies (owner 2026-12-10): the player's own aim, or, with a unicorn close to it, the
+// way to where she will be when the net gets there.
+// HOT
+function aimHelp(pl) {
+  let best = pl.facing;
+  let bestOff = (CONFIG.net.aimHelpDeg * Math.PI) / 180;
+  if (bestOff <= 0) return best;
+  for (const u of pool) {
+    if (u.state === FREE || u.state === TANGLED || u.state === ROCKET) continue;
+    const dx = u.x - pl.x;
+    const dz = u.z - pl.z;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    if (d > CONFIG.net.range) continue;
+    const lead = (d / CONFIG.net.speed) * CONFIG.loop.stepHz;
+    const there = Math.atan2(-dx - (u.x - u.prevX) * lead, -dz - (u.z - u.prevZ) * lead);
+    const off = Math.min(turn(Math.atan2(-dx, -dz), pl.facing), turn(there, pl.facing));
+    if (off >= bestOff) continue;
+    bestOff = off;
+    best = there;
+  }
+  return best;
+}
+
+// The angle between two headings, radians, 0 to half a turn.
+// HOT
+function turn(a, b) {
+  const d = a - b;
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
 }
 
 // One clamp set down just ahead of the player.

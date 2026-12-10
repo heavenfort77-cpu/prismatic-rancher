@@ -4,7 +4,7 @@
 // knockdown pips, clamps, bait count, smear and reverse states, faint card (2b); corks in hand
 // and fuel canisters in the cart (4b).
 // Built once at boot; per frame it writes only what changed, from prebuilt strings.
-import { CONFIG } from './config.js';
+import { CONFIG, t } from './config.js';
 import { hunt, canEatLeaf } from './hunt.js';
 import { ranch, RACE, OFFICE } from './ranch.js';
 import { pool, FREE } from './unicorns.js';
@@ -25,7 +25,7 @@ const pings = [];
 const el = {};
 // Debug flag ?noping: pings off, for the heap control ladder only.
 const pingsOff = new URLSearchParams(location.search).has('noping');
-const shown = { yard: null, baitColor: -2, leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
+const shown = { yard: null, tieColor: -1, baitColor: -2, leaf: false, nets: -1, cart: -1, tie: false, meter: -1, window: -1, act: false, stash: -1, pips: -1, clamps: -1, bait: -1, corks: -1, smear: false, reverse: false, faint: false };
 const knockPips = [];
 const clampPips = [];
 const corkPips = [];
@@ -33,10 +33,11 @@ const corkPips = [];
 export function makeHud(dom) {
   for (let i = 0; i <= 100; i++) PCT.push(String(i / 100));
   for (let i = 0; i <= 4096; i++) PX.push(i + 'px');
-  Object.assign(el, { nets: dom.nets, cart: dom.cart, tie: dom.tie, meter: dom.tieMeter, window: dom.tieWindow, act: dom.btnAct, pings: dom.pings, stash: dom.stash,
+  Object.assign(el, { nets: dom.nets, cart: dom.cart, tie: dom.tie, tiePip: dom.tiePip, meter: dom.tieMeter, window: dom.tieWindow, act: dom.btnAct, pings: dom.pings, stash: dom.stash,
     pips: dom.pips, clamps: dom.clamps, bait: dom.baitCount, smear: dom.smear, reverse: dom.revBadge, faint: dom.faint, btnClamp: dom.btnClamp, btnThrow: dom.btnThrow, btnDrop: dom.btnDrop,
     hud: dom.hud, netCount: dom.netCount, clampCount: dom.clampCount, throwCount: dom.throwCount, dropCount: dom.dropCount, corkCount: dom.corkCount,
     corks: dom.corks, btnCork: dom.btnCork, canisters: dom.canisters, btnLeaf: dom.btnLeaf, baitIcon: dom.baitIcon });
+  for (const k of ['tieMouse', 'tieTouch', 'popMouse', 'popTouch']) setText(dom[k], t(k));
   bindSwap(dom);
   for (let i = 0; i < CONFIG.net.count; i++) netPips.push(addChild(el.nets, 'hud__net'));
   for (let i = 0; i < CONFIG.pips.count; i++) knockPips.push(addChild(el.pips, 'hud__pip'));
@@ -194,6 +195,11 @@ function drawTie() {
   const u = pool[t];
   const m = Math.round(u.meter * 100);
   const wv = Math.round(Math.max(0, u.window / u.windowMax) * 100);
+  if (u.color !== shown.tieColor) {
+    shown.tieColor = u.color;
+    el.tiePip.style.setProperty('--c', RAR.colors[u.color]);
+    setText(el.tiePip, STEP_TEXT[u.color]);
+  }
   if (m !== shown.meter) {
     shown.meter = m;
     el.meter.style.setProperty('--m', PCT[m]);

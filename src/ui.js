@@ -3,10 +3,10 @@
 // text written only when it changes. Every string comes from CONFIG.text.
 import { t } from './config.js';
 
-const IDS = ['splash', 'doors', 'doorL', 'doorR', 'doorLogo', 'logo', 'ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar', 'heatFill', 'rodeoBar', 'rodeoFill', 'rodeoB0', 'rodeoB1', 'rodeoB2', 'view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
+const IDS = ['help', 'helpHead', 'helpList', 'btnHelp', 'btnHelpPause', 'btnHelpClose', 'splash', 'doors', 'doorL', 'doorR', 'doorLogo', 'logo', 'ending', 'endHead', 'endLine', 'endBody', 'btnEndClose', 'heatBar', 'heatFill', 'rodeoBar', 'rodeoFill', 'rodeoB0', 'rodeoB1', 'rodeoB2', 'view', 'title', 'titleHead', 'titleSub', 'btnPlay', 'btnNew', 'btnPerf', 'pause', 'pauseHead',
   'btnResume', 'btnQuit', 'loading', 'loadingText', 'btnPause', 'stickL', 'stickR', 'meter', 'error', 'errorHead', 'errorText', 'btnCredits', 'credits', 'creditsHead', 'creditsBody', 'btnClose',
   'btnSwap', 'netCount', 'clampCount', 'throwCount', 'dropCount', 'corkCount', 'wNet', 'wTie', 'wFeed', 'wPick', 'wPop', 'wBoost', 'wHook',
-  'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tieWindow', 'btnAct', 'pings',
+  'hud', 'nets', 'cart', 'stash', 'tie', 'tieMeter', 'tiePip', 'tieMouse', 'tieTouch', 'popMouse', 'popTouch', 'tieWindow', 'btnAct', 'pings',
   'pips', 'clamps', 'baitCount', 'smear', 'revBadge', 'faint', 'btnClamp', 'btnThrow', 'btnDrop', 'baitIcon', 'btnCork', 'btnLeaf', 'corks', 'canisters', 'btnRevTitle', 'btnRevPause', 'btnMusTitle', 'btnMusPause',
   'resFuel', 'resSteaks', 'resShrap', 'penFull', 'pop', 'popZone', 'popMark', 'penPanel', 'penHead', 'penModes', 'feedCount', 'btnModeBreed', 'btnModeTap', 'btnModeTrim',
   'penSwatch0', 'penSwatch1', 'penSwatch2', 'penPay0', 'penPay1', 'penPay2', 'penRow2', 'penTraits0', 'penTraits1', 'penGen0', 'penGen1', 'penBreed', 'penBar', 'penBarFill', 'penFade', 'btnHarv0', 'btnHarv1', 'btnHarv2', 'penRow3', 'penSwatch3', 'penCharge', 'btnHarv3', 'notice', 'minimap', 'bookPanel', 'bookHead', 'bookCount', 'bookMedals', 'bookColors', 'bookMarks', 'bookTell', 'guide', 'guideName', 'guideLine', 'btnSkipGuide',

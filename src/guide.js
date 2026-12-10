@@ -15,6 +15,7 @@ import { ranch, SHOP } from './ranch.js';
 import { shop } from './shop.js';
 import { rodeo } from './rodeo.js';
 import { elder, DAZED, LED } from './elder.js';
+import { netCounts } from './nets.js';
 import { markEvent } from './perf.js';
 
 const G = CONFIG.guide;
@@ -38,12 +39,19 @@ const SAT = 1;
 const RIDING = 2;
 const TAMED = 3;
 const NO_HARNESS = 4;
+// Nets (owner 2026-12-10): one has missed and lies there, and none left. After the ride lines.
+export const NET_LINES = 2;
+const MISSED = UNLOCKS + RIDES;
+const NO_NETS = MISSED + 1;
+// The one-time lessons (tips.js), after the net lines.
+export const TIP0 = NO_NETS + 1;
+export const TIPS = 28;
 
 // on: the guide runs; step: the current step; showT: seconds its card has left; waitT: seconds
 // since the card last showed; base*: counters at the step's start.
 // 5e.2: gear: the gear bits seen so far; sayNext: unlock lines waiting (bits); say: the unlock line
 // showing (-1 none); sayT: its seconds left.
-export const guide = { rode: false, lesson: -1, throws: 0, on: false, step: 0, showT: 0, waitT: 0, baseDelivered: 0, basePops: 0, version: 0, dirty: false, shows: 0, skipped: 0, backs: 0, gear: 0, sayNext: 0, say: -1, sayT: 0, said: 0 };
+export const guide = { rode: false, lesson: -1, throws: 0, missed: false, emptied: 0, empty: false, tips: 0, on: false, step: 0, showT: 0, waitT: 0, baseDelivered: 0, basePops: 0, version: 0, dirty: false, shows: 0, skipped: 0, backs: 0, gear: 0, sayNext: 0, say: -1, sayT: 0, said: 0 };
 
 // A new run (no save): the guide starts. A save with a guide: as saved. A save without one
 // (before 5e.1): off, that player has played.
@@ -61,6 +69,10 @@ export function resetGuide(save, fresh) {
   guide.rode = s !== null && s.rode === 1;
   guide.lesson = -1;
   guide.throws = 0;
+  guide.missed = s !== null && s.missed === 1;
+  guide.emptied = s !== null && Number.isInteger(s.emptied) && s.emptied > 0 ? s.emptied : 0;
+  guide.empty = false;
+  guide.tips = s !== null && Number.isInteger(s.tips) && s.tips > 0 && s.tips < 1 << TIPS ? s.tips : 0;
   guide.sayNext = 0;
   guide.say = -1;
   guide.sayT = 0;
@@ -69,7 +81,7 @@ export function resetGuide(save, fresh) {
 }
 
 export function guideSave() {
-  return { on: guide.on ? 1 : 0, step: guide.step, rode: guide.rode ? 1 : 0 };
+  return { on: guide.on ? 1 : 0, step: guide.step, rode: guide.rode ? 1 : 0, missed: guide.missed ? 1 : 0, emptied: guide.emptied, tips: guide.tips };
 }
 
 // Skip from the pause menu: the guide ends for this save.
@@ -112,11 +124,53 @@ function stepRideLessons(pl) {
     // Already tame when the save was loaded: nothing to say.
     if (rodeo.tames === 0) return;
   }
-  guide.say = UNLOCKS + k;
+  sayLine(UNLOCKS + k);
+}
+
+// Nets: a missed one is picked back up by walking over it. Said at once, or after the line showing.
+// HOT
+function stepNetLines() {
+  if (guide.missed && guide.emptied >= G.netSays) return;
+  const c = netCounts();
+  const empty = hunt.nets === 0 && c.flying === 0;
+  if (empty && !guide.empty && guide.emptied < G.netSays) {
+    guide.emptied++;
+    guide.missed = true;
+    queueLine(NO_NETS);
+  } else if (c.landed > 0 && !guide.missed) {
+    guide.missed = true;
+    queueLine(MISSED);
+  }
+  guide.empty = empty;
+}
+
+// HOT
+function queueLine(k) {
+  guide.dirty = true;
+  if (guide.sayT > 0) {
+    guide.sayNext |= 1 << k;
+    return;
+  }
+  sayLine(k);
+}
+
+// HOT
+function sayLine(k) {
+  guide.say = k;
   guide.sayT = G.showTime;
   guide.said++;
   guide.version++;
   markEvent('guide');
+}
+
+// Lesson k of tips.js, said once for good; false while another card holds the place.
+// HOT
+export function sayTip(k) {
+  if (guide.sayT > 0 || guide.sayNext !== 0 || (guide.on && guide.showT > 0)) return false;
+  guide.tips |= 1 << k;
+  guide.dirty = true;
+  sayLine(TIP0 + k);
+  return true;
 }
 
 // 5e.2: a new gear bit queues its line; one line shows at a time, after any Company card and any
@@ -175,7 +229,10 @@ function anythingToSend() {
 // noticeUp: a Company card holds the slot (the prompt waits, its time paused).
 // HOT
 export function stepGuide(dt, pl, noticeUp) {
-  if (G.enabled) stepRideLessons(pl);
+  if (G.enabled) {
+    stepRideLessons(pl);
+    stepNetLines();
+  }
   const saying = G.enabled && stepSay(dt, noticeUp);
   if (!guide.on) return;
   const s = guide.step;
@@ -221,13 +278,13 @@ export function checkGuide(violations) {
   if (!guide.on && guide.showT > 0) violations.push('guide card while the guide is off');
   if (guide.step < 0 || guide.step >= STEPS) violations.push('guide step out of range ' + guide.step);
   if (guide.on && guide.step === DONE && guide.showT === 0) violations.push('guide stuck at its goodbye');
-  if (guide.sayT > 0 && (guide.say < 0 || guide.say >= UNLOCKS + RIDES)) violations.push('unlock line ' + guide.say + ' showing');
+  if (guide.sayT > 0 && (guide.say < 0 || guide.say >= TIP0 + TIPS)) violations.push('unlock line ' + guide.say + ' showing');
 }
 
 // Planted faults (the monitor must fire): a card with the guide off; an unlock line out of range.
 export function breakGuideForTest(kind) {
   if (kind === 'say') {
-    guide.say = 9;
+    guide.say = 99;
     guide.sayT = 3;
     return;
   }
@@ -236,5 +293,5 @@ export function breakGuideForTest(kind) {
 }
 
 export function guideInfo() {
-  return { on: guide.on, step: guide.step, showT: guide.showT, waitT: guide.waitT, shows: guide.shows, skipped: guide.skipped, backs: guide.backs, say: guide.say, sayT: guide.sayT, sayNext: guide.sayNext, said: guide.said };
+  return { on: guide.on, step: guide.step, showT: guide.showT, waitT: guide.waitT, shows: guide.shows, skipped: guide.skipped, backs: guide.backs, say: guide.say, sayT: guide.sayT, sayNext: guide.sayNext, said: guide.said, tips: guide.tips };
 }
