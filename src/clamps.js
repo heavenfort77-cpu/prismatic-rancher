@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { pool, clampHit, FREE, TANGLED, ROCKET } from './unicorns.js';
 import { baitedAt } from './bait.js';
+import { sent } from './upload.js';
 
 const C = CONFIG.clamp;
 const OFF = 0;
@@ -190,5 +191,5 @@ export function drawClamps() {
     tmpQ.setFromAxisAngle(UP, s.heading);
     mesh.setMatrixAt(i, tmpM.compose(tmpP.set(s.x, 0, s.z), tmpQ, tmpS.set(k, k, k)));
   }
-  mesh.instanceMatrix.needsUpdate = true;
+  sent(mesh);
 }

@@ -13,6 +13,7 @@ import { drops, bits, eatBit, readBoost } from './bait.js';
 import { pushOutOfYard } from './yard.js';
 import { hasTrait, rollWildGene, traitsOf, countBits, HEAT, HUSH, SWIRL, FIZZ } from './genes.js';
 import { makeGait, gaitStep, dress } from './gait.js';
+import { sent } from './upload.js';
 
 const U = CONFIG.unicorn;
 const GAIT = CONFIG.walk;
@@ -746,9 +747,9 @@ export function drawUnicorns(alpha) {
     tells.setMatrixAt(u.i, tmpM.compose(tmpP.set(x + sx, (u.state === ALERT ? 2.6 : 1.2) * Math.max(s, 1) + y, z), tmpQ.identity(), tmpS.set(ts, ts, ts)));
     rings.setMatrixAt(u.i, tmpM.compose(tmpP.set(x, 0, z), tmpQ, tmpS.setScalar(ringScale(u, s))));
   }
-  bodies.instanceMatrix.needsUpdate = true;
-  tells.instanceMatrix.needsUpdate = true;
-  rings.instanceMatrix.needsUpdate = true;
+  sent(bodies);
+  sent(tells);
+  sent(rings);
 }
 
 // The net ring shrinks as the tangle window runs out: the tell before a break-free.

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { hitTest, netHit } from './unicorns.js';
+import { sent } from './upload.js';
 
 const N = CONFIG.net;
 const fly = [];
@@ -154,5 +155,5 @@ export function drawNets(alpha) {
     tmpM.makeScale(s, s * 0.15, s).setPosition(g.x, 0.08, g.z);
     mesh.setMatrixAt(i++, tmpM);
   }
-  mesh.instanceMatrix.needsUpdate = true;
+  sent(mesh);
 }

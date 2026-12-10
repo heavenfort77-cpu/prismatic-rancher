@@ -311,6 +311,8 @@ export function workerTrim(i) {
   if (!S.enabled || p >= ranch.pens || ranch.mode[p] !== TRIM || !sustain.horn[i]) return false;
   trimSlot(i, 1);
   sustain.workerTrims++;
+  // The last horn gone from under the player's sweep: it ends now, not a step later (R3).
+  if (sustain.sweepPen === p && grownIn(p) === 0) sustain.sweepPen = -1;
   return true;
 }
 

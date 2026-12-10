@@ -7,6 +7,7 @@
 // there it raises the odds of its colour and trait in new wild spawns (readBoost).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { sent } from './upload.js';
 
 const B = CONFIG.bait;
 export const drops = [];
@@ -158,6 +159,6 @@ export function drawBait(alpha) {
     const y = b.air > 0 ? Math.sin((1 - b.air / B.throwTime) * Math.PI) * 1.2 : 0;
     bitMesh.setMatrixAt(i, tmpM.makeScale(s, s, s).setPosition(x, y, z));
   }
-  dropMesh.instanceMatrix.needsUpdate = true;
-  bitMesh.instanceMatrix.needsUpdate = true;
+  sent(dropMesh);
+  sent(bitMesh);
 }

@@ -11,8 +11,9 @@ import { hunt, applyGas } from './hunt.js';
 import { settings } from './save.js';
 import { markEvent } from './perf.js';
 import { hasTrait, FIZZ } from './genes.js';
-import { RING_CAVERNS } from './world.js';
+import { RING_CAVERNS, RING_MEADOW } from './world.js';
 import { askSonic, TIE } from './sonic.js';
+import { sent } from './upload.js';
 
 const G = CONFIG.gas;
 export const LAUNCH = 0;
@@ -81,7 +82,7 @@ export function stepGas(dt, pl) {
 // HOT
 function startJet(u, pl) {
   jet.on = true;
-  jet.effect = forced >= 0 ? forced : pickEffect(Math.random());
+  jet.effect = forced >= 0 ? forced : pickEffect(Math.random(), u.ring);
   forced = -1;
   jet.x = pl.x;
   jet.z = pl.z;
@@ -93,10 +94,11 @@ function startJet(u, pl) {
   ring.instanceColor.needsUpdate = true;
 }
 
-// Weighted pick from r in [0, 1); reverse drops out when switched off in settings.
+// Weighted pick from r in [0, 1) for a unicorn of that ring (the meadow seldom launches);
+// reverse drops out when switched off in settings.
 // HOT
-export function pickEffect(r) {
-  const w = G.weights;
+export function pickEffect(r, ringAt) {
+  const w = ringAt === RING_MEADOW ? G.weightsMeadow : G.weights;
   const n = settings.reverse ? w.length : REVERSE;
   let total = 0;
   for (let i = 0; i < n; i++) total += w[i];
@@ -138,14 +140,14 @@ export function forceJet(effect) {
 export function drawGas() {
   const s = jet.on ? 1 : 0;
   ring.setMatrixAt(0, tmpM.makeScale(G.radius * s, s, G.radius * s).setPosition(jet.x, 0.06, jet.z));
-  ring.instanceMatrix.needsUpdate = true;
+  sent(ring);
   const grow = jet.on ? 0.4 + 0.6 * Math.min(1, jet.tell / jet.tellMax) : 0;
   for (let i = 0; i < shapes.length; i++) {
     const k = i === jet.effect ? grow : 0;
     shapes[i].setMatrixAt(0, tmpM.makeScale(k, k, k).setPosition(jet.x, 0, jet.z));
-    shapes[i].instanceMatrix.needsUpdate = true;
+    sent(shapes[i]);
   }
   const c = jet.cloud > 0 ? G.radius * (0.6 + 0.6 * (1 - jet.cloud / G.cloudTime)) : 0;
   cloud.setMatrixAt(0, tmpM.makeScale(c, c * 0.7, c).setPosition(jet.cloudX, 0, jet.cloudZ));
-  cloud.instanceMatrix.needsUpdate = true;
+  sent(cloud);
 }

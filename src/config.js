@@ -419,7 +419,8 @@ export const CONFIG = Object.freeze({
     // Distance from a tangled unicorn at which tying works.
     range: 2.0,
     // Struggle meter filled by one tap.
-    tapFill: 0.085,
+    // Owner 2026-12-10 14:06 (novices could not tie): 0.085 to 0.11, measured by bots (GDD 14 item 365).
+    tapFill: 0.11,
     // Meter drained per second by the commonest colour.
     drain: 0.15,
     // Extra drain per second per rarity step.
@@ -723,6 +724,8 @@ export const CONFIG = Object.freeze({
     tells: Object.freeze([0.6, 0.6, 0.6]),
     // Effect weights (launch, smear, reverse); reverse drops out when switched off in settings.
     weights: Object.freeze([0.4, 0.35, 0.25]),
+    // The same in Frosting Meadows: seldom a launch, so a beginner's misses seldom end in a faint (owner 2026-12-10 14:06; GDD 4: glitter puffs).
+    weightsMeadow: Object.freeze([0.1, 0.55, 0.35]),
     // Seconds the gas cloud stays visible after a jet.
     cloudTime: 0.6,
     // Seconds the smear effect lasts (no pip).
@@ -881,13 +884,13 @@ export const CONFIG = Object.freeze({
     noticeTime: 4,
     // Sonic earmuffs (5a.2, GDD 14 item 153): the gear row's next item once the waders are owned, Horn-Shrapnel line. Placeholder, untuned.
     earmuffsKind: 2,
-    earmuffsPrice: 60,
+    earmuffsPrice: 45,
     // Insulated suit (5b.1, GDD 14 item 191): the gear row's next item after the earmuffs, Horn-Shrapnel line. Placeholder, untuned.
     suitKind: 2,
-    suitPrice: 120,
+    suitPrice: 80,
     // Elder harness (5c.1, GDD 14 item 228): the gear row's next item after the suit, Horn-Shrapnel line. Placeholder, untuned.
     harnessKind: 2,
-    harnessPrice: 200,
+    harnessPrice: 120,
   }),
 
   volcano: Object.freeze({

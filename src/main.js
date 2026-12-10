@@ -5,6 +5,7 @@
 // player.js    makePlayer(), resetPlayer(), stepPlayer() HOT, drawPlayer() HOT
 // input.js     bindInput(), setInputEnabled(), readInput() HOT, takeActions() HOT, takeTools() HOT, releaseAll()
 // save.js      loadSave(), writeSave(), clearSave(), settings, loadSettings(), writeSettings()
+// upload.js    sent() HOT (a pool's matrices to the graphics chip, only on a change; R3)
 // perf.js      markEvent() HOT, recordFrame() HOT, resetPerf(), judge(), meterText(), gpuBegin()/gpuEnd() HOT, longFrames()
 // ui.js        grabDom(), show(), setText() HOT, setPerfButton(), setReverseButtons()
 // unicorns.js  makeUnicorns(), resetUnicorns(), spawnAt(), stepUnicorns() HOT, netHit(), clampHit(), releaseFromCart(), hitTest() HOT, nearestTangled() HOT, addTaps() HOT, drawUnicorns() HOT, corkTarget() HOT, corkIt() (4b);
@@ -932,7 +933,7 @@ function bindTestHook() {
     stick: stickForTest,
     press: (kind, n) => { input.tools[kind] += n || 1; },
     forceJet,
-    gasPick: (n) => { const c = [0, 0, 0]; for (let i = 0; i < n; i++) c[pickEffect(Math.random())]++; return c; },
+    gasPick: (n, ring) => { const c = [0, 0, 0]; for (let i = 0; i < n; i++) c[pickEffect(Math.random(), ring === undefined ? 1 : ring)]++; return c; },
     setReverse,
     clamps: () => ({ ...clampCounts() }),
     baits: () => ({ ...baitCounts() }),

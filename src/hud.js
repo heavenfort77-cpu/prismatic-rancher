@@ -6,6 +6,7 @@
 // Built once at boot; per frame it writes only what changed, from prebuilt strings.
 import { CONFIG } from './config.js';
 import { hunt, canEatLeaf } from './hunt.js';
+import { ranch, RACE, OFFICE } from './ranch.js';
 import { pool, FREE } from './unicorns.js';
 import { inYard } from './yard.js';
 import { iconUrl } from './sprites.js';
@@ -89,7 +90,8 @@ export function updateHud(cam, w, h) {
     shown.stash = hunt.deliveredTotal;
     setText(el.stash, countText(hunt.deliveredTotal));
   }
-  const yard = inYard(cam.position.x, cam.position.z);
+  // Money shows in the yard and, where it is staked and won, at the race office (R3).
+  const yard = inYard(cam.position.x, cam.position.z) || (ranch.open >= RACE && ranch.open <= OFFICE);
   if (yard !== shown.yard) {
     shown.yard = yard;
     el.hud.classList.toggle('is-yard', yard);
