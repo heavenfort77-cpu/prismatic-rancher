@@ -29,6 +29,10 @@ const [file, dir, w, h, dpr] = [path.resolve(process.argv[2]), process.argv[3], 
   await start([60, -60], full, 0.5);
   await page.evaluate(() => { for (let k = 0; k < 6; k++) window.__game.spawnAt(60 - 7 + (k % 3) * 6, -64 + (k > 2 ? 6 : 0), k * 2, k === 4, 0, 0, 0); });
   await page.waitForTimeout(400);
+  await page.evaluate(() => { window.__game.press('clamp', 1); });
+  await page.keyboard.press('KeyQ');
+  await page.mouse.click(640, 200);
+  await page.waitForTimeout(350);
   await shot('meadow');
   await start([-40, 42], full, 0.5);
   await page.evaluate(() => window.__game.setMeet(4, 1e6));
@@ -40,5 +44,17 @@ const [file, dir, w, h, dpr] = [path.resolve(process.argv[2]), process.argv[3], 
   await page.evaluate(() => window.__game.placeElder(588, 2));
   await page.waitForTimeout(700);
   await shot('elder');
+  await start([0, 400], full, 1);
+  const ch = await page.evaluate(() => window.__game.chambers()[0]);
+  await start([ch.x, ch.z], full, 1.2);
+  await shot('cave');
+  await start([6, 196], full, 1);
+  await shot('bog');
+  await start([-38, 43.5], full, 0.6);
+  await shot('gate');
+  await start([16, 17], full, 0.6);
+  await page.evaluate(() => window.__game.send(1));
+  await page.waitForTimeout(1500);
+  await shot('harvest');
   await browser.close();
 })();
