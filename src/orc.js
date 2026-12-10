@@ -10,6 +10,7 @@
 // draw calls); the orc is in the scene once hired.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { faceWay } from './sprites.js';
 import { ranch, spendResource, placeInPen, freeRoom } from './ranch.js';
 import { shop } from './shop.js';
 import { POST_COUNT, heldAt, postX, postZ } from './posts.js';
@@ -62,7 +63,7 @@ let sceneRef = null;
 let drawnX = NaN;
 let drawnZ = NaN;
 
-export function makeOrc(scene, mats) {
+export function makeOrc(scene, mats, geos) {
   if (!O.enabled) return;
   sceneRef = scene;
   const [w, h, d] = O.size;
@@ -72,9 +73,7 @@ export function makeOrc(scene, mats) {
   s.matrixAutoUpdate = false;
   s.updateMatrix();
   scene.add(s);
-  const g = new THREE.BoxGeometry(O.boxWidth, O.height, O.boxWidth).translate(0, O.height / 2, 0);
-  paint(g, CONFIG.colors.orc);
-  mesh = new THREE.Mesh(g, mats.solid);
+  mesh = new THREE.Mesh(geos.orc, mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
@@ -416,6 +415,7 @@ export function drawOrc(alpha) {
   const x = orc.px + (orc.x - orc.px) * alpha;
   const z = orc.pz + (orc.z - orc.pz) * alpha;
   if (x === drawnX && z === drawnZ) return;
+  faceWay(mesh, x - drawnX, z - drawnZ);
   drawnX = x;
   drawnZ = z;
   mesh.position.set(x, 0, z);

@@ -46,6 +46,25 @@ export const CONFIG = Object.freeze({
     far: 45,
   }),
 
+  sprites: Object.freeze({
+    // Art pixels to one world unit (art pass, G1): the rancher stands about 2 units tall, the Elder about 7.
+    pixels: 24,
+    // The view is nudged until one art pixel is a whole number of screen pixels, if that changes its height by no more than this share.
+    snap: 0.25,
+    // A unicorn drawn past this many times life size uses the big sheet (big unicorns are drawn larger, never stretched).
+    bigFrom: 1.3,
+    // Sprites stack at this height, above every box in the world, plus this much for each unit further down the screen.
+    deck: 5.5,
+    slope: 0.03,
+    // Contact shadow: height over the ground, colour, strength (0 to 1).
+    shadowY: 0.06,
+    shadowColor: '#3a2230',
+    shadowStrength: 0.22,
+    // The grown horn over a pen unicorn: art pixels above its feet, and toward the way it faces.
+    hornUp: 42,
+    hornOut: 18,
+  }),
+
   world: Object.freeze({
     // Chunk edge length, world units.
     chunkSize: 24,
@@ -87,7 +106,7 @@ export const CONFIG = Object.freeze({
     wallHeight: 2.4,
     wallOverlap: 0.08,
     // Roof slab height above the ground and thickness (above the tallest big unicorn).
-    roofY: 3.2,
+    roofY: 9,
     roofThick: 0.3,
     // A chamber sits wholly inside the ring by this margin, and this far from any pickup post.
     ringMargin: 4,
@@ -202,7 +221,8 @@ export const CONFIG = Object.freeze({
 
   rarity: Object.freeze({
     // Body felt colours, commonest first (GLOSSARY: colour rarity).
-    colors: Object.freeze(['#e8475f', '#f7a531', '#f4dd4a', '#6cc24a', '#46a8e0', '#4b4fc4', '#9a5fd6', '#f59ac4', '#26222b', '#efe6d2', '#c9ced6', '#e8b83a']),
+    // The approved felt colours (art pass, G1; art/scenes/scenes_round2.py).
+    colors: Object.freeze(['#d95b5b', '#e8893e', '#e8c64a', '#6dbe6a', '#5b8fd9', '#5d5cb8', '#b481af', '#f29bc1', '#4a4350', '#e8e0d2', '#bfc6cf', '#e0b13a']),
     // Rarity step shown on the pip (black and bone-white are equal, step 9).
     steps: Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11]),
     // First off-rainbow index: pips for these use the gem shape.

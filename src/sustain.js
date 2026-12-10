@@ -79,7 +79,7 @@ const CHIP_SHIFT = new THREE.Matrix4().makeTranslation(0, -1.38, 1.35);
 
 // Grown horns and flying chips share one instanced mesh (one draw call in the yard).
 export function makeSustain(scene, mats, geos) {
-  horns = new THREE.InstancedMesh(geos.grownHorn, mats.prop, PS + S.chips);
+  horns = new THREE.InstancedMesh(geos.grownHorn, mats.sprite, PS + S.chips);
   horns.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   horns.matrixAutoUpdate = false;
   const gold = new THREE.Color(S.hornColor);

@@ -10,6 +10,7 @@
 // in the scene only once hired.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { faceWay } from './sprites.js';
 import { ranch, spendResource } from './ranch.js';
 import { feed, feedUnit, wantsFeed, treatFor, canGive, giveTreat, FED, RATTLE, HUNGRY } from './feed.js';
 import { crops } from './crops.js';
@@ -57,12 +58,14 @@ let wpN = 0;
 let wpI = 0;
 let mesh = null;
 let sceneRef = null;
+// The four tiers' sprite cards.
+let cards = null;
 let shownTier = -1;
 let drawnX = NaN;
 let drawnZ = NaN;
 const colA = new THREE.Color();
 
-export function makeWorker(scene, mats) {
+export function makeWorker(scene, mats, geos) {
   if (!W.enabled) return;
   if (W.speed.length !== TIERS || W.work.length !== TIERS || W.height.length !== TIERS || W.colors.length !== TIERS) throw new Error('worker tiers need one value each');
   sceneRef = scene;
@@ -73,9 +76,8 @@ export function makeWorker(scene, mats) {
   s.matrixAutoUpdate = false;
   s.updateMatrix();
   scene.add(s);
-  const g = new THREE.BoxGeometry(W.boxWidth, 1, W.boxWidth).translate(0, 0.5, 0);
-  paint(g, W.colors[0]);
-  mesh = new THREE.Mesh(g, mats.solid);
+  cards = geos.goblin;
+  mesh = new THREE.Mesh(cards[0], mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
@@ -132,7 +134,7 @@ function showGoblin() {
   if (!on && mesh.parent) sceneRef.remove(mesh);
   if (on && shownTier !== worker.tier) {
     shownTier = worker.tier;
-    paint(mesh.geometry, W.colors[worker.tier - 1]);
+    mesh.geometry = cards[worker.tier - 1];
     drawnX = NaN;
   }
 }
@@ -411,10 +413,10 @@ export function drawWorker(alpha) {
   const x = worker.px + (worker.x - worker.px) * alpha;
   const z = worker.pz + (worker.z - worker.pz) * alpha;
   if (x === drawnX && z === drawnZ) return;
+  faceWay(mesh, x - drawnX, z - drawnZ);
   drawnX = x;
   drawnZ = z;
   mesh.position.set(x, 0, z);
-  mesh.scale.set(1, W.height[worker.tier - 1], 1);
   mesh.updateMatrix();
   mesh.updateMatrixWorld();
 }

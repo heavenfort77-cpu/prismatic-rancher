@@ -1,10 +1,11 @@
 // ===== MATERIALS =====
 // The only module allowed to create materials (perf skill section 0).
-// One feature set for every material: Lambert, vertex colours, front side, no map.
-// Plain meshes share one program; instanced props share one more.
+// Boxes: Lambert, vertex colours, front side, no map; plain meshes share one program, instanced
+// props one more. Sprites (sprites.js) the same way: one plain, one instanced.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
+import { makeSpriteGeometries, spriteUniforms, spriteVertex, spriteFragment } from './sprites.js';
 
 const tmpColor = new THREE.Color();
 
@@ -14,6 +15,8 @@ export function makeMaterials() {
     solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
     // Instanced props: vertex colour times instance colour.
     prop: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    // Pixel sprites (art pass, G1): one sheet; the soft shadow is the only see-through part.
+    sprite: new THREE.ShaderMaterial({ uniforms: spriteUniforms, vertexShader: spriteVertex, fragmentShader: spriteFragment, transparent: true, side: THREE.DoubleSide }),
   });
 }
 
@@ -47,15 +50,6 @@ export function makeGeometries() {
   const gumdrop = paint(place(new THREE.SphereGeometry(0.95, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0), '#ffffff');
   const stalk = paint(place(new THREE.CapsuleGeometry(0.45, 1.6, 3, 8), 0, 1.25, 0), '#ffffff');
   const mud = paint(place(new THREE.CylinderGeometry(2.2, 2.2, 0.04, 14), 0, 0.02, 0), '#ffffff');
-  // Unicorn: body, head and horn toward -Z (forward), tinted per instance.
-  const unicorn = mergeGeometries([
-    paint(place(new THREE.BoxGeometry(0.8, 0.8, 1.3), 0, 0.7, 0), '#ffffff'),
-    paint(place(new THREE.BoxGeometry(0.55, 0.55, 0.55), 0, 1.15, -0.8), '#ffffff'),
-    paint(place(new THREE.ConeGeometry(0.1, 0.4, 6).rotateX(-Math.PI / 2), 0, 1.3, -1.2), '#ffffff'),
-  ]);
-  // Grown horn (4b.1): a bigger cone over the unicorn's own horn, same local frame as the body.
-  // Also the flying horn chip. Tinted per instance.
-  const grownHorn = paint(place(new THREE.ConeGeometry(0.17, 0.75, 6).rotateX(-Math.PI / 2), 0, 1.38, -1.35), '#ffffff');
   // Crop sprout (4c.1): wild patches and plot crops, a unit five-sided cone scaled per instance.
   const sprout = paint(place(new THREE.ConeGeometry(1, 1, 5), 0, 0.5, 0), '#ffffff');
   const tell = paint(place(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 4), 0, 0, 0), '#ffffff');
@@ -64,10 +58,6 @@ export function makeGeometries() {
   const net = paint(place(new THREE.BoxGeometry(0.6, 0.15, 0.6), 0, 0, 0), '#ffffff');
   const S = CONFIG.cart.size;
   const cart = paint(place(new THREE.BoxGeometry(S, S * 0.6, S * 1.2), 0, S * 0.3, 0), CONFIG.colors.cart);
-  const player = mergeGeometries([
-    paint(place(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 12), 0, 0.65, 0), C.player),
-    paint(place(new THREE.BoxGeometry(0.3, 0.3, 0.5), 0, 1.0, -0.5), C.playerNose),
-  ]);
   const B = CONFIG.barn;
   const barn = mergeGeometries([
     paint(place(new THREE.BoxGeometry(B.width, B.height, B.depth), 0, B.height / 2, 0), C.barn),
@@ -77,14 +67,9 @@ export function makeGeometries() {
   const CV = CONFIG.caverns;
   const chamberWall = paint(place(new THREE.BoxGeometry(1, CV.wallHeight, 1), 0, CV.wallHeight / 2, 0), '#ffffff');
   const chamberRoof = paint(place(new THREE.CylinderGeometry(0.5, 0.5, CV.roofThick, 16), 0, 0, 0), '#ffffff');
-  // Elder Mega-Unicorn (5b.2, placeholder): the unicorn's parts, body bone-white, horn gold (scaled per instance); a unit crater disc.
-  const elder = mergeGeometries([
-    paint(place(new THREE.BoxGeometry(0.8, 0.8, 1.3), 0, 0.7, 0), C.elder),
-    paint(place(new THREE.BoxGeometry(0.55, 0.55, 0.55), 0, 1.15, -0.8), C.elder),
-    paint(place(new THREE.ConeGeometry(0.1, 0.4, 6).rotateX(-Math.PI / 2), 0, 1.3, -1.2), C.elderHorn),
-  ]);
+  // A unit crater disc.
   const pit = paint(place(new THREE.CylinderGeometry(1, 1, 0.04, 20), 0, 0.02, 0), '#ffffff');
-  return { elder, pit, chamberWall, chamberRoof, lollipopStick, lollipopCandy, gumdrop, stalk, mud, player, barn, unicorn, grownHorn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
+  return { ...makeSpriteGeometries(), pit, chamberWall, chamberRoof, lollipopStick, lollipopCandy, gumdrop, stalk, mud, barn, sprout, tell, netRing, trailDot, net, cart, ...makeToolGeometries(), ...makeYardGeometries() };
 }
 
 // Batch 2b: clamp, bait, gas tells and cloud, pickup post. White parts take an instance colour.

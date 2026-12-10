@@ -113,6 +113,13 @@ pu.add_details, pu.stitch_pass = add_details, stitch
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "out"
     os.makedirs(out, exist_ok=True)
+    if "--8dir" in sys.argv:
+        got = {}
+        for k in range(8):
+            e = pu.render_dir(k * 45.0); got[e["label"]] = e
+        for key, nm in (("img", "baked"), ("nm", "normal"), ("mf", "matfix")):
+            Image.fromarray(np.concatenate([got[n][key] for n in pu.DIR_NAMES], 1)).save(f"{out}/elder_atlas_{nm}.png")
+        sys.exit(print("8 of 8 directions"))
     yaw = next(k * 45.0 for k in range(8) if pu.facing_label(pu.rot_view(k * 45.0, pu.PITCH)) == "SE")
     d = pu.render_dir(yaw)
     Image.fromarray(d["img"]).save(f"{out}/elder_SE_1x.png")

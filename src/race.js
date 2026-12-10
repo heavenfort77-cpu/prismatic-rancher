@@ -91,6 +91,7 @@ const tmpQ = new THREE.Quaternion();
 const tmpP = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
 const tmpR = new THREE.Quaternion();
+const tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
 const FWD = new THREE.Vector3(0, 0, 1);
 const colors = [];
@@ -102,8 +103,8 @@ export function makeRace(scene, mats, geos) {
   course.matrixAutoUpdate = false;
   course.visible = false;
   scene.add(course);
-  bodies = pooled(scene, geos.unicorn, mats.prop, N, colors[0]);
-  riders = pooled(scene, geos.player, mats.prop, N, new THREE.Color(CONFIG.colors.rivalRider));
+  bodies = pooled(scene, geos.unicorn, mats.sprite, N, colors[0]);
+  riders = pooled(scene, geos.rider, mats.sprite, N, colors[0]);
   rings = pooled(scene, geos.netRing, mats.prop, N + 1, new THREE.Color(CONFIG.colors.racePuff));
   rings.setColorAt(0, new THREE.Color(CONFIG.colors.raceBuck));
 }
@@ -642,13 +643,15 @@ function pin(pl) {
   pl.running = false;
 }
 
-// Racers and rival riders while a race is on; the course once it is bought. The player's box is
-// lifted onto its racer (called after drawPlayer).
+// Racers and rival riders while a race is on; the course once it is bought. The player's
+// own racer carries the rancher in the saddle (called after drawPlayer).
 // HOT
 export function drawRace(alpha, playerMesh) {
   if (!C.enabled) return;
   if (course.visible !== (shop.course === 1)) course.visible = shop.course === 1;
   const on = race.phase !== OFF;
+  // The player rides as racer 0's rider; the one on foot is hidden meanwhile.
+  playerMesh.visible = !(on && race.mine);
   if (on !== shownOn) {
     shownOn = on;
     bodies.visible = riders.visible = rings.visible = on;
@@ -668,14 +671,8 @@ export function drawRace(alpha, playerMesh) {
     const me = i === 0 && race.mine;
     const s = me && ranch.slotBig[ranch.racing] ? CONFIG.unicorn.bigScale : 1;
     bodies.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
-    tmpP.y = hop + C.seat * s;
-    const r = me ? 0 : C.riderScale;
-    riders.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(r, r, r)));
+    riders.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s)));
     if (i === 0) drawRing(0, me && telling ? C.markRadius : 0, b.ax * b.side * C.markOff, b.az * b.side * C.markOff);
-    if (me) {
-      playerMesh.position.y = tmpP.y;
-      playerMesh.updateMatrixWorld();
-    }
     // The boost puff: a ring left behind the tail, growing.
     const gone = BOOST[i] > 0 ? 1 - BOOST[i] / C.boostTime : 0;
     drawRing(i + 1, BOOST[i] > 0 ? 0.4 + gone * 0.8 : 0, Math.sin(HD[i]) * (1.2 + gone), Math.cos(HD[i]) * (1.2 + gone));
@@ -696,6 +693,9 @@ function drawRing(k, r, dx, dz) {
 function paintField() {
   for (let i = 0; i < N; i++) bodies.setColorAt(i, colors[COL[i]]);
   bodies.instanceColor.needsUpdate = true;
+  // A rider's red is its row on the sheet: 0 the rancher, 1 to 5 the horsemen.
+  for (let i = 0; i < N; i++) riders.setColorAt(i, tmpC.setRGB(i === 0 && race.mine ? 0 : race.mine ? i : i + 1, 0, 0));
+  riders.instanceColor.needsUpdate = true;
 }
 
 // Lamps lit on the starting board, 0 to 3 (the race starts after the last).

@@ -75,7 +75,7 @@ const INTAKE_DZ = [-0.8, 0.8];
 
 export function makeRanch(scene, mats, geos) {
   for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));
-  bodies = new THREE.InstancedMesh(geos.unicorn, mats.prop, ALL + P.max);
+  bodies = new THREE.InstancedMesh(geos.unicorn, mats.sprite, ALL + P.max);
   bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   bodies.matrixAutoUpdate = false;
   for (let i = 0; i < ALL + P.max; i++) {

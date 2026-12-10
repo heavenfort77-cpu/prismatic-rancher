@@ -1,5 +1,5 @@
 // ===== PLAYER =====
-// The rancher (box placeholder). Logic in fixed steps; drawing interpolates
+// The rancher. Logic in fixed steps; drawing interpolates
 // between the last two steps. The mesh is kept; newRun resets every field.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -10,7 +10,7 @@ import { rodeo } from './rodeo.js';
 const PC = CONFIG.player;
 
 export function makePlayer(scene, mats, geos) {
-  const mesh = new THREE.Mesh(geos.player, mats.solid);
+  const mesh = new THREE.Mesh(geos.player, mats.sprite);
   scene.add(mesh);
   const p = { mesh, x: 0, z: 0, prevX: 0, prevZ: 0, vx: 0, vz: 0, facing: 0, prevFacing: 0, running: false, down: 0 };
   resetPlayer(p, PC.spawnX, PC.spawnZ);
@@ -74,7 +74,7 @@ export function drawPlayer(p, alpha) {
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
   m.rotation.y = p.prevFacing + d * alpha;
-  // Knocked down: the box lies on its side.
+  // Knocked down: the sprite lies on its side.
   m.rotation.z = p.down > 0 ? 1.3 : 0;
   m.updateMatrixWorld();
 }

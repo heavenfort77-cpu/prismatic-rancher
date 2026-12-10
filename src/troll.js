@@ -10,6 +10,7 @@
 // The den and the troll are two boxes (two draw calls); the troll is in the scene once hired.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { faceWay } from './sprites.js';
 import { ranch, spendResource, placeInPen, freeRoom } from './ranch.js';
 import { shop } from './shop.js';
 import { posts, POST_COUNT, heldAt, postX, postZ, takeFromPost } from './posts.js';
@@ -58,7 +59,7 @@ let sceneRef = null;
 let drawnX = NaN;
 let drawnZ = NaN;
 
-export function makeTroll(scene, mats) {
+export function makeTroll(scene, mats, geos) {
   if (!T.enabled) return;
   sceneRef = scene;
   const [w, h, d] = T.size;
@@ -68,9 +69,7 @@ export function makeTroll(scene, mats) {
   s.matrixAutoUpdate = false;
   s.updateMatrix();
   scene.add(s);
-  const g = new THREE.BoxGeometry(T.boxWidth, T.height, T.boxWidth).translate(0, T.height / 2, 0);
-  paint(g, CONFIG.colors.troll);
-  mesh = new THREE.Mesh(g, mats.solid);
+  mesh = new THREE.Mesh(geos.troll, mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
@@ -394,6 +393,7 @@ export function drawTroll(alpha) {
   const x = troll.px + (troll.x - troll.px) * alpha;
   const z = troll.pz + (troll.z - troll.pz) * alpha;
   if (x === drawnX && z === drawnZ) return;
+  faceWay(mesh, x - drawnX, z - drawnZ);
   drawnX = x;
   drawnZ = z;
   mesh.position.set(x, 0, z);

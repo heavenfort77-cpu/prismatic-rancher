@@ -76,7 +76,7 @@ def rancher():
 
 def goblin(i):
     m = style.load(f"goblin{i}", "chibi-folk/chibi_goblin.py"); pu = m.pu
-    skins = (["#A9A87C", "#828459", "#5F623F", "#2E301C"], ["#9CA073", "#767B50", "#555A39", "#2A2D1A"], ["#969C6C", "#6E754A", "#4F5536", "#282C1A"], ["#828A60", "#5D653F", "#43492F", "#22261A"])
+    skins = (["#A6A57A", "#7F8157", "#5F623F", "#2E301C"], ["#9CA073", "#767B50", "#555A39", "#2A2D1A"], ["#969C6C", "#6E754A", "#4F5536", "#282C1A"], ["#828A60", "#5D653F", "#43492F", "#22261A"])
     for t in m.TIERS:
         for k in ("cloth", "apron", "glove", "toolr"): t[k] = style.grim_ramp(t[k])
     g0 = m.TIERS[0]["glove"]
@@ -115,6 +115,8 @@ def worker(who):
     for k in ("rope", "shoe", "vest"): m.ORC_RAMPS[k][3] = m.ORC_RAMPS["shorts"][3]
     m.EYE_GLINT, m.TUSK, m.BADGE = "#E8DCCB", "#E8DCCB", m.TROLL_RAMPS["cloth"][1]
     m.use(who); base = m.add_details
+    # a wider frame: arms and topknot need the room from the side and back
+    pu.FRAME, pu.GROUND_ROW = 80, 68
     if who == "orc":
         # the free hand hangs; the coil moves to the hip on the near side, clear of the chest
         pu.PARTS = [p for p in pu.PARTS if p[-1] != "rope"]
@@ -149,7 +151,9 @@ def jockey_model(who, E, C):
     for z in (1, -1):
         legs += [C((-8, 28.5, 4.6 * z), (-1.5, 22, 10.8 * z), 3.0, 2.4, "pants"), C((-1.5, 22, 10.8 * z), (-4.5, 14, 11.4 * z), 2.2, 2.0, "boots"), E((-3.0, 12.2, 11.6 * z), (3.4, 1.8, 2.0), "boots")]
         body += [C((-7.5, 37, 5.4 * z), (3.0, 30.5, 6.0 * z), 2.2, 1.8, "silk"), E((4.0, 30, 6.0 * z), (2.0, 2.0, 2.0), "face")]
-    if who == "death":
+    if who == "rancher":
+        P = body + legs + [hd(0, 0, 0, (7.2, 7.0, 7.2), "face"), hd(-1.6, 2.0, 0, (7.4, 6.6, 7.8), "hair"), hd(-5.0, -2.0, 0, (4.0, 5.0, 5.6), "hair"), hd(0.2, 6.0, 0, (11.8, 1.4, 11.0), "cap"), hd(-0.4, 9.0, 0, (7.4, 4.6, 7.2), "cap")]
+    elif who == "death":
         P = body + legs + cap + [hd(0, 0.4, 0, (7.4, 6.4, 7.4), "face"), hd(2.6, -5.0, 0, (4.8, 2.8, 5.0), "face")]
     elif who == "famine":
         P = [E((-8.0, 31, 0), (6.4, 10.0, 7.4), "face"), C((-8, 38, 0), (hx, hy - 4, 0), 5.2, 5.4, "face"), hd(0, 0, 0, (7.6, 7.6, 7.6), "face")] + cap
@@ -174,7 +178,11 @@ def jockey_face(who, jk, img, at):
     hole, ember, lens = "#191418", ["#FF7A3C", "#FFC24A"], ["#4E6A4A", "#9CC08A"]
     for z in (1, -1):
         eye = lambda r, dy, side=1.0: at((hx + r * ca * side, hy + dy, r * sa * z))
-        if who == "death":
+        if who == "rancher":
+            p = eye(7.3, -0.4)
+            for dx in (0, 1):
+                for dy in (0, 1): dot(p, dx, dy, hole)
+        elif who == "death":
             p = eye(7.2, 0.6)
             for dx in (0, 1):
                 for dy in (0, 1, 2): dot(p, dx, dy, hole)
@@ -214,7 +222,8 @@ def jockey_face(who, jk, img, at):
                 dot(p, 0, 0, hole); dot(p, 0, 1 if p[0] % 3 == 0 else 0, ember[1] if p[0] % 3 == 0 else hole)
     return img
 
-RIDERS = {"death": dict(silk="#3E3644", cap="#9A4048", face=["#EFE6D2", "#D2C5AA", "#9E9078", "#4A4034"]),
+RIDERS = {"rancher": dict(silk="#4A4444", cap="#74492E", face=["#EAD6CA", "#D2B2A2", "#AC8474", "#664840"], hair=["#4A3E3E", "#322A2C", "#221C1E", "#120E10"]),
+          "death": dict(silk="#3E3644", cap="#9A4048", face=["#EFE6D2", "#D2C5AA", "#9E9078", "#4A4034"]),
           "famine": dict(silk="#7E8A94", cap="#5A6E92", face=["#9DA5AA", "#707A82", "#4E5860", "#262D34"]),
           "war": dict(silk="#7E4038", cap="#9A4048", face=["#8A7A66", "#665848", "#463C32", "#221C18"], iron=["#A6A29A", "#76736E", "#4E4C4C", "#242226"]),
           "pestilence": dict(silk="#4E6A4E", cap="#3A3440", face=["#B4A27E", "#8E7C5C", "#665842", "#332A20"]),
@@ -229,7 +238,7 @@ def racer(who, felt):
     r = RIDERS[who]
     J = {"silk": style.grim_ramp(style.ramp(r["silk"])), "face": r["face"], "cap": style.grim_ramp(style.ramp(r["cap"])), "pants": ["#A49C90", "#7E766C", "#5A544E", "#2A2624"], "boots": ["#5E4A3A", "#443428", "#2E231B", "#17110D"]}
     if who == "death": J["silk"] = ["#5A5060", "#40384A", "#2C2634", "#16121C"]
-    for k in ("iron", "pumpkin"):
+    for k in ("iron", "pumpkin", "hair"):
         if k in r: J[k] = r[k]
     jk.RAMPS, jk.MATS = J, list(J)
     for m in (pu, jk): m.FRAME, m.GROUND_ROW = RFRAME, RGROUND
@@ -243,6 +252,7 @@ def racer(who, felt):
         for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)): jd = np.minimum(jd, np.roll(j["D"], (dy, dx), (0, 1)))
         win = (j["img"][..., 3] > 0) & (jd < np.where(u["img"][..., 3] > 0, ud, 1e9) + 1.0)
         img[win] = j["img"][win]
+        both.win = win
         return img, j["img"]
     return pu, both
 
@@ -255,7 +265,9 @@ if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "out"
     os.makedirs(out, exist_ok=True)
     res = []
+    only = [a for a in sys.argv[2:] if a in CAST]
     for name, make in CAST.items():
+        if only and name not in only: continue
         pu = make()
         pu.EYE = None
         dirs = pu.DIR_NAMES if "--8dir" in sys.argv else ["SE"]
@@ -271,6 +283,16 @@ if __name__ == "__main__":
                 if c.startswith("height"): continue
                 res.append(ok)
                 if not ok: print("FAIL", name, dn, c, v)
+    if "--8dir" in sys.argv and not only:
+        for who in RIDERS:
+            pu, both = racer(who, "#B481AF")
+            lay = []
+            for dn in pu.DIR_NAMES:
+                img, _ = both(yaw_of(pu, dn))
+                r = img.copy(); r[~both.win] = 0
+                lay.append(r)
+            Image.fromarray(np.concatenate(lay, 1)).save(f"{out}/rider_{who}_atlas_baked.png")
+        print("6 of 6 riders, 8 directions")
     for who, felt in (("death", "#F29BC1"), ("famine", "#E8C64A"), ("war", "#D95B5B"), ("pestilence", "#6DBE6A"), ("headless", "#5B8FD9")):
         pu, both = racer(who, felt)
         for dn in ("SE", "E"):

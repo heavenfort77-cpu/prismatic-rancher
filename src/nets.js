@@ -134,7 +134,7 @@ export function drawNets(alpha) {
   let i = 0;
   for (const f of fly) {
     const s = f.on ? 1 : 0;
-    tmpM.makeScale(s, s, s).setPosition(f.prevX + (f.x - f.prevX) * alpha, 1.0, f.prevZ + (f.z - f.prevZ) * alpha);
+    tmpM.makeScale(s, s, s).setPosition(f.prevX + (f.x - f.prevX) * alpha, CONFIG.sprites.deck + 1, f.prevZ + (f.z - f.prevZ) * alpha);
     mesh.setMatrixAt(i++, tmpM);
   }
   for (const g of ground) {

@@ -35,7 +35,7 @@ export function makePosts(scene, mats, geos) {
   mesh.matrixAutoUpdate = false;
   scene.add(mesh);
   for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));
-  heldMesh = new THREE.InstancedMesh(geos.unicorn, mats.prop, SLOTS);
+  heldMesh = new THREE.InstancedMesh(geos.unicorn, mats.sprite, SLOTS);
   heldMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   heldMesh.matrixAutoUpdate = false;
   for (let i = 0; i < SLOTS; i++) {

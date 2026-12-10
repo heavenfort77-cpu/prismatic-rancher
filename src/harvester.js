@@ -74,7 +74,7 @@ const FACE_EAST = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1
 
 export function makeHarvester(scene, mats, geos) {
   for (const c of CONFIG.rarity.colors) rarityColors.push(new THREE.Color(c));
-  rider = new THREE.InstancedMesh(geos.unicorn, mats.prop, CONFIG.shop.beltMax);
+  rider = new THREE.InstancedMesh(geos.unicorn, mats.sprite, CONFIG.shop.beltMax);
   rider.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rider.matrixAutoUpdate = false;
   rider.setMatrixAt(0, tmpM.makeScale(0, 0, 0));

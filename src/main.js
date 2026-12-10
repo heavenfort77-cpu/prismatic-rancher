@@ -76,6 +76,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { makeMaterials, makeGeometries } from './materials.js';
+import { loadSprites, spritesReady, setSpriteView } from './sprites.js';
 import { makeWorld, primeWorld, updateStreaming, updateRoofs, ringAt, worldStats, propCount, propHits, chamberInfo, checkWorld, breakRoofForTest } from './world.js';
 import { makePlayer, resetPlayer, stepPlayer, drawPlayer } from './player.js';
 import { input, bindInput, bindPenPanel, setInputEnabled, readInput, takeActions, takeTools, takePick, takeMode } from './input.js';
@@ -258,7 +259,7 @@ const scenes = {
     step() {},
     draw() {
       this.frames++;
-      if (this.frames < 2) return;
+      if (this.frames < 2 || !spritesReady()) return;
       const s = loadSave();
       primeWorld(s ? s.x : CONFIG.player.spawnX, s ? s.z : CONFIG.player.spawnZ);
       warmUp();
@@ -664,10 +665,10 @@ function buildScene() {
   makeFeed(world3, mats, geos);
   makeShop(world3, mats);
   makeKettle(world3, mats);
-  makeWorker(world3, mats);
+  makeWorker(world3, mats, geos);
   makeMachine(world3, mats);
-  makeTroll(world3, mats);
-  makeOrc(world3, mats);
+  makeTroll(world3, mats, geos);
+  makeOrc(world3, mats, geos);
   makeBook(world3, mats);
   makeRace(world3, mats, geos);
   makeBoard(world3, mats);
@@ -700,11 +701,21 @@ function warmUp() {
 // The camera's view for this screen; viewScale enlarges it during a race (6a.1), never past the
 // loaded land to the sides.
 let viewScale = 1;
+// Nudges a view height so one art pixel covers a whole number of screen pixels (GDD ADR 0003), when
+// that is close enough; not while the view is easing.
+function wholePixels(viewH) {
+  const S = CONFIG.sprites;
+  if (viewScale !== 1 && viewScale !== CONFIG.race.viewScale) return viewH;
+  const k = Math.max(1, Math.round(dom.view.height / (S.pixels * viewH)));
+  const snapped = dom.view.height / (S.pixels * k);
+  return Math.abs(snapped / viewH - 1) <= S.snap ? snapped : viewH;
+}
+
 function setView() {
   const C = CONFIG.camera;
   const shape = innerWidth / innerHeight;
   const base = Math.min(innerWidth, innerHeight) < C.phoneBelowPx ? C.viewHeightPhone : C.viewHeight;
-  const viewH = Math.max(base, Math.min(base * viewScale, (2 * CONFIG.race.viewHalfMax) / shape));
+  const viewH = wholePixels(Math.max(base, Math.min(base * viewScale, (2 * CONFIG.race.viewHalfMax) / shape)));
   const halfW = (viewH * shape) / 2;
   camera.left = -halfW;
   camera.right = halfW;
@@ -730,6 +741,7 @@ function resize() {
   const cap = tier === 'low' ? CONFIG.tier.pixelRatioLow : CONFIG.tier.pixelRatioMedium;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, cap));
   renderer.setSize(w, h);
+  setSpriteView(dom.view.width, dom.view.height);
   setView();
   resizeMinimap();
   needRender = true;
@@ -969,6 +981,7 @@ function ranchHooks() {
 }
 
 function boot() {
+  loadSprites();
   grabDom();
   // Stick size comes from CONFIG only (allowed style write: one custom property at boot).
   document.documentElement.style.setProperty('--stick-r', CONFIG.input.stickRadius + 'px');
