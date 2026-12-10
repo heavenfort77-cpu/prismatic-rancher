@@ -13,9 +13,9 @@ import { fitRacers } from './officehud.js';
 import { book, FULL } from './book.js';
 import { worker, TIERS, nextPrice, canSnack } from './worker.js';
 import { away } from './away.js';
-import { machine, machineOpen, PUMP, STIRRER } from './machine.js';
-import { troll, trollOpen } from './troll.js';
-import { orc, orcOpen } from './orc.js';
+import { machine, machineOpen, PUMP, STIRRER, LEVELS, PARTS, levelPrice } from './machine.js';
+import { troll, trollOpen, TROLL_TIERS, trollPrice } from './troll.js';
+import { orc, orcOpen, ORC_TIERS, orcPrice } from './orc.js';
 import { kettle, canMix, sameRecipe } from './kettle.js';
 import { crops, ripe, growOf, canFertilise } from './crops.js';
 import { treats } from './treats.js';
@@ -50,7 +50,12 @@ const GOURD = CONFIG.treats.gourd;
 const PART_KEYS = ['tapPump', 'stirrer'];
 const PART_ON = ['pumpOn', 'stirrerOn'];
 const PART_OFF = ['pumpOff', 'stirrerOff'];
-const MACHINE_NOTICE = ['noticePump', 'noticeStirrer'];
+const MACHINE_NOTICE = ['noticePump', 'noticeStirrer', 'noticeMachineLevel'];
+// Workshop rows 3 and 4: the next level's label, by part and by the level held.
+const LEVEL_TEXT = [[], []];
+// Troll den and orc hut heads, by tier.
+const TROLL_HEAD = [];
+const ORC_HEAD = [];
 // Troll den switches (4g.2): rows 2 and 3, on and off labels.
 const SWITCH_ON = ['postsOn', 'plotsOn'];
 const SWITCH_OFF = ['postsOff', 'plotsOff'];
@@ -97,6 +102,14 @@ export function makeRanchHud(dom) {
   for (let i = 0; i < CONFIG.crops.plotsMax; i++) PLOT_HEAD.push(t('plot') + ' ' + (i + 1));
   GOBLIN_HEAD.push(t('goblin'));
   for (let i = 1; i <= TIERS; i++) GOBLIN_HEAD.push(t('goblin') + ' T' + i);
+  TROLL_HEAD.push(t('trollDen'));
+  for (let i = 1; i <= TROLL_TIERS; i++) TROLL_HEAD.push(t('troll') + ' T' + i);
+  ORC_HEAD.push(t('orcHut'));
+  for (let i = 1; i <= ORC_TIERS; i++) ORC_HEAD.push(t('orc') + ' T' + i);
+  for (let i = 0; i <= LEVELS; i++) {
+    LEVEL_TEXT[0].push(i < LEVELS ? t('pumpLevel').replace('{n}', i + 1) : t('maxed'));
+    LEVEL_TEXT[1].push(i < LEVELS ? t('stirrerLevel').replace('{n}', i + 1) : t('maxed'));
+  }
   for (let n = 0; n <= COUNT_MAX; n++) COUNT_TEXT.push(String(n));
   COUNT_TEXT.push(COUNT_MAX + '+');
   if (CROP_NAMES.length !== CONFIG.crops.kind.length) throw new Error('cropNames needs one name per crop');
@@ -218,10 +231,10 @@ function drawRanchHud() {
   show(el.panel, ranch.open >= 0 && ranch.open !== BOOK);
   if (ranch.open < 0 || ranch.open === BOOK) return;
   show(el.modeRow, ranch.open < INTAKE);
-  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open === TOTE || ranch.open === OFFICE || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
+  show(el.row2, ranch.open === SHOP || ranch.open === BOARD || ranch.open === KETTLE || ranch.open === DEN || ranch.open === HUT || ranch.open === TOTE || ranch.open === OFFICE || (ranch.open === MACHINE && machine.owned[PUMP] === 1) || ranch.open >= PLOT0 || (ranch.open < INTAKE && keeps(ranch.open)) || (ranch.open === INTAKE && rodeo.atSpot));
   const treat = ranch.open < SHOP ? treatFor(ranch.open) : -1;
   const desk = OFFICE_ON && (ranch.open === RACE || ranch.open === TOTE);
-  show(el.row3, ranch.open === SHOP || ranch.open === HUT || desk || treat >= 0);
+  show(el.row3, ranch.open === SHOP || ranch.open === HUT || (ranch.open === MACHINE && machine.owned[STIRRER] === 1) || desk || treat >= 0);
   // 6a.1: the racecourse's row, only while it is on sale.
   show(el.row4, ranch.open === SHOP && courseOnSale());
   show(el.charge, false);
@@ -264,8 +277,8 @@ function drawNotice() {
   if (shop.notice >= 0) setText(el.notice, t(NOTICE_KEYS[shop.notice]));
   else if (worker.notice >= 0) setText(el.notice, t(GOBLIN_NOTICE[worker.notice]));
   else if (machine.notice >= 0) setText(el.notice, t(MACHINE_NOTICE[machine.notice]));
-  else if (troll.notice) setText(el.notice, t('noticeTroll'));
-  else if (orc.notice) setText(el.notice, t('noticeOrc'));
+  else if (troll.notice) setText(el.notice, t(troll.tier > 1 ? 'noticeTrollTier' : 'noticeTroll'));
+  else if (orc.notice) setText(el.notice, t(orc.tier > 1 ? 'noticeOrcTier' : 'noticeOrc'));
   else if (bounty.notice) setText(el.notice, t('noticeBounty'));
   else if (book.notice >= 0) setText(el.notice, t(book.notice === FULL ? 'noticeFullBook' : 'noticeMedal'));
   else if (away.notice) setText(el.notice, away.text);
@@ -366,9 +379,19 @@ function drawMachinePanel() {
     sw.classList.remove('is-big', 'is-ending', 'is-bred');
     sw.classList.toggle('is-empty', owned || !open);
     sw.style.setProperty('--c', PAY[FUEL]);
-    setText(sw, owned || !open ? '' : String(CONFIG.machine.prices[k]));
+    setText(sw, owned || !open ? '' : String(CONFIG.machine.prices[k][0]));
     setText(el.harvest[k], t(!open ? 'locked' : !owned ? PART_KEYS[k] : machine.on[k] ? PART_ON[k] : PART_OFF[k]));
-    el.harvest[k].classList.toggle('is-off', !open || (!owned && ranch.res[FUEL] < CONFIG.machine.prices[k]));
+    el.harvest[k].classList.toggle('is-off', !open || (!owned && ranch.res[FUEL] < CONFIG.machine.prices[k][0]));
+    if (!owned) continue;
+    // Rows 3 and 4: its next level.
+    const cost = levelPrice(k);
+    const up = el.swatches[k + PARTS];
+    up.classList.remove('is-big', 'is-ending', 'is-bred');
+    up.classList.toggle('is-empty', cost < 0);
+    up.style.setProperty('--c', PAY[FUEL]);
+    setText(up, cost < 0 ? '' : String(cost));
+    setText(el.harvest[k + PARTS], LEVEL_TEXT[k][machine.level[k]]);
+    el.harvest[k + PARTS].classList.toggle('is-off', cost < 0 || ranch.res[FUEL] < cost);
   }
   setText(el.fade, '');
 }
@@ -378,19 +401,20 @@ function drawMachinePanel() {
 // open (waders owned), the switches greyed until hired.
 // HOT
 function drawDenPanel() {
-  setText(el.head, t('trollDen'));
+  setText(el.head, TROLL_HEAD[troll.tier]);
+  const cost = trollPrice();
   const open = trollOpen();
   const hired = troll.hired === 1;
   for (let k = 0; k < 3; k++) {
     const sw = el.swatches[k];
     sw.classList.remove('is-big', 'is-ending', 'is-bred');
-    const price = k === 0 && open && !hired;
+    const price = k === 0 && open && cost >= 0;
     sw.classList.toggle('is-empty', !price);
     sw.style.setProperty('--c', PAY[CONFIG.troll.priceKind]);
-    setText(sw, price ? String(CONFIG.troll.price) : '');
+    setText(sw, price ? String(cost) : '');
   }
-  setText(el.harvest[0], t(!open ? 'locked' : hired ? 'owned' : 'hire'));
-  el.harvest[0].classList.toggle('is-off', !open || hired || ranch.res[CONFIG.troll.priceKind] < CONFIG.troll.price);
+  setText(el.harvest[0], t(!open ? 'locked' : cost < 0 ? 'maxed' : hired ? 'tierUp' : 'hire'));
+  el.harvest[0].classList.toggle('is-off', !open || cost < 0 || ranch.res[CONFIG.troll.priceKind] < cost);
   for (let k = 0; k < 2; k++) {
     setText(el.harvest[k + 1], t(!open ? 'locked' : troll.on[k] ? SWITCH_ON[k] : SWITCH_OFF[k]));
     el.harvest[k + 1].classList.toggle('is-off', !open || !hired);
@@ -403,19 +427,20 @@ function drawDenPanel() {
 // switches greyed until hired.
 // HOT
 function drawHutPanel() {
-  setText(el.head, t('orcHut'));
+  setText(el.head, ORC_HEAD[orc.tier]);
+  const cost = orcPrice();
   const open = orcOpen();
   const hired = orc.hired === 1;
   for (let k = 0; k < 4; k++) {
     const sw = el.swatches[k];
     sw.classList.remove('is-big', 'is-ending', 'is-bred');
-    const price = k === 0 && open && !hired;
+    const price = k === 0 && open && cost >= 0;
     sw.classList.toggle('is-empty', !price);
     sw.style.setProperty('--c', PAY[CONFIG.orc.priceKind]);
-    setText(sw, price ? String(CONFIG.orc.price) : '');
+    setText(sw, price ? String(cost) : '');
   }
-  setText(el.harvest[0], t(!open ? 'locked' : hired ? 'owned' : 'hire'));
-  el.harvest[0].classList.toggle('is-off', !open || hired || ranch.res[CONFIG.orc.priceKind] < CONFIG.orc.price);
+  setText(el.harvest[0], t(!open ? 'locked' : cost < 0 ? 'maxed' : hired ? 'tierUp' : 'hire'));
+  el.harvest[0].classList.toggle('is-off', !open || cost < 0 || ranch.res[CONFIG.orc.priceKind] < cost);
   for (let k = 0; k < 3; k++) {
     setText(el.harvest[k + 1], t(!open ? 'locked' : orc.on[k] ? ORC_ON[k] : ORC_OFF[k]));
     el.harvest[k + 1].classList.toggle('is-off', !open || !hired);

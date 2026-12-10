@@ -22,6 +22,8 @@ import { markEvent } from './perf.js';
 import { makeGait, gaitStep } from './gait.js';
 
 const O = CONFIG.orc;
+// Four tiers (owner 2026-12-11): each runs and works faster, reaches further and chases longer. No orc is tier 0.
+export const ORC_TIERS = O.prices.length;
 const F = CONFIG.feed;
 const PMAX = CONFIG.pens.max;
 const GRASS = CONFIG.crops.grass;
@@ -44,7 +46,7 @@ const WORK = 2;
 // Seconds between job searches while idle.
 const PICK_GAP = 0.25;
 export const orc = {
-  hired: 0, version: 0, dirty: false, notice: false, noticeT: 0,
+  hired: 0, tier: 0, version: 0, dirty: false, notice: false, noticeT: 0,
   // Per switch: 1 while on (all start on).
   on: new Uint8Array(SWITCHES),
   x: O.homeX, z: O.homeZ, px: O.homeX, pz: O.homeZ,
@@ -62,13 +64,18 @@ let wpI = 0;
 let mesh = null;
 const gait = makeGait(1);
 let sceneRef = null;
+// The four tiers' sprite cards.
+let cards = null;
+let shownTier = -1;
 let drawnX = NaN;
 let drawnZ = NaN;
 
 export function makeOrc(scene, mats, geos) {
   if (!O.enabled) return;
   sceneRef = scene;
-  mesh = new THREE.Mesh(geos.orc, mats.sprite);
+  for (const list of [O.speed, O.work, O.grab, O.chaseMax]) if (list.length !== ORC_TIERS) throw new Error('orc tiers need one value each');
+  cards = geos.orc;
+  mesh = new THREE.Mesh(cards[0], mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
@@ -78,6 +85,8 @@ export function makeOrc(scene, mats, geos) {
 export function resetOrc(save) {
   const s = save && typeof save === 'object' ? save : {};
   orc.hired = s.hired === 1 ? 1 : 0;
+  // An orc saved before the tiers is tier 1.
+  orc.tier = orc.hired ? (Number.isInteger(s.tier) ? Math.max(1, Math.min(ORC_TIERS, s.tier)) : 1) : 0;
   const on = Array.isArray(s.on) ? s.on : [];
   for (let k = 0; k < SWITCHES; k++) orc.on[k] = on[k] === 0 ? 0 : 1;
   const c = s.held;
@@ -104,7 +113,7 @@ export function resetOrc(save) {
 }
 
 export function orcSave() {
-  return { hired: orc.hired, on: Array.from(orc.on), held: orc.heldColor, big: orc.heldBig, gene: orc.heldGene };
+  return { hired: orc.hired, tier: orc.tier, on: Array.from(orc.on), held: orc.heldColor, big: orc.heldBig, gene: orc.heldGene };
 }
 
 // The orc box is in the scene only once hired.
@@ -113,6 +122,10 @@ function showOrc() {
   const on = orc.hired === 1;
   if (on && !mesh.parent) sceneRef.add(mesh);
   if (!on && mesh.parent) sceneRef.remove(mesh);
+  if (on && shownTier !== orc.tier) {
+    shownTier = orc.tier;
+    mesh.geometry = cards[orc.tier - 1];
+  }
   drawnX = NaN;
 }
 
@@ -128,15 +141,25 @@ export function orcOpen() {
   return shop.waders === 1;
 }
 
+// Price of the next hire or tier-up (-1 at the top tier).
+// HOT
+export function orcPrice() {
+  return orc.tier < ORC_TIERS ? O.prices[orc.tier] : -1;
+}
+
 // A hut pick: key 1 hires, keys 2 to 4 switch posts, patches and strays. True when anything changed.
 export function orcPick(pick) {
   if (!O.enabled || !orcOpen() || pick < 1 || pick > 1 + SWITCHES) return false;
   if (pick === 1) {
-    if (orc.hired || ranch.res[O.priceKind] < O.price) return false;
-    spendResource(O.priceKind, O.price);
-    orc.hired = 1;
-    orc.x = orc.px = O.homeX;
-    orc.z = orc.pz = O.homeZ;
+    const cost = orcPrice();
+    if (cost < 0 || ranch.res[O.priceKind] < cost) return false;
+    spendResource(O.priceKind, cost);
+    if (!orc.hired) {
+      orc.hired = 1;
+      orc.x = orc.px = O.homeX;
+      orc.z = orc.pz = O.homeZ;
+    }
+    orc.tier++;
     orc.notice = true;
     orc.noticeT = O.noticeTime;
     showOrc();
@@ -166,7 +189,7 @@ export function stepOrc(dt) {
   orc.px = orc.x;
   orc.pz = orc.z;
   if (orc.job === CHASE) chase(dt);
-  else if (orc.state === WALK) walk(dt * O.speed);
+  else if (orc.state === WALK) walk(dt * O.speed[orc.tier - 1]);
   else if (orc.state === WORK) {
     orc.workT -= dt;
     if (orc.workT <= 0) finish();
@@ -191,7 +214,7 @@ function stillThere(i) {
 function chase(dt) {
   orc.chaseT += dt;
   const i = orc.target;
-  if (!stillThere(i) || orc.chaseT > O.chaseMax) {
+  if (!stillThere(i) || orc.chaseT > O.chaseMax[orc.tier - 1]) {
     orc.lost++;
     orc.target = -1;
     orc.job = HOME;
@@ -202,9 +225,10 @@ function chase(dt) {
   const dx = u.x - orc.x;
   const dz = u.z - orc.z;
   const d = Math.sqrt(dx * dx + dz * dz);
-  const step = dt * O.speed;
-  if (d > O.grab) {
-    const m = Math.min(step, d - O.grab * 0.5) / d;
+  const step = dt * O.speed[orc.tier - 1];
+  const reach = O.grab[orc.tier - 1];
+  if (d > reach) {
+    const m = Math.min(step, d - reach * 0.5) / d;
     orc.x += dx * m;
     orc.z += dz * m;
     return;
@@ -282,7 +306,7 @@ function arrive() {
     return;
   }
   orc.state = WORK;
-  orc.workT = O.work;
+  orc.workT = O.work[orc.tier - 1];
 }
 
 // HOT
@@ -423,6 +447,7 @@ export function takeOrcDirty() {
 
 // Always-true orc rules, checked every step in test runs. Allocates only on a failure.
 export function checkOrc(violations) {
+  if (orc.tier !== 0 && orc.hired !== 1) violations.push('orc tier ' + orc.tier + ' unhired');
   const c = orc.heldColor;
   if (c < -1 || c >= CONFIG.rarity.colors.length) violations.push('orc held colour ' + c);
   if (c < 0 && (orc.heldBig !== 0 || orc.heldGene !== 0)) violations.push('orc empty hands hold a big or gene');
@@ -439,7 +464,7 @@ export function breakOrcForTest() {
 // Test hook snapshot (read-only; allocates).
 export function orcInfo() {
   return {
-    hired: orc.hired, on: Array.from(orc.on), x: orc.x, z: orc.z, state: orc.state, job: orc.job, target: orc.target,
+    hired: orc.hired, tier: orc.tier, on: Array.from(orc.on), x: orc.x, z: orc.z, state: orc.state, job: orc.job, target: orc.target,
     held: orc.heldColor, big: orc.heldBig, gene: orc.heldGene,
     grabs: orc.grabs, unloaded: orc.unloaded, lost: orc.lost, feeds: orc.feeds, picks: orc.picks, walks: orc.walks,
     notice: orc.notice, inScene: !!(mesh && mesh.parent), open: orcOpen(), room: freeRoom(),

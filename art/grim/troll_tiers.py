@@ -22,7 +22,7 @@ STRAP = ["#8C7050", "#654E36", "#453424", "#221810"]
 # candy stains: icing pink and syrup blue
 STAIN = ["#D978A0", "#6FA6C8"]
 # eyes: tier 3 ember, tier 4 glow
-EMBER, GLOW, GLOW_HOT = "#F08A3C", "#FF5A4A", "#FFE6B0"
+EMBER, GLOW, GLOW_HOT = "#F08A3C", "#FF5A4A", "#E6DCC4"
 # the crook, from the ground by the near hand up over the shoulder
 CROOK = [(9.0, 1.6, -19.5), (3.0, 21.0, -20.6), (-3.4, 39.0, -21.6), (-4.8, 42.6, -21.6), (-7.8, 44.6, -21.6), (-11.4, 44.2, -21.6), (-13.4, 41.6, -21.6), (-13.4, 38.4, -21.6)]
 # ---------------- end CONFIG ----------------

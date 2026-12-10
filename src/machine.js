@@ -17,17 +17,20 @@ const M = CONFIG.machine;
 export const PUMP = 0;
 export const STIRRER = 1;
 export const PARTS = 2;
+// Levels of each part (owner 2026-12-11: three); 0 is not bought.
+export const LEVELS = M.prices[0].length;
 export const machine = {
   version: 0, dirty: false, notice: -1, noticeT: 0,
   // Per part: 1 once bought, and 1 while switched on.
-  owned: new Uint8Array(PARTS), on: new Uint8Array(PARTS),
+  owned: new Uint8Array(PARTS), level: new Uint8Array(PARTS), on: new Uint8Array(PARTS),
   // Seconds toward the stirrer's next batch; Fuel the machine used to run; batches and pump-outs.
   stirT: 0, fuelUsed: 0, stirs: 0, pumps: 0,
 };
 
 export function makeMachine(scene, mats) {
   if (!M.enabled) return;
-  if (M.prices.length !== PARTS) throw new Error('machine needs one price per part');
+  if (M.prices.length !== PARTS || M.prices.some((p) => p.length !== LEVELS)) throw new Error('machine needs one price per part and level');
+  for (const list of [M.pumpFee, M.stirEvery, M.stirFee]) if (list.length !== LEVELS) throw new Error('machine levels need one value each');
 }
 
 // Fresh (nothing bought), or the saved parts; a part not bought is never on.
@@ -35,12 +38,15 @@ export function resetMachine(save) {
   const s = save && typeof save === 'object' ? save : {};
   const owned = Array.isArray(s.owned) ? s.owned : [];
   const on = Array.isArray(s.on) ? s.on : [];
+  const level = Array.isArray(s.level) ? s.level : [];
   for (let k = 0; k < PARTS; k++) {
     machine.owned[k] = owned[k] ? 1 : 0;
+    // A part saved before the levels is level 1.
+    machine.level[k] = machine.owned[k] ? (Number.isInteger(level[k]) ? Math.max(1, Math.min(LEVELS, level[k])) : 1) : 0;
     machine.on[k] = machine.owned[k] && on[k] ? 1 : 0;
   }
   const t = Number(s.stirT);
-  machine.stirT = Number.isFinite(t) ? Math.max(0, Math.min(M.stirEvery, t)) : 0;
+  machine.stirT = Number.isFinite(t) ? Math.max(0, Math.min(M.stirEvery[0], t)) : 0;
   machine.notice = -1;
   machine.noticeT = 0;
   machine.fuelUsed = machine.stirs = machine.pumps = 0;
@@ -49,7 +55,7 @@ export function resetMachine(save) {
 }
 
 export function machineSave() {
-  return { owned: Array.from(machine.owned), on: Array.from(machine.on), stirT: Math.round(machine.stirT * 10) / 10 };
+  return { owned: Array.from(machine.owned), level: Array.from(machine.level), on: Array.from(machine.on), stirT: Math.round(machine.stirT * 10) / 10 };
 }
 
 // True when x,z is at the workshop (its panel opens).
@@ -64,18 +70,28 @@ export function machineOpen() {
   return shop.waders === 1;
 }
 
-// A workshop pick: key 1 the pump, key 2 the stirrer; buys the part, or switches it on or off.
+// Price of part k's next level (-1 at the top one).
+// HOT
+export function levelPrice(k) {
+  return machine.level[k] < LEVELS ? M.prices[k][machine.level[k]] : -1;
+}
+
+// A workshop pick: key 1 the pump, key 2 the stirrer, bought or switched on or off; keys 3 and 4 the next
+// level of each once bought.
 export function machinePick(pick) {
-  const k = pick - 1;
-  if (!M.enabled || k < 0 || k >= PARTS || !machineOpen()) return false;
-  if (machine.owned[k]) {
+  const up = pick > PARTS;
+  const k = up ? pick - 1 - PARTS : pick - 1;
+  if (!M.enabled || k < 0 || k >= PARTS || !machineOpen() || (up && !machine.owned[k])) return false;
+  if (machine.owned[k] && !up) {
     machine.on[k] ^= 1;
   } else {
-    if (ranch.res[FUEL] < M.prices[k]) return false;
-    spendResource(FUEL, M.prices[k]);
+    const cost = levelPrice(k);
+    if (cost < 0 || ranch.res[FUEL] < cost) return false;
+    spendResource(FUEL, cost);
     machine.owned[k] = 1;
     machine.on[k] = 1;
-    machine.notice = k;
+    machine.level[k]++;
+    machine.notice = up ? PARTS : k;
     machine.noticeT = M.noticeTime;
     markEvent('buy');
   }
@@ -99,21 +115,24 @@ export function stepMachine(dt, kettleOpen) {
     }
   }
   if (machine.on[PUMP]) {
-    const kept = pumpFullTanks(M.pumpFee);
-    if (kept > 0) {
-      machine.fuelUsed += kept;
-      machine.pumps += kept / M.pumpFee;
+    const fee = M.pumpFee[machine.level[PUMP] - 1];
+    const tanks = pumpFullTanks(fee);
+    if (tanks > 0) {
+      machine.fuelUsed += Math.max(0, fee) * tanks;
+      machine.pumps += tanks;
       machine.dirty = true;
       markEvent('chore');
     }
   }
   if (!machine.on[STIRRER] || kettleOpen) return;
-  machine.stirT = Math.min(M.stirEvery, machine.stirT + dt);
-  if (machine.stirT < M.stirEvery || ranch.res[FUEL] < M.stirFee) return;
+  const every = M.stirEvery[machine.level[STIRRER] - 1];
+  const fee = M.stirFee[machine.level[STIRRER] - 1];
+  machine.stirT = Math.min(every, machine.stirT + dt);
+  if (machine.stirT < every || ranch.res[FUEL] < fee) return;
   if (!stirMix()) return;
   machine.stirT = 0;
-  spendResource(FUEL, M.stirFee);
-  machine.fuelUsed += M.stirFee;
+  if (fee > 0) spendResource(FUEL, fee);
+  machine.fuelUsed += fee;
   machine.stirs++;
   machine.dirty = true;
   markEvent('chore');
@@ -129,7 +148,8 @@ export function takeMachineDirty() {
 // Always-true machine rules, checked every step in test runs. Allocates only on a failure.
 export function checkMachine(violations) {
   for (let k = 0; k < PARTS; k++) if (machine.on[k] && !machine.owned[k]) violations.push('machine part on but not owned ' + k);
-  if (machine.stirT < 0 || machine.stirT > M.stirEvery) violations.push('machine stir clock ' + machine.stirT);
+  for (let k = 0; k < PARTS; k++) if ((machine.level[k] > 0) !== (machine.owned[k] === 1) || machine.level[k] > LEVELS) violations.push('machine level ' + machine.level[k]);
+  if (machine.stirT < 0 || machine.stirT > M.stirEvery[0]) violations.push('machine stir clock ' + machine.stirT);
 }
 
 // Test hook only: breaks one machine rule so the monitor is proven to fire.
@@ -140,5 +160,5 @@ export function breakMachineForTest() {
 
 // Test hook snapshot (read-only; allocates).
 export function machineInfo() {
-  return { owned: Array.from(machine.owned), on: Array.from(machine.on), stirT: machine.stirT, fuelUsed: machine.fuelUsed, stirs: machine.stirs, pumps: machine.pumps, notice: machine.notice, open: machineOpen() };
+  return { owned: Array.from(machine.owned), level: Array.from(machine.level), on: Array.from(machine.on), stirT: machine.stirT, fuelUsed: machine.fuelUsed, stirs: machine.stirs, pumps: machine.pumps, notice: machine.notice, open: machineOpen() };
 }

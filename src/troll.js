@@ -7,7 +7,8 @@
 // and the load goes into free pen slots, then the intake, at the den. What no longer fits waits
 // in its cart (no hunger, never lost) and it does nothing else until it is placed. Two switches
 // (posts, plots). Never feeds posts (the orc, 4g.3), never Sprinkle Clover. Frozen while away.
-// The den and the troll are two boxes (two draw calls); the troll is in the scene once hired.
+// The den and the troll are two cards (two draw calls); the troll is in the scene once hired, and paid
+// again goes up a tier, four in all (owner 2026-12-11).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { faceWay } from './sprites.js';
@@ -23,6 +24,9 @@ import { makeGait, gaitStep } from './gait.js';
 const T = CONFIG.troll;
 const C = CONFIG.crops;
 const HOLD = CONFIG.posts.hold;
+// Four tiers (owner 2026-12-11): each walks and works faster and carries more. No troll is tier 0.
+export const TROLL_TIERS = T.prices.length;
+const CART = T.cart[TROLL_TIERS - 1];
 // Switches (den panel rows 2 and 3, keys 2 and 3).
 export const POSTS = 0;
 export const PLOTS = 1;
@@ -39,13 +43,13 @@ const WORK = 2;
 // Seconds between job searches while idle.
 const PICK_GAP = 0.25;
 export const troll = {
-  hired: 0, version: 0, dirty: false, notice: false, noticeT: 0,
+  hired: 0, tier: 0, version: 0, dirty: false, notice: false, noticeT: 0,
   // Per switch: 1 while on (both start on).
   on: new Uint8Array(2),
   x: T.homeX, z: T.homeZ, px: T.homeX, pz: T.homeZ,
   state: IDLE, job: NONE, target: -1, workT: 0, pickT: 0,
   // The cart: colour, big and gene per unicorn, the first cartN in use.
-  cartColor: new Int8Array(T.cart), cartBig: new Uint8Array(T.cart), cartGene: new Int32Array(T.cart), cartN: 0,
+  cartColor: new Int8Array(CART), cartBig: new Uint8Array(CART), cartGene: new Int32Array(CART), cartN: 0,
   // Counts (test hook): unicorns fetched, unloaded, plots harvested, trips back empty, walks.
   fetched: 0, unloaded: 0, reaps: 0, empty: 0, walks: 0,
 };
@@ -58,13 +62,18 @@ let wpI = 0;
 let mesh = null;
 const gait = makeGait(1);
 let sceneRef = null;
+// The four tiers' sprite cards.
+let cards = null;
+let shownTier = -1;
 let drawnX = NaN;
 let drawnZ = NaN;
 
 export function makeTroll(scene, mats, geos) {
   if (!T.enabled) return;
   sceneRef = scene;
-  mesh = new THREE.Mesh(geos.troll, mats.sprite);
+  for (const list of [T.speed, T.work, T.cart]) if (list.length !== TROLL_TIERS) throw new Error('troll tiers need one value each');
+  cards = geos.troll;
+  mesh = new THREE.Mesh(cards[0], mats.sprite);
   mesh.matrixAutoUpdate = false;
 }
 
@@ -75,6 +84,8 @@ export function makeTroll(scene, mats, geos) {
 export function resetTroll(save) {
   const s = save && typeof save === 'object' ? save : {};
   troll.hired = s.hired === 1 ? 1 : 0;
+  // A troll saved before the tiers is tier 1.
+  troll.tier = troll.hired ? (Number.isInteger(s.tier) ? Math.max(1, Math.min(TROLL_TIERS, s.tier)) : 1) : 0;
   const on = Array.isArray(s.on) ? s.on : [1, 1];
   for (let k = 0; k < 2; k++) troll.on[k] = on[k] === 0 ? 0 : 1;
   troll.cartColor.fill(-1);
@@ -84,7 +95,7 @@ export function resetTroll(save) {
   const cc = troll.hired && Array.isArray(s.cart) ? s.cart : [];
   const big = Array.isArray(s.big) ? s.big : [];
   const genes = Array.isArray(s.genes) ? s.genes : [];
-  for (let i = 0; i < Math.min(cc.length, T.cart); i++) {
+  for (let i = 0; i < Math.min(cc.length, troll.hired ? T.cart[troll.tier - 1] : 0); i++) {
     const v = cc[i];
     if (!Number.isInteger(v) || v < 0 || v >= CONFIG.rarity.colors.length) continue;
     pushCart(v, big[i] ? 1 : 0, cleanGene(genes[i]));
@@ -107,7 +118,7 @@ export function resetTroll(save) {
 
 export function trollSave() {
   const n = troll.cartN;
-  return { hired: troll.hired, on: Array.from(troll.on), cart: Array.from(troll.cartColor.subarray(0, n)), big: Array.from(troll.cartBig.subarray(0, n)), genes: Array.from(troll.cartGene.subarray(0, n)) };
+  return { hired: troll.hired, tier: troll.tier, on: Array.from(troll.on), cart: Array.from(troll.cartColor.subarray(0, n)), big: Array.from(troll.cartBig.subarray(0, n)), genes: Array.from(troll.cartGene.subarray(0, n)) };
 }
 
 function pushCart(color, big, gene) {
@@ -124,6 +135,10 @@ function showTroll() {
   const on = troll.hired === 1;
   if (on && !mesh.parent) sceneRef.add(mesh);
   if (!on && mesh.parent) sceneRef.remove(mesh);
+  if (on && shownTier !== troll.tier) {
+    shownTier = troll.tier;
+    mesh.geometry = cards[troll.tier - 1];
+  }
   drawnX = NaN;
 }
 
@@ -139,15 +154,25 @@ export function trollOpen() {
   return shop.waders === 1;
 }
 
-// A den pick: key 1 hires, keys 2 and 3 switch the posts and plots jobs. True when anything changed.
+// Price of the next hire or tier-up (-1 at the top tier).
+// HOT
+export function trollPrice() {
+  return troll.tier < TROLL_TIERS ? T.prices[troll.tier] : -1;
+}
+
+// A den pick: key 1 hires or tiers up, keys 2 and 3 switch the posts and plots jobs. True when anything changed.
 export function trollPick(pick) {
   if (!T.enabled || !trollOpen() || pick < 1 || pick > 3) return false;
   if (pick === 1) {
-    if (troll.hired || ranch.res[T.priceKind] < T.price) return false;
-    spendResource(T.priceKind, T.price);
-    troll.hired = 1;
-    troll.x = troll.px = T.homeX;
-    troll.z = troll.pz = T.homeZ;
+    const cost = trollPrice();
+    if (cost < 0 || ranch.res[T.priceKind] < cost) return false;
+    spendResource(T.priceKind, cost);
+    if (!troll.hired) {
+      troll.hired = 1;
+      troll.x = troll.px = T.homeX;
+      troll.z = troll.pz = T.homeZ;
+    }
+    troll.tier++;
     troll.notice = true;
     troll.noticeT = T.noticeTime;
     showTroll();
@@ -176,7 +201,7 @@ export function stepTroll(dt) {
   if (!troll.hired) return;
   troll.px = troll.x;
   troll.pz = troll.z;
-  if (troll.state === WALK) walk(dt * T.speed);
+  if (troll.state === WALK) walk(dt * T.speed[troll.tier - 1]);
   else if (troll.state === WORK) {
     troll.workT -= dt;
     if (troll.workT <= 0) finish();
@@ -224,7 +249,9 @@ function goTo(tx, tz) {
   wpN = wpI = 0;
   const fromOut = Math.abs(troll.z - T.laneZ) > T.farZ;
   const toOut = Math.abs(tz - T.laneZ) > T.farZ;
-  if (fromOut) wp(tx, T.laneZ);
+  if (fromOut && toOut) {
+    // From post to post: straight.
+  } else if (fromOut) wp(tx, T.laneZ);
   else if (toOut) wp(troll.x, T.laneZ);
   else if (Math.abs(tx - troll.x) > T.laneFar) {
     wp(troll.x, T.laneZ);
@@ -244,7 +271,7 @@ function arrive() {
     return;
   }
   troll.state = WORK;
-  troll.workT = T.work;
+  troll.workT = T.work[troll.tier - 1];
 }
 
 // HOT
@@ -261,6 +288,8 @@ function finish() {
   if (troll.job === FETCH) {
     const got = load(troll.target);
     if (got === 0) troll.empty++;
+    // Room left in a bigger cart: on to the next post that holds any.
+    else if (troll.cartN < Math.min(T.cart[troll.tier - 1], freeRoom()) && findPost(-1)) return;
     troll.job = BACK;
     troll.target = -1;
     goTo(T.homeX, T.homeZ);
@@ -280,7 +309,7 @@ function finish() {
 // (less what rides already) take now. Returns the number loaded.
 // HOT
 function load(p) {
-  let room = Math.min(T.cart, freeRoom()) - troll.cartN;
+  let room = Math.min(T.cart[troll.tier - 1], freeRoom()) - troll.cartN;
   let got = 0;
   for (let k = 0; k < HOLD && room > 0; k++) {
     const i = p * HOLD + k;
@@ -353,7 +382,7 @@ function pick() {
 // HOT
 function findPost(ph) {
   for (let p = 0; p < POST_COUNT; p++) {
-    if (heldAt(p) === 0 || (ph >= 0 && postPhase(p) !== ph)) continue;
+    if (p === troll.target || heldAt(p) === 0 || (ph >= 0 && postPhase(p) !== ph)) continue;
     troll.job = FETCH;
     troll.target = p;
     goTo(postX(p), postZ(p) + T.postOut);
@@ -401,8 +430,9 @@ export function takeTrollDirty() {
 
 // Always-true troll rules, checked every step in test runs. Allocates only on a failure.
 export function checkTroll(violations) {
-  if (troll.cartN < 0 || troll.cartN > T.cart) violations.push('troll cart ' + troll.cartN);
-  for (let i = 0; i < T.cart; i++) {
+  if (troll.tier !== 0 && troll.hired !== 1) violations.push('troll tier ' + troll.tier + ' unhired');
+  if (troll.cartN < 0 || troll.cartN > (troll.tier > 0 ? T.cart[troll.tier - 1] : 0)) violations.push('troll cart ' + troll.cartN);
+  for (let i = 0; i < CART; i++) {
     const c = troll.cartColor[i];
     if (i < troll.cartN ? c < 0 || c >= CONFIG.rarity.colors.length : c !== -1) violations.push('troll cart slot ' + i + ' colour ' + c);
   }
@@ -413,13 +443,13 @@ export function checkTroll(violations) {
 
 // Test hook only: breaks one troll rule so the monitor is proven to fire.
 export function breakTrollForTest() {
-  troll.cartN = T.cart + 1;
+  troll.cartN = CART + 1;
 }
 
 // Test hook snapshot (read-only; allocates).
 export function trollInfo() {
   return {
-    hired: troll.hired, on: Array.from(troll.on), x: troll.x, z: troll.z, state: troll.state, job: troll.job, target: troll.target,
+    hired: troll.hired, tier: troll.tier, on: Array.from(troll.on), x: troll.x, z: troll.z, state: troll.state, job: troll.job, target: troll.target,
     cart: Array.from(troll.cartColor.subarray(0, troll.cartN)), big: Array.from(troll.cartBig.subarray(0, troll.cartN)), genes: Array.from(troll.cartGene.subarray(0, troll.cartN)),
     fetched: troll.fetched, unloaded: troll.unloaded, reaps: troll.reaps, empty: troll.empty, walks: troll.walks,
     notice: troll.notice, inScene: !!(mesh && mesh.parent), open: trollOpen(), room: freeRoom(),

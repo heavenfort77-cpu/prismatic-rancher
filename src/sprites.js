@@ -8,14 +8,15 @@ import { CONFIG } from './config.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ATLAS_PNG, ATLAS2_PNG, ATLAS_SIZE, FRAMES as STANDING } from './atlas.js';
 import { WALK_FRAMES, WALK_SHEETS } from './atlas_walk.js';
+import { TIER_FRAMES, TIER_SHEETS } from './atlas_tiers.js';
 
 const S = CONFIG.sprites;
-const FRAMES = Object.freeze({ ...STANDING, ...WALK_FRAMES });
+const FRAMES = Object.freeze({ ...STANDING, ...WALK_FRAMES, ...TIER_FRAMES });
 // The sprite sheets in the order the shader numbers them.
-const SHEETS = [ATLAS_PNG, ATLAS2_PNG, ...WALK_SHEETS];
+const SHEETS = [ATLAS_PNG, ATLAS2_PNG, ...WALK_SHEETS, ...TIER_SHEETS];
 const TRAITS = 7;
 // The sprites with drawn steps, in the order the shader numbers them.
-const WALKS = ['unicorn', 'big', 'rancher', 'goblin1', 'goblin2', 'goblin3', 'goblin4', 'troll', 'orc'];
+const WALKS = ['unicorn', 'big', 'rancher', 'goblin1', 'goblin2', 'goblin3', 'goblin4', 'troll', 'orc', 'troll2', 'troll3', 'troll4'];
 // Card kinds: 0 the unicorn's felt takes the instance colour, 1 the whole sprite is tinted by it,
 // 2 the instance colour's red is the row of eight directions, 3 the grown horn, 4 drawn as it is,
 // 5 the instance colour's red is the cell, 6 a candy-rope ring on the ground, 7 the felt rule lying
@@ -38,6 +39,7 @@ const uniforms = {
   map2: { value: null },
   map3: { value: null },
   map4: { value: null },
+  map5: { value: null },
   // Half the drawing buffer, in pixels: corners land on whole pixels.
   halfView: { value: new THREE.Vector2(1, 1) },
 };
@@ -55,7 +57,8 @@ export function loadSprites() {
   uniforms.map.value = tex[0];
   uniforms.map2.value = tex[1];
   uniforms.map3.value = tex[2];
-  uniforms.map4.value = tex[3] || tex[2];
+  uniforms.map4.value = tex[3];
+  uniforms.map5.value = tex[4];
 }
 
 function loadSheet(png) {
@@ -127,6 +130,8 @@ export function spriteGeometry(name, kind, { big = '', unit = 1, shadow = [0.6, 
   return g;
 }
 
+const ORC_LOOKS = ['orc', 'orc', 'orc', 'orc'];
+
 // Every sprite card, built once at load.
 export function makeSpriteGeometries() {
   const goblin = [];
@@ -138,8 +143,9 @@ export function makeSpriteGeometries() {
     elder: spriteGeometry('elder', TINT, { unit: CONFIG.elder.scale, shadow: [2.6, 0.6] }),
     rider: spriteGeometry('rider', ROWS, { shadow: [0, 0], lift: 0.005 }),
     goblin,
-    troll: spriteGeometry('troll', PLAIN, { walk: true, shadow: [1.0, 0.28] }),
-    orc: spriteGeometry('orc', PLAIN, { walk: true, shadow: [0.5, 0.18] }),
+    // Four tiers each (owner 2026-12-11). The orc's later looks wait for the owner's yes: its first until then.
+    troll: ['troll', 'troll2', 'troll3', 'troll4'].map((n) => spriteGeometry(n, PLAIN, { walk: true, shadow: [1.0, 0.28] })),
+    orc: ORC_LOOKS.map((n) => spriteGeometry(n, PLAIN, { walk: true, shadow: [0.5, 0.18] })),
     lollipop: spriteGeometry('lollipop', FELT, { shadow: [0.55, 0.18] }),
     gumdrop: spriteGeometry('gumdrop', FELT, { shadow: [0.95, 0.28] }),
     stalk: spriteGeometry('stalk', PLAIN, { shadow: [0.3, 0.12] }),
@@ -361,6 +367,7 @@ uniform sampler2D map;
 uniform sampler2D map2;
 uniform sampler2D map3;
 uniform sampler2D map4;
+uniform sampler2D map5;
 varying vec2 vAt;
 varying float vShade;
 varying float vKind;
@@ -391,7 +398,7 @@ void main() {
     gl_FragColor = vec4(${new THREE.Color(S.shadowColor).convertLinearToSRGB().toArray().map(num).join(', ')}, ${num(S.shadowStrength)});
     return;
   }
-  vec4 t = vAt.x < 1.0 ? texture2D(map, vAt) : vAt.x < 2.0 ? texture2D(map2, vAt - vec2(1.0, 0.0)) : vAt.x < 3.0 ? texture2D(map3, vAt - vec2(2.0, 0.0)) : texture2D(map4, vAt - vec2(3.0, 0.0));
+  vec4 t = vAt.x < 1.0 ? texture2D(map, vAt) : vAt.x < 2.0 ? texture2D(map2, vAt - vec2(1.0, 0.0)) : vAt.x < 3.0 ? texture2D(map3, vAt - vec2(2.0, 0.0)) : vAt.x < 4.0 ? texture2D(map4, vAt - vec2(3.0, 0.0)) : texture2D(map5, vAt - vec2(4.0, 0.0));
   if (t.a < 0.5) discard;
   if ((vKind < 0.5 || vKind > 6.5) && t.r > 0.99 && t.g < 0.01) t.rgb = t.b < 0.16 ? vHi : t.b < 0.47 ? vBase : t.b < 0.78 ? vLow : vBase * 0.45;
   else if (vKind > 0.5 && vKind < 1.5) t.rgb *= vBase;

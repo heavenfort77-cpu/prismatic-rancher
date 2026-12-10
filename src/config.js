@@ -590,13 +590,13 @@ export const CONFIG = Object.freeze({
     radius: 1.8,
     // Workshop box size: width, height, depth.
     size: Object.freeze([1.8, 1.4, 1.2]),
-    // Prices in Rainbow Fuel, per part: tap pump, kettle stirrer (placeholders; Fuel piles up unspent, GDD 14 item 89).
-    prices: Object.freeze([120, 150]),
-    // Fuel the tap pump keeps to run, per full tank it empties.
-    pumpFee: 1,
-    // Play seconds between the stirrer's batches, and the Fuel each batch costs.
-    stirEvery: 30,
-    stirFee: 1,
+    // Prices in Rainbow Fuel, per part (tap pump, kettle stirrer) and level; untuned. Three levels each (owner 2026-12-11).
+    prices: Object.freeze([Object.freeze([120, 150, 250]), Object.freeze([150, 180, 300])]),
+    // Per level: Fuel the tap pump keeps to run, per full tank it empties (below nothing: it wrings out that much more).
+    pumpFee: Object.freeze([1, 0, -2]),
+    // Per level: play seconds between the stirrer's batches, and the Fuel each batch costs.
+    stirEvery: Object.freeze([30, 20, 12]),
+    stirFee: Object.freeze([1, 1, 0]),
     // Seconds the Company notice card stays up after a purchase.
     noticeTime: 4,
   }),
@@ -625,15 +625,15 @@ export const CONFIG = Object.freeze({
     reach: 0.25,
     // Where the troll stands at a post: this far south of it.
     postOut: 1.5,
-    // Hire price in Sparkle-Steaks (resource kind 1); placeholder, untuned (GDD 14 item 4: a large one-time cost).
+    // Hire and tier-up prices, Sparkle-Steaks (resource kind 1); untuned. Four tiers (owner 2026-12-11: "each tier should be better").
     priceKind: 1,
-    price: 300,
-    // Walk speed in m/s (big and slow; toffee mud slows only the player).
-    speed: 3.0,
-    // Seconds a load at a post, a plot harvest or an unload takes on the spot.
-    work: 2.0,
-    // Unicorns its cart holds.
-    cart: 2,
+    prices: Object.freeze([300, 300, 450, 600]),
+    // Per tier: walk speed in m/s (big and slow; toffee mud slows only the player).
+    speed: Object.freeze([3.0, 3.6, 4.2, 5.0]),
+    // Per tier: seconds a load at a post, a plot harvest or an unload takes on the spot.
+    work: Object.freeze([2.0, 1.6, 1.2, 0.8]),
+    // Per tier: unicorns its cart holds; past two it goes on to the next post that holds any.
+    cart: Object.freeze([2, 3, 4, 5]),
     // Box size: width, height (big: about twice the goblin T1).
     boxWidth: 1.1,
     height: 1.9,
@@ -666,17 +666,17 @@ export const CONFIG = Object.freeze({
     // Where the orc stands at a post: this far south of it; at the feed bin: this far south of it.
     postOut: 1.5,
     binOut: 1.2,
-    // Hire price in Horn-Shrapnel (resource kind 2); placeholder, untuned (Shrapnel piles up, GDD 14 item 89).
+    // Hire and tier-up prices, Horn-Shrapnel (resource kind 2); untuned. Four tiers (owner 2026-12-11: "each tier should be better").
     priceKind: 2,
-    price: 200,
-    // Run speed in m/s (fast: above a meadow flee, under the player's run).
-    speed: 7.0,
-    // Seconds feeding a post, picking a patch or an unload takes on the spot.
-    work: 1.0,
-    // An escapee within this distance of the orc is grabbed.
-    grab: 1.2,
-    // Play seconds the orc chases one escapee before it gives up and goes home.
-    chaseMax: 40,
+    prices: Object.freeze([200, 150, 200, 250]),
+    // Per tier: run speed in m/s (fast: above a meadow flee; the last two outrun the player).
+    speed: Object.freeze([7.0, 7.4, 7.9, 8.5]),
+    // Per tier: seconds feeding a post, picking a patch or an unload takes on the spot.
+    work: Object.freeze([1.0, 0.8, 0.6, 0.4]),
+    // Per tier: an escapee within this distance of the orc is grabbed.
+    grab: Object.freeze([1.2, 1.5, 1.8, 2.2]),
+    // Per tier: play seconds the orc chases one escapee before it gives up and goes home.
+    chaseMax: Object.freeze([40, 50, 60, 75]),
     // Box size: width, height.
     boxWidth: 0.8,
     height: 1.6,
@@ -1980,22 +1980,30 @@ export const CONFIG = Object.freeze({
     // Company notice cards (4g.1, tone brief voice): tap pump and kettle stirrer bought.
     noticePump: 'Tanks that empty themselves!\nYour herd never stops giving.',
     noticeStirrer: 'It never stops stirring!\nHand-mixing is for hobbyists.',
+    // Workshop rows 3 and 4: the next level of each part, {n} its number; and the card when one is bought.
+    pumpLevel: 'Pump {n}',
+    stirrerLevel: 'Stirrer {n}',
+    noticeMachineLevel: 'More pressure, fewer questions!\nThe Company calls it progress.',
     // Troll den panel (4g.2): head, the posts and plots switches.
     trollDen: 'Troll den',
+    troll: 'Troll',
     postsOn: 'Posts on',
     postsOff: 'Posts off',
     plotsOn: 'Plots on',
     plotsOff: 'Plots off',
     // Company notice card (4g.2, tone brief voice): troll hired.
     noticeTroll: 'Strong back, no questions asked!\nEvery stray finds its way home.',
+    noticeTrollTier: 'Bigger troll, same wage!\nHe took it out of somebody else.',
     // Orc hut panel (4g.3): head, the patches and escapees switches (posts reuse the troll's).
     orcHut: 'Orc hut',
+    orc: 'Orc',
     patchesOn: 'Patches on',
     patchesOff: 'Patches off',
     escapeesOn: 'Strays on',
     escapeesOff: 'Strays off',
     // Company notice card (4g.3, tone brief voice): orc hired.
     noticeOrc: 'Fast feet, firm grip!\nNo stray gets far on our watch.',
+    noticeOrcTier: 'Longer reach, shorter temper!\nThe strays have stopped trying.',
     // Welcome-back card (4f, Company notice voice): the line, then each gain ({n} is the count).
     noticeAway: 'The ranch kept busy while you were out!',
     awayFoals: '{n} foals',
@@ -2137,7 +2145,7 @@ export const CONFIG = Object.freeze({
       ["fuel", "Counter", "1 to 5", "Buy gear, pens, belts and plots. Waders, earmuffs and a suit open new land."],
       ["steak", "Bounty board", "1 to 3", "Bring the colour it asks for and hand it in."],
       ["bait", "Kettle", "1 to 3", "Mix a sweet, for colour, and a spice, for traits, into better bait."],
-      ["", "Helpers", "", "Goblin, machines, troll and orc do the chores. They never run the harvester."],
+      ["", "Helpers", "", "Goblin, machines, troll and orc do the chores. Pay again at their place to make each one better. They never run the harvester."],
       ["elder", "The Elder", "Hook", "At the volcano, with the harness. Dodge until a big blast tires her, step in the yellow ring and press Hook. Then push against each lean."],
       ["puff", "Races", "Boost", "Buy the course, then ride or bet at its desk. Lean against the bucks."],
       ["heart", "Saving", "", "The game saves by itself at the barn and whenever you stop."],

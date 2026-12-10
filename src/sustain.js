@@ -442,7 +442,7 @@ function bankStore(p, m) {
 // is banked). Returns the Fuel the pump kept.
 export function pumpFullTanks(fee) {
   if (!S.enabled) return 0;
-  let kept = 0;
+  let tanks = 0;
   for (let p = 0; p < ranch.pens; p++) {
     if (ranch.mode[p] !== TAP || sustain.store[p] < S.tapCap) continue;
     const n = sustain.store[p];
@@ -450,11 +450,11 @@ export function pumpFullTanks(fee) {
     sustain.collected += n - fee;
     sustain.pumped++;
     bankResource(FUEL, n - fee);
-    kept += fee;
+    tanks++;
     sustain.dirty = true;
     sustain.version++;
   }
-  return kept;
+  return tanks;
 }
 
 // A trim pen switched to another mode banks its grown horns at the plain amount (as 4a banked
